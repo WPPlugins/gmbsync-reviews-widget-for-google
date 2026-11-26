@@ -1,0 +1,392 @@
+<?php
+/**
+ * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
+ * Plugin URI: https://gmbsync.com/wordpress-google-reviews
+ * Description: Unlimited Google Business Profile reviews (<15KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
+ * Version: 2.0.0
+ * Author: CodeWays
+ * Author URI: https://gmbsync.com
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: gmbsync-reviews-widget-for-google
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! defined( 'GMBSYNC_VERSION' ) ) {
+	define( 'GMBSYNC_VERSION', '2.0.0' );
+}
+if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
+	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+}
+if ( ! defined( 'GMBSYNC_PLUGIN_URL' ) ) {
+	define( 'GMBSYNC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+}
+if ( ! defined( 'GMBSYNC_PLUGIN_BASENAME' ) ) {
+	define( 'GMBSYNC_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
+}
+if ( ! defined( 'GMBSYNC_API_BASE' ) ) {
+	define( 'GMBSYNC_API_BASE', 'https://api.gmbsync.com/api/v1/widget/' );
+}
+
+if ( ! class_exists( 'GMBSync_Plugin' ) ) {
+
+	/**
+	 * Main GMBSync WordPress Plugin bootstrapper.
+	 */
+	final class GMBSync_Plugin {
+
+		/**
+		 * Singleton instance.
+		 *
+		 * @var GMBSync_Plugin|null
+		 */
+		private static $instance = null;
+
+		/**
+		 * Returns singleton instance.
+		 *
+		 * @return GMBSync_Plugin
+		 */
+		public static function get_instance() {
+			if ( null === self::$instance ) {
+				self::$instance = new self();
+			}
+			return self::$instance;
+		}
+
+		/**
+		 * Returns static default plugin settings without querying wp_options.
+		 *
+		 * @return array
+		 */
+		public static function get_default_settings() {
+			return array(
+				'default_widget_id'     => '',
+				'default_location_id'   => '',
+				'default_layout'        => 'carousel',
+				'default_theme'         => 'light',
+				'default_min_stars'     => '4',
+				'default_accent_color'  => '#2563eb',
+				'enable_floating_badge' => 0,
+				'floating_position'     => 'bottom-left',
+				'enable_ssr_schema'     => 1,
+				'show_credit_link'      => 0,
+				'enable_woo_strip'      => 0,
+				'woo_hook'              => 'woocommerce_after_add_to_cart_form',
+				'woo_layout'            => 'strip',
+			);
+		}
+
+		/**
+		 * Returns merged default plugin settings.
+		 *
+		 * @return array
+		 */
+		public static function get_settings() {
+			$defaults = self::get_default_settings();
+			$saved    = get_option( 'gmbsync_settings', array() );
+			if ( ! is_array( $saved ) ) {
+				$saved = array();
+			}
+			return wp_parse_args( $saved, $defaults );
+		}
+
+		/**
+		 * Returns allowed HTML tags and attributes for wp_kses() widget container output.
+		 *
+		 * @return array
+		 */
+		public static function get_allowed_widget_html() {
+			return array(
+				'div'    => array(
+					'class'            => true,
+					'style'            => true,
+					'data-widget-id'   => true,
+					'data-layout'      => true,
+					'data-theme'       => true,
+					'data-min-stars'   => true,
+					'data-max-reviews' => true,
+					'data-accent'      => true,
+					'data-position'    => true,
+					'data-autoplay'    => true,
+					'data-controls'    => true,
+					'data-show-credit' => true,
+				),
+				'strong' => array(),
+			);
+		}
+
+		/**
+		 * Validates and sanitizes a GMBSync Widget or Location ID.
+		 *
+		 * @param string $raw Raw identifier string.
+		 * @return string
+		 */
+		public static function sanitize_identifier( $raw ) {
+			$clean = sanitize_text_field( trim( (string) $raw ) );
+			return preg_replace( '/[^A-Za-z0-9_\-]/', '', $clean );
+		}
+
+		/**
+		 * Sanitizes a hex color string.
+		 *
+		 * @param string $raw Raw hex color.
+		 * @return string
+		 */
+		public static function sanitize_hex( $raw ) {
+			$clean = sanitize_hex_color( trim( (string) $raw ) );
+			return $clean ? $clean : '';
+		}
+
+		/**
+		 * Builds a widget container markup block and enqueues the local widget script.
+		 *
+		 * @param array $args Widget display arguments.
+		 * @return string
+		 */
+		public static function render_widget_container( $args = array() ) {
+			$settings  = self::get_settings();
+			$widget_id = self::sanitize_identifier( isset( $args['id'] ) && '' !== $args['id'] ? $args['id'] : $settings['default_widget_id'] );
+
+			if ( empty( $widget_id ) ) {
+				if ( current_user_can( 'manage_options' ) ) {
+					return '<div class="gmbsync-admin-notice" style="padding:12px 16px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;">' .
+						'<strong>' . esc_html__( 'GMBSync:', 'gmbsync-reviews-widget-for-google' ) . '</strong> ' .
+						esc_html__( 'Enter your Widget ID in Settings -> GMBSync Reviews or pass id="wdg_..." in the shortcode.', 'gmbsync-reviews-widget-for-google' ) .
+						'</div>';
+				}
+				return '';
+			}
+
+			$allowed_layouts = array( 'carousel', 'grid', 'strip', 'badge' );
+			$layout          = isset( $args['layout'] ) ? strtolower( sanitize_text_field( (string) $args['layout'] ) ) : $settings['default_layout'];
+			if ( ! in_array( $layout, $allowed_layouts, true ) ) {
+				$layout = 'carousel';
+			}
+
+			$allowed_themes = array( 'light', 'dark' );
+			$theme          = isset( $args['theme'] ) ? strtolower( sanitize_text_field( (string) $args['theme'] ) ) : $settings['default_theme'];
+			if ( ! in_array( $theme, $allowed_themes, true ) ) {
+				$theme = 'light';
+			}
+
+			$min_stars_raw = isset( $args['min_stars'] ) && '' !== (string) $args['min_stars'] ? (string) $args['min_stars'] : (string) $settings['default_min_stars'];
+			$min_stars     = absint( $min_stars_raw );
+			if ( $min_stars < 1 || $min_stars > 5 ) {
+				$min_stars = 4;
+			}
+
+			$max_reviews = isset( $args['max_reviews'] ) && '' !== (string) $args['max_reviews'] ? absint( $args['max_reviews'] ) : 0;
+			if ( $max_reviews > 50 ) {
+				$max_reviews = 50;
+			}
+
+			$accent = isset( $args['accent'] ) && '' !== (string) $args['accent']
+				? self::sanitize_hex( $args['accent'] )
+				: self::sanitize_hex( $settings['default_accent_color'] );
+
+			$position = isset( $args['position'] ) ? strtolower( sanitize_text_field( (string) $args['position'] ) ) : '';
+			if ( ! in_array( $position, array( 'bottom-left', 'bottom-right', 'inline' ), true ) ) {
+				$position = '';
+			}
+
+			$show_credit = ! empty( $settings['show_credit_link'] );
+			if ( isset( $args['show_credit'] ) && '' !== (string) $args['show_credit'] ) {
+				$show_credit = filter_var( $args['show_credit'], FILTER_VALIDATE_BOOLEAN );
+			}
+
+			$extra_class = isset( $args['class'] ) ? sanitize_html_class( (string) $args['class'] ) : '';
+
+			wp_enqueue_script( 'gmbsync-widget' );
+
+			if ( class_exists( 'GMBSync_SEO' ) ) {
+				GMBSync_SEO::get_instance()->register_active_widget( $widget_id );
+			}
+
+			$attrs = array(
+				'data-widget-id="' . esc_attr( $widget_id ) . '"',
+				'data-layout="' . esc_attr( $layout ) . '"',
+				'data-theme="' . esc_attr( $theme ) . '"',
+				'data-min-stars="' . esc_attr( (string) $min_stars ) . '"',
+				'data-show-credit="' . ( $show_credit ? '1' : '0' ) . '"',
+			);
+
+			if ( $max_reviews > 0 ) {
+				$attrs[] = 'data-max-reviews="' . esc_attr( (string) $max_reviews ) . '"';
+			}
+			if ( ! empty( $accent ) ) {
+				$attrs[] = 'data-accent="' . esc_attr( $accent ) . '"';
+			}
+			if ( ! empty( $position ) && 'inline' !== $position ) {
+				$attrs[] = 'data-position="' . esc_attr( $position ) . '"';
+			}
+			if ( isset( $args['autoplay'] ) && '' !== (string) $args['autoplay'] ) {
+				$attrs[] = 'data-autoplay="' . esc_attr( filter_var( $args['autoplay'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
+			}
+			if ( isset( $args['controls'] ) && '' !== (string) $args['controls'] ) {
+				$attrs[] = 'data-controls="' . esc_attr( filter_var( $args['controls'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
+			}
+
+			$min_height = ( 'strip' === $layout ) ? '54px' : ( ( 'badge' === $layout ) ? 'auto' : '240px' );
+			$classes    = 'gmbsync-widget gmbsync-widget-container' . ( $extra_class ? ' ' . $extra_class : '' );
+
+			return sprintf(
+				'<div class="%s" style="min-height:%s;" %s></div>',
+				esc_attr( $classes ),
+				esc_attr( $min_height ),
+				implode( ' ', $attrs )
+			);
+		}
+
+		/**
+		 * Constructor.
+		 */
+		private function __construct() {
+			$this->load_dependencies();
+			$this->init_hooks();
+		}
+
+		/**
+		 * Loads plugin classes.
+		 */
+		private function load_dependencies() {
+			$files = array(
+				'includes/class-gmbsync-seo.php',
+				'includes/class-gmbsync-shortcodes.php',
+				'includes/class-gmbsync-woocommerce.php',
+				'includes/class-gmbsync-gutenberg.php',
+				'includes/class-gmbsync-elementor.php',
+				'includes/class-gmbsync-admin.php',
+			);
+			foreach ( $files as $file ) {
+				$path = GMBSYNC_PLUGIN_DIR . $file;
+				if ( file_exists( $path ) ) {
+					require_once $path;
+				}
+			}
+		}
+
+		/**
+		 * Registers core WordPress hooks.
+		 */
+		private function init_hooks() {
+			add_action( 'wp_enqueue_scripts', array( $this, 'register_frontend_assets' ) );
+			add_filter( 'script_loader_tag', array( $this, 'add_defer_attribute' ), 10, 3 );
+			add_action( 'wp_footer', array( $this, 'render_sitewide_floating_badge' ) );
+			add_filter( 'plugin_action_links_' . GMBSYNC_PLUGIN_BASENAME, array( $this, 'add_plugin_action_links' ) );
+
+			if ( class_exists( 'GMBSync_SEO' ) ) {
+				GMBSync_SEO::get_instance();
+			}
+			if ( class_exists( 'GMBSync_Shortcodes' ) ) {
+				GMBSync_Shortcodes::get_instance();
+			}
+			if ( class_exists( 'GMBSync_WooCommerce' ) ) {
+				GMBSync_WooCommerce::get_instance();
+			}
+			if ( class_exists( 'GMBSync_Gutenberg' ) ) {
+				GMBSync_Gutenberg::get_instance();
+			}
+			if ( class_exists( 'GMBSync_Elementor' ) ) {
+				GMBSync_Elementor::get_instance();
+			}
+			if ( is_admin() && class_exists( 'GMBSync_Admin' ) ) {
+				GMBSync_Admin::get_instance();
+			}
+		}
+
+		/**
+		 * Registers the locally bundled zero-dependency widget script.
+		 */
+		public function register_frontend_assets() {
+			$args = array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			);
+
+			wp_register_script(
+				'gmbsync-widget',
+				GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+				array(),
+				GMBSYNC_VERSION,
+				$args
+			);
+
+			$settings = self::get_settings();
+			if ( ! empty( $settings['enable_floating_badge'] ) && ! empty( $settings['default_widget_id'] ) ) {
+				wp_enqueue_script( 'gmbsync-widget' );
+			}
+		}
+
+		/**
+		 * Ensures defer attribute on WordPress 6.0-6.2 before script strategies.
+		 *
+		 * @param string $tag    Script HTML tag.
+		 * @param string $handle Registered script handle.
+		 * @param string $src    Script URL.
+		 * @return string
+		 */
+		public function add_defer_attribute( $tag, $handle, $src ) {
+			if ( 'gmbsync-widget' !== $handle ) {
+				return $tag;
+			}
+			if ( false === strpos( $tag, 'defer' ) ) {
+				$tag = str_replace( ' src=', ' defer src=', $tag );
+			}
+			return $tag;
+		}
+
+		/**
+		 * Outputs the optional sitewide floating corner trust badge in wp_footer.
+		 */
+		public function render_sitewide_floating_badge() {
+			if ( is_admin() ) {
+				return;
+			}
+			$settings  = self::get_settings();
+			$widget_id = self::sanitize_identifier( $settings['default_widget_id'] );
+			if ( empty( $settings['enable_floating_badge'] ) || empty( $widget_id ) ) {
+				return;
+			}
+
+			$position = ( 'bottom-right' === $settings['floating_position'] ) ? 'bottom-right' : 'bottom-left';
+			echo wp_kses(
+				self::render_widget_container(
+					array(
+						'id'       => $widget_id,
+						'layout'   => 'badge',
+						'theme'    => $settings['default_theme'],
+						'position' => $position,
+						'class'    => 'gmbsync-sitewide-floating',
+					)
+				),
+				self::get_allowed_widget_html()
+			);
+		}
+
+		/**
+		 * Adds Settings shortcut on the Plugins screen.
+		 *
+		 * @param array $links Existing action links.
+		 * @return array
+		 */
+		public function add_plugin_action_links( $links ) {
+			$settings_url  = admin_url( 'options-general.php?page=gmbsync-reviews-widget-for-google' );
+			$settings_link = '<a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Settings', 'gmbsync-reviews-widget-for-google' ) . '</a>';
+			array_unshift( $links, $settings_link );
+			return $links;
+		}
+	}
+
+	add_action(
+		'plugins_loaded',
+		function () {
+			GMBSync_Plugin::get_instance();
+		}
+	);
+}

@@ -1,0 +1,1110 @@
+/**
+ * GMBSync - Reviews Widget for Google | Local Bundle v4.2.2 (WordPress & WooCommerce)
+ * Zero external dependencies | XSS-hardened | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
+ * Features: Desktop Mouse Click-Drag Swipe, Touch Momentum Snap, Container-Responsive Cards,
+ *           Edge Scrollability Fades, Pending-Target Controls, Pill-Dot Markers, Autoplay & Full Drawer
+ */
+(function () {
+  'use strict';
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.2.2') {
+    window.GMBSyncWidget.init(document);
+    return;
+  }
+
+  const API_BASE = 'https://api.gmbsync.com/api/v1/widget/';
+  const STYLE_ID = 'gmbsync-widget-v4-styles';
+  const INFLIGHT = new Map();
+  const CLEANUPS = new WeakMap();
+
+  const GOOGLE_G_SVG = '<svg class="gmb-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>';
+  const VERIFIED_CHECK_SVG = '<svg class="gmb-v-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>';
+  const CHEVRON_LEFT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>';
+  const CHEVRON_RIGHT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const ARROW_RIGHT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>';
+
+  function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function safeUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (/^https?:\/\//i.test(trimmed)) return escapeHtml(trimmed);
+    return '';
+  }
+
+  function sanitizeHex(hex, fallback) {
+    if (typeof hex === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(hex.trim())) {
+      return hex.trim();
+    }
+    return fallback || '#2563eb';
+  }
+
+  function computeAccentTokens(rawHex, theme) {
+    const fallback = { accent: '#2563eb', fg: '#ffffff', ink: '#2563eb' };
+    if (typeof rawHex !== 'string') return fallback;
+    let h = rawHex.trim().replace(/^#/, '');
+    if (h.length === 3 || h.length === 4) {
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    } else if (h.length === 8) {
+      h = h.slice(0, 6);
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return fallback;
+
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    const toLin = function (c) {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+    const toHex = function (rv, gv, bv) {
+      const cl = function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); };
+      return '#' + cl(rv) + cl(gv) + cl(bv);
+    };
+
+    const accent = '#' + h.toLowerCase();
+    const fg = lum > 0.34 ? '#0f172a' : '#ffffff';
+    let ink = accent;
+    if (theme === 'dark' && lum < 0.09) {
+      ink = toHex(r + (226 - r) * 0.78, g + (232 - g) * 0.78, b + (240 - b) * 0.78);
+    } else if (theme !== 'dark' && lum > 0.38) {
+      const scale = Math.min(0.46, Math.sqrt(0.16 / Math.max(lum, 0.38)));
+      ink = toHex(r * scale, g * scale, b * scale);
+    }
+    return { accent: accent, fg: fg, ink: ink };
+  }
+
+  function parseBoolAttr(attrVal, fallback) {
+    if (attrVal === null || attrVal === undefined || attrVal === '') return fallback;
+    const v = String(attrVal).trim().toLowerCase();
+    if (v === 'false' || v === '0' || v === 'off' || v === 'no') return false;
+    if (v === 'true' || v === '1' || v === 'on' || v === 'yes') return true;
+    return fallback;
+  }
+
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function renderStarsSvg(rating) {
+    const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
+    let html = '<span class="gmb-stars" aria-label="' + rounded + ' out of 5 stars">';
+    for (let i = 1; i <= 5; i++) {
+      const cls = i <= rounded ? 'gmb-star gmb-star-on' : 'gmb-star gmb-star-off';
+      html += '<svg class="' + cls + '" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>';
+    }
+    html += '</span>';
+    return html;
+  }
+
+  function formatRelativeDate(val) {
+    if (!val) return 'Verified review';
+    let ts = typeof val === 'number' ? (val < 1e12 ? val * 1000 : val) : Date.parse(val);
+    if (!Number.isFinite(ts) && /^\d+$/.test(String(val))) {
+      const num = Number(val);
+      ts = num < 1e12 ? num * 1000 : num;
+    }
+    if (!Number.isFinite(ts)) {
+      const rawStr = String(val).trim();
+      if (rawStr && rawStr.length <= 36) return rawStr;
+      return 'Verified review';
+    }
+    const diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return diffDays + ' days ago';
+    if (diffDays < 30) {
+      const w = Math.floor(diffDays / 7);
+      return w === 1 ? '1 week ago' : w + ' weeks ago';
+    }
+    if (diffDays < 365) {
+      const m = Math.floor(diffDays / 30);
+      return m === 1 ? '1 month ago' : m + ' months ago';
+    }
+    const y = Math.floor(diffDays / 365);
+    return y === 1 ? '1 year ago' : y + ' years ago';
+  }
+
+  function getInitials(name) {
+    const clean = String(name || 'Customer').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return escapeHtml((parts[0][0] + parts[parts.length - 1][0]).toUpperCase());
+    }
+    return escapeHtml(clean.slice(0, 2).toUpperCase() || 'G');
+  }
+
+  function injectStyles() {
+    let style = document.getElementById(STYLE_ID);
+    if (style && style.getAttribute('data-v') === '4.5') return;
+    if (!style) {
+      style = document.createElement('style');
+      style.id = STYLE_ID;
+      document.head.appendChild(style);
+    }
+    style.setAttribute('data-v', '4.5');
+    style.textContent = [
+      '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
+      '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
+      '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#2563eb;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#64748b;--gmb-sub:#334155;--gmb-shadow:0 4px 18px rgba(15,23,42,0.05);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
+      '.gmb-root *,.gmb-root *::before,.gmb-root *::after{box-sizing:border-box;}',
+      '.gmb-root.gmb-dark{--gmb-bg:#0f172a;--gmb-surface:#1e293b;--gmb-surface-hover:#334155;--gmb-border:rgba(248,250,252,0.1);--gmb-text:#f8fafc;--gmb-muted:#94a3b8;--gmb-sub:#cbd5e1;--gmb-shadow:0 8px 24px rgba(0,0,0,0.32);color-scheme:dark;}',
+      '.gmb-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
+      '.gmb-g-icon{width:18px;height:18px;flex-shrink:0;display:block;}',
+      '.gmb-v-icon{width:14px;height:14px;flex-shrink:0;color:#2563eb;display:inline-block;vertical-align:-2px;}',
+      '.gmb-dark .gmb-v-icon{color:#60a5fa;}',
+      '.gmb-chev{width:17px;height:17px;display:block;flex-shrink:0;}',
+      '.gmb-stars{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;}',
+      '.gmb-star{width:15px;height:15px;fill:currentColor;flex-shrink:0;}',
+      '.gmb-star-on{color:#f59e0b;}',
+      '.gmb-star-off{color:#cbd5e1;}',
+      '.gmb-dark .gmb-star-off{color:#475569;}',
+      '.gmb-root :where(a,button,[tabindex]):focus-visible{outline:2px solid CanvasText;outline-offset:2px;}',
+      '.gmb-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:18px;margin-bottom:14px;box-shadow:var(--gmb-shadow);}',
+      '.gmb-header-left{display:flex;align-items:center;gap:13px;min-width:0;}',
+      '.gmb-header-badge{width:42px;height:42px;border-radius:12px;background:var(--gmb-surface);display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
+      '.gmb-header-badge .gmb-g-icon{width:22px;height:22px;}',
+      '.gmb-title-row{display:flex;align-items:center;gap:6px;min-width:0;}',
+      '.gmb-biz-title{font-size:15px;font-weight:800;letter-spacing:-0.01em;color:var(--gmb-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;}',
+      '.gmb-summary-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--gmb-muted);font-variant-numeric:tabular-nums;}',
+      '.gmb-rating-num{font-weight:800;color:var(--gmb-text);font-size:14px;font-variant-numeric:tabular-nums;}',
+      '.gmb-count-btn{background:none;border:none;padding:0;margin:0;font:inherit;color:var(--gmb-muted);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:color .15s ease,text-decoration-color .15s ease;}',
+      '.gmb-count-btn:hover{color:var(--gmb-text);text-decoration-color:currentColor;}',
+      '.gmb-header-actions{display:flex;align-items:center;gap:8px;}',
+      '.gmb-cta-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:11px;background:var(--gmb-accent);color:var(--gmb-accent-fg) !important;font-size:12.5px;font-weight:700;text-decoration:none !important;border:none;cursor:pointer;touch-action:manipulation;transition:box-shadow .15s ease,scale .15s ease,opacity .15s ease;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,0.12);}',
+      '.gmb-cta-btn:hover{opacity:.94;box-shadow:0 4px 12px rgba(15,23,42,0.18);}',
+      '.gmb-cta-btn:active{scale:0.97;}',
+      '.gmb-carousel-stage{position:relative;container-type:inline-size;width:100%;}',
+      '.gmb-carousel-controls{position:absolute;inset:0 -12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3;}',
+      '@container (max-width:560px){.gmb-carousel-controls{inset:0 -4px;}}',
+      '.gmb-nav-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--gmb-border);background:var(--gmb-bg);color:var(--gmb-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;box-shadow:0 4px 14px rgba(15,23,42,0.12);transition:background .15s ease,box-shadow .15s ease,scale .15s ease,opacity .15s ease;}',
+      '.gmb-nav-btn:hover:not(:disabled){background:var(--gmb-surface-hover);box-shadow:0 6px 18px rgba(15,23,42,0.18);}',
+      '.gmb-nav-btn:active:not(:disabled){scale:0.95;}',
+      '.gmb-nav-btn:disabled{opacity:0.35;cursor:default;box-shadow:none;}',
+      '.gmb-carousel{--gmb-fade-size:20px;position:relative;display:flex;align-items:stretch;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gmb-fade-size);padding:4px 2px 12px;scrollbar-width:none !important;-ms-overflow-style:none !important;touch-action:pan-y pinch-zoom;}',
+      '.gmb-carousel::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;}',
+      '@media (prefers-reduced-motion:no-preference){.gmb-carousel{scroll-behavior:smooth;}}',
+      '@media (hover:hover) and (pointer:fine){.gmb-carousel:not(.gmb-fits){cursor:grab;}.gmb-carousel.gmb-dragging{cursor:grabbing;}}',
+      '.gmb-carousel.gmb-dragging{scroll-snap-type:none !important;scroll-behavior:auto !important;user-select:none;-webkit-user-select:none;}',
+      '.gmb-carousel:not(.gmb-fits){transition:--gmb-fade-start .2s ease,--gmb-fade-end .2s ease;-webkit-mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000,transparent) 0 0/var(--gmb-fade-start) 100% no-repeat no-clip,linear-gradient(to right,transparent,#000) 100% 0/var(--gmb-fade-end) 100% no-repeat no-clip;mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000,transparent) 0 0/var(--gmb-fade-start) 100% no-repeat no-clip,linear-gradient(to right,transparent,#000) 100% 0/var(--gmb-fade-end) 100% no-repeat no-clip;}',
+      '.gmb-carousel.gmb-more-start{--gmb-fade-start:var(--gmb-fade-size);}',
+      '.gmb-carousel.gmb-more-end{--gmb-fade-end:var(--gmb-fade-size);}',
+      '@supports (animation-timeline:scroll()){.gmb-carousel:not(.gmb-fits){animation:gmb-reveal-start linear both,gmb-hide-end linear both;animation-timeline:scroll(self inline);animation-range:0 var(--gmb-fade-size),calc(100% - var(--gmb-fade-size)) 100%;}}',
+      '@keyframes gmb-reveal-start{to{--gmb-fade-start:var(--gmb-fade-size);}}',
+      '@keyframes gmb-hide-end{from{--gmb-fade-end:var(--gmb-fade-size);}}',
+      '.gmb-carousel > .gmb-slide{flex:0 0 86%;max-width:86%;scroll-snap-align:start;display:flex;}',
+      '@container (min-width:520px){.gmb-carousel > .gmb-slide{flex:0 0 calc((100% - 16px) * 0.468);max-width:calc((100% - 16px) * 0.468);}}',
+      '@container (min-width:860px){.gmb-carousel > .gmb-slide{flex:0 0 calc((100% - 32px) / 3.14);max-width:calc((100% - 32px) / 3.14);}}',
+      '.gmb-carousel.gmb-fits{scroll-padding-inline:0;}',
+      '.gmb-carousel.gmb-fits > .gmb-slide{flex:1 1 250px;max-width:380px;}',
+      '.gmb-markers{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;}',
+      '.gmb-dot{height:8px;width:8px;padding:0;border:none;border-radius:999px;background:rgba(100,116,139,0.28);cursor:pointer;touch-action:manipulation;transition:width .24s ease,background-color .2s ease,scale .15s ease;}',
+      '.gmb-dark .gmb-dot{background:rgba(148,163,184,0.28);}',
+      '.gmb-dot:hover{background:rgba(100,116,139,0.5);}',
+      '.gmb-dot:active{scale:0.9;}',
+      '.gmb-dot[aria-current="true"]{width:24px;background:var(--gmb-accent);}',
+      '.gmb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}',
+      '.gmb-card{width:100%;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:18px;padding:18px;box-shadow:var(--gmb-shadow);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease;}',
+      '@media (prefers-reduced-motion:no-preference){.gmb-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,0.08);}}',
+      '.gmb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;}',
+      '.gmb-reviewer{display:flex;align-items:center;gap:10px;min-width:0;}',
+      '.gmb-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--gmb-surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;color:var(--gmb-accent-ink);}',
+      '.gmb-name-row{display:flex;align-items:center;gap:4px;min-width:0;}',
+      '.gmb-name{font-size:13.5px;font-weight:700;color:var(--gmb-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;}',
+      '.gmb-date{font-size:11.5px;color:var(--gmb-muted);display:flex;align-items:center;gap:5px;margin-top:1px;}',
+      '.gmb-pin{font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--gmb-surface);color:var(--gmb-accent-ink);}',
+      '.gmb-comment{font-size:13.5px;color:var(--gmb-sub);margin:9px 0 0;line-height:1.58;word-break:break-word;}',
+      '.gmb-more-btn{background:none;border:none;padding:0;margin-left:5px;color:var(--gmb-accent-ink);font-size:12.5px;font-weight:700;cursor:pointer;touch-action:manipulation;}',
+      '.gmb-more-btn:hover{text-decoration:underline;}',
+      '.gmb-reply{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--gmb-surface);border-left:3px solid var(--gmb-accent);font-size:12px;color:var(--gmb-muted);line-height:1.5;}',
+      '.gmb-reply-title{font-weight:700;color:var(--gmb-text);margin-bottom:2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;}',
+      '.gmb-end-card{width:100%;background:var(--gmb-surface);border:1px solid var(--gmb-border);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer;touch-action:manipulation;transition:background .18s ease,transform .18s ease;}',
+      '.gmb-end-card:hover{background:var(--gmb-surface-hover);transform:translateY(-2px);}',
+      '.gmb-end-icon{width:42px;height:42px;border-radius:50%;background:var(--gmb-accent);color:var(--gmb-accent-fg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,0.14);}',
+      '.gmb-badge{display:inline-flex;align-items:center;gap:11px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:15px;padding:10px 16px;box-shadow:0 6px 20px rgba(15,23,42,0.09);cursor:pointer;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;}',
+      '.gmb-badge:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(15,23,42,0.13);}',
+      '.gmb-floating-left{position:fixed;left:18px;bottom:18px;z-index:999990;width:auto;}',
+      '.gmb-floating-right{position:fixed;right:18px;bottom:18px;z-index:999990;width:auto;}',
+      '@media(max-width:640px){.gmb-floating-left{left:12px;bottom:12px;}.gmb-floating-right{right:12px;bottom:12px;}}',
+      '.gmb-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:13px;font-size:13px;box-shadow:var(--gmb-shadow);}',
+      '.gmb-strip-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}',
+      '.gmb-verified{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#059669;}',
+      '.gmb-setup-card{padding:20px;border:1px dashed var(--gmb-border);border-radius:16px;background:var(--gmb-surface);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}',
+      '.gmb-drawer-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);z-index:999998;display:none;align-items:center;justify-content:flex-end;}',
+      '.gmb-drawer-backdrop.gmb-open{display:flex;}',
+      '.gmb-drawer{width:100%;max-width:460px;height:100%;background:var(--gmb-bg);color:var(--gmb-text);padding:20px;overflow-y:auto;box-shadow:-8px 0 32px rgba(15,23,42,0.24);display:flex;flex-direction:column;gap:14px;}',
+      '.gmb-drawer-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+      '.gmb-filter-pill{padding:5px 11px;border-radius:999px;border:none;background:var(--gmb-surface);color:var(--gmb-muted);font-size:11.5px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease;}',
+      '.gmb-filter-pill[aria-pressed="true"]{background:var(--gmb-accent);color:var(--gmb-accent-fg);}',
+      '.gmb-watermark{margin-top:8px;text-align:right;font-size:11px;color:var(--gmb-muted);}',
+      '.gmb-watermark a{color:var(--gmb-muted);text-decoration:none;font-weight:600;}',
+      '.gmb-watermark a:hover{color:var(--gmb-text);text-decoration:underline;}'
+    ].join('\n');
+  }
+
+  function toIsoDateOnly(rawVal) {
+    if (!rawVal) return '';
+    if (typeof rawVal === 'number' || /^\d{9,13}$/.test(String(rawVal))) {
+      var n = Number(rawVal);
+      var d = new Date(n > 9999999999 ? n : n * 1000);
+      return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+    }
+    var parsed = new Date(String(rawVal));
+    return isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+  }
+
+  function injectJsonLd(key, loc, reviews, enabled) {
+    if (enabled === false || key === 'preview') return;
+    if (document.getElementById('gmbsync-ssr-schema') || document.querySelector('script.gmbsync-ssr-schema')) return;
+    const total = Number(loc && (loc.total_reviews ?? loc.review_count));
+    if (!loc || !total) return;
+    const locKey = loc.id || loc.place_id || key;
+    const schemaId = 'gmbsync-schema-' + String(locKey).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (document.getElementById(schemaId)) return;
+    const avg = Number(loc.average_rating ?? loc.rating ?? 5);
+    const schemaObj = {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      name: String(loc.business_name || loc.name || 'Verified Business'),
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: avg.toFixed(1),
+        reviewCount: total,
+        bestRating: '5',
+        worstRating: '1'
+      }
+    };
+    if (loc.address) {
+      schemaObj.address = String(loc.address).trim();
+    }
+    if (loc.place_id) {
+      schemaObj.sameAs = ['https://www.google.com/maps/place/?q=place_id:' + encodeURIComponent(String(loc.place_id).trim())];
+    }
+    if (Array.isArray(reviews) && reviews.length > 0) {
+      schemaObj.review = reviews.slice(0, 5).map(function (r) {
+        const starsVal = Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)));
+        const revItem = {
+          '@type': 'Review',
+          author: { '@type': 'Person', name: String(r.reviewer_name || 'Google Reviewer') },
+          reviewRating: { '@type': 'Rating', ratingValue: String(starsVal), bestRating: '5', worstRating: '1' },
+          reviewBody: String(r.comment || (starsVal + '-star rating on Google'))
+        };
+        const isoDate = toIsoDateOnly(r.published_at || r.review_created_at);
+        if (isoDate) revItem.datePublished = isoDate;
+        return revItem;
+      });
+    }
+    const script = document.createElement('script');
+    script.id = schemaId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schemaObj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    document.head.appendChild(script);
+  }
+
+  function buildCardHtml(rev, idx, opts) {
+    const showPhoto = opts.showPhoto !== false;
+    const showDate = opts.showDate !== false;
+    const showGoogleIcon = opts.showGoogleIcon !== false;
+    const showVerified = opts.showVerified !== false;
+    const showOwnerReplies = opts.showOwnerReplies !== false;
+
+    const photo = showPhoto ? safeUrl(rev.reviewer_photo_url) : '';
+    const initials = getInitials(rev.reviewer_name);
+    const avatarHtml = photo
+      ? '<img class="gmb-avatar" src="' + photo + '" alt="' + escapeHtml(rev.reviewer_name || 'Reviewer') + '" loading="lazy" referrerpolicy="no-referrer" data-gmb-initials="' + initials + '">'
+      : '<div class="gmb-avatar" aria-hidden="true">' + initials + '</div>';
+
+    const rawComment = String(rev.comment || '').trim();
+    const isLong = rawComment.length > 175;
+    const shortComment = isLong ? rawComment.slice(0, 172).trim() + '\u2026' : rawComment;
+
+    const starsVal = Math.max(1, Math.min(5, Math.round(Number(rev.star_rating) || 5)));
+    const commentHtml = rawComment
+      ? '<p class="gmb-comment" data-full="' + escapeHtml(rawComment) + '" data-short="' + escapeHtml(shortComment) + '">' +
+          '<span class="gmb-comment-text">' + escapeHtml(shortComment) + '</span>' +
+          (isLong ? '<button type="button" class="gmb-more-btn" data-expanded="0">Read more</button>' : '') +
+        '</p>'
+      : '<p class="gmb-comment" style="font-style:italic;opacity:.75;">' + starsVal + '-star rating on Google</p>';
+
+    const replyHtml = showOwnerReplies && rev.reply_text
+      ? '<div class="gmb-reply"><div class="gmb-reply-title">Owner Response</div><div>' + escapeHtml(rev.reply_text) + '</div></div>'
+      : '';
+
+    const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">Featured</span>' : '';
+    const dateVal = rev.published_at || rev.review_created_at || rev.relative_time || rev.created_at;
+    const dateLine = showDate ? escapeHtml(formatRelativeDate(dateVal)) : 'Verified on Google';
+
+    return (
+      '<article class="gmb-card" data-idx="' + idx + '">' +
+        '<div>' +
+          '<div class="gmb-card-top">' +
+            '<div class="gmb-reviewer">' +
+              avatarHtml +
+              '<div style="min-width:0;">' +
+                '<div class="gmb-name-row">' +
+                  '<span class="gmb-name">' + escapeHtml(rev.reviewer_name || 'Google Reviewer') + '</span>' +
+                  (showVerified ? VERIFIED_CHECK_SVG : '') +
+                '</div>' +
+                '<div class="gmb-date">' + dateLine + (pinHtml ? ' ' + pinHtml : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            (showGoogleIcon ? GOOGLE_G_SVG : '') +
+          '</div>' +
+          renderStarsSvg(rev.star_rating) +
+          commentHtml +
+        '</div>' +
+        replyHtml +
+      '</article>'
+    );
+  }
+
+  function wireAvatarFallbacks(scope) {
+    scope.querySelectorAll('img.gmb-avatar[data-gmb-initials]').forEach(function (img) {
+      if (img.getAttribute('data-gmb-bound') === '1') return;
+      img.setAttribute('data-gmb-bound', '1');
+      img.addEventListener('error', function () {
+        const div = document.createElement('div');
+        div.className = 'gmb-avatar';
+        div.setAttribute('aria-hidden', 'true');
+        div.textContent = img.getAttribute('data-gmb-initials') || 'G';
+        if (img.parentNode) img.parentNode.replaceChild(div, img);
+      });
+    });
+  }
+
+  function wireReadMore(scope, onToggle) {
+    scope.querySelectorAll('.gmb-more-btn').forEach(function (btn) {
+      if (btn.hasAttribute('data-gmb-open-drawer') || btn.getAttribute('data-gmb-bound') === '1') return;
+      btn.setAttribute('data-gmb-bound', '1');
+      btn.addEventListener('click', function () {
+        const p = btn.closest('.gmb-comment');
+        if (!p) return;
+        const span = p.querySelector('.gmb-comment-text');
+        const expanded = btn.getAttribute('data-expanded') === '1';
+        if (expanded) {
+          span.textContent = p.getAttribute('data-short') || '';
+          btn.textContent = 'Read more';
+          btn.setAttribute('data-expanded', '0');
+        } else {
+          span.textContent = p.getAttribute('data-full') || '';
+          btn.textContent = 'Show less';
+          btn.setAttribute('data-expanded', '1');
+        }
+        if (typeof onToggle === 'function') onToggle(!expanded);
+      });
+    });
+  }
+
+  function wireCarouselEngine(root, carouselOpts) {
+    const stage = root.querySelector('.gmb-carousel-stage');
+    const track = root.querySelector('.gmb-carousel');
+    if (!stage || !track) return null;
+
+    const slides = Array.from(track.querySelectorAll('.gmb-slide'));
+    const prevBtn = stage.querySelector('[data-gmb-prev]');
+    const nextBtn = stage.querySelector('[data-gmb-next]');
+    const markersNav = root.querySelector('.gmb-markers');
+    const statusEl = root.querySelector('.gmb-carousel-status');
+    const controlsWrap = stage.querySelector('.gmb-carousel-controls');
+
+    if (!slides.length) return null;
+
+    let snapStops = [];
+    let dots = [];
+    let activeStopIdx = 0;
+    let settledStopIdx = 0;
+    let pendingTargetSlide = null;
+    let pendingToken = 0;
+    let rafId = 0;
+    let settleTimer = 0;
+    let autoplayTimer = 0;
+    let isHovered = false;
+    let isFocused = false;
+    let isDragging = false;
+    let hasExpandedCard = false;
+
+    function getScrollPaddingStart() {
+      const cs = getComputedStyle(track);
+      return parseFloat(cs.scrollPaddingInlineStart || cs.scrollPaddingLeft || '0') || 0;
+    }
+
+    function getSlideSnapLeft(slide) {
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const pad = slide.offsetLeft <= 8 ? 0 : getScrollPaddingStart();
+      return Math.max(0, Math.min(maxScroll, slide.offsetLeft - pad));
+    }
+
+    function computeSnapStops() {
+      const stops = [];
+      for (let i = 0; i < slides.length; i++) {
+        const left = getSlideSnapLeft(slides[i]);
+        if (!stops.length || Math.abs(left - stops[stops.length - 1].left) > 8) {
+          stops.push({ slide: slides[i], left: left, slideIdx: i });
+        }
+      }
+      return stops;
+    }
+
+    function rebuildMarkers() {
+      snapStops = computeSnapStops();
+      dots = [];
+      if (!markersNav) return;
+      if (carouselOpts.showControls === false || snapStops.length <= 1) {
+        markersNav.innerHTML = '';
+        markersNav.style.display = 'none';
+        return;
+      }
+      markersNav.innerHTML = '';
+      snapStops.forEach(function (stop, idx) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'gmb-dot';
+        dot.setAttribute('aria-label', stop.slide.getAttribute('data-marker-name') || ('Go to slide ' + (idx + 1)));
+        dot.setAttribute('aria-current', idx === activeStopIdx ? 'true' : 'false');
+        dot.addEventListener('click', function () {
+          scrollToSlide(stop.slide, false);
+        });
+        markersNav.appendChild(dot);
+        dots.push(dot);
+      });
+    }
+
+    function findNearestStopIdx(scrollPos) {
+      if (!snapStops.length) snapStops = computeSnapStops();
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < snapStops.length; i++) {
+        const left = getSlideSnapLeft(snapStops[i].slide);
+        const d = Math.abs(left - scrollPos);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    function findNearestSlideAt(scrollPos) {
+      const idx = findNearestStopIdx(scrollPos);
+      return (snapStops[idx] && snapStops[idx].slide) || slides[0];
+    }
+
+    function setActiveDot(stopIdx) {
+      const clamped = Math.max(0, Math.min(Math.max(0, dots.length - 1), stopIdx));
+      if (clamped === activeStopIdx && dots[clamped] && dots[clamped].getAttribute('aria-current') === 'true') return;
+      activeStopIdx = clamped;
+      dots.forEach(function (dot, i) {
+        dot.setAttribute('aria-current', i === clamped ? 'true' : 'false');
+      });
+    }
+
+    function updateScrollabilityHints() {
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      const fits = maxScroll <= 6;
+      track.classList.toggle('gmb-fits', fits);
+      const nextStops = computeSnapStops();
+      if (nextStops.length !== snapStops.length) {
+        rebuildMarkers();
+      } else {
+        snapStops = nextStops;
+      }
+      if (controlsWrap) {
+        controlsWrap.style.display = (fits || carouselOpts.showControls === false) ? 'none' : 'flex';
+      }
+      if (markersNav) {
+        markersNav.style.display = (fits || carouselOpts.showControls === false || snapStops.length <= 1) ? 'none' : 'flex';
+      }
+      if (!CSS.supports || !CSS.supports('animation-timeline', 'scroll()')) {
+        track.classList.toggle('gmb-more-start', !fits && track.scrollLeft > 6);
+        track.classList.toggle('gmb-more-end', !fits && track.scrollLeft < maxScroll - 6);
+      }
+    }
+
+    function onScrollSettled(silent) {
+      const tokenAtSettle = pendingToken;
+      if (pendingTargetSlide && tokenAtSettle === pendingToken) {
+        pendingTargetSlide = null;
+      }
+
+      const stopIdx = findNearestStopIdx(track.scrollLeft);
+      setActiveDot(stopIdx);
+      updateScrollabilityHints();
+
+      if (prevBtn && nextBtn) {
+        prevBtn.disabled = false;
+        nextBtn.disabled = false;
+      }
+
+      if (!silent && statusEl && stopIdx !== settledStopIdx) {
+        statusEl.textContent = 'Slide ' + (stopIdx + 1) + ' of ' + snapStops.length;
+      }
+      settledStopIdx = stopIdx;
+    }
+
+    function scrollToSlide(targetSlide, instant) {
+      if (!targetSlide) return;
+      pendingTargetSlide = targetSlide;
+      pendingToken++;
+      const myToken = pendingToken;
+
+      const targetLeft = getSlideSnapLeft(targetSlide);
+      const stopIdx = findNearestStopIdx(targetLeft);
+      setActiveDot(stopIdx);
+
+      const useSmooth = !instant && !document.hidden && !prefersReducedMotion();
+      track.scrollTo({
+        left: targetLeft,
+        behavior: useSmooth ? 'smooth' : 'auto'
+      });
+
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(function () {
+        if (myToken === pendingToken) {
+          pendingTargetSlide = null;
+          onScrollSettled(false);
+        }
+      }, useSmooth ? 420 : 50);
+    }
+
+    function stepByDirection(dir) {
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      if (maxScroll <= 4) return;
+      snapStops = computeSnapStops();
+      if (snapStops.length <= 1) return;
+
+      const basePos = pendingTargetSlide ? getSlideSnapLeft(pendingTargetSlide) : track.scrollLeft;
+      const curStopIdx = findNearestStopIdx(basePos);
+
+      if (dir > 0) {
+        if (curStopIdx >= snapStops.length - 1 || (!pendingTargetSlide && track.scrollLeft >= maxScroll - 8)) {
+          scrollToSlide(snapStops[0].slide, false);
+        } else {
+          scrollToSlide(snapStops[curStopIdx + 1].slide, false);
+        }
+      } else {
+        if (curStopIdx <= 0 || (!pendingTargetSlide && track.scrollLeft <= 8)) {
+          scrollToSlide(snapStops[snapStops.length - 1].slide, false);
+        } else {
+          scrollToSlide(snapStops[curStopIdx - 1].slide, false);
+        }
+      }
+    }
+
+    // Wire Previous / Next buttons & initial markers
+    rebuildMarkers();
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () { stepByDirection(-1); });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () { stepByDirection(1); });
+    }
+
+    // Live rAF-throttled scroll sync (skips during scripted smooth scroll to prevent Safari stutter)
+    track.addEventListener('scroll', function () {
+      updateScrollabilityHints();
+      if (!pendingTargetSlide && !rafId) {
+        rafId = requestAnimationFrame(function () {
+          rafId = 0;
+          if (pendingTargetSlide) return;
+          setActiveDot(findNearestStopIdx(track.scrollLeft));
+        });
+      }
+      if (!('onscrollend' in window)) {
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(function () {
+          onScrollSettled(false);
+        }, 140);
+      }
+    }, { passive: true });
+
+    if ('onscrollend' in window) {
+      track.addEventListener('scrollend', function () {
+        clearTimeout(settleTimer);
+        onScrollSettled(false);
+      }, { passive: true });
+    }
+
+    // Desktop Mouse Click-and-Drag Swipe (preserves native touch/trackpad physics)
+    let startX = 0;
+    let startScrollLeft = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocityX = 0;
+    let movedPx = 0;
+    let activePointerId = null;
+    let suppressNextClick = false;
+
+    track.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (track.classList.contains('gmb-fits')) return;
+      if (e.target.closest('button, a, input, textarea, select')) return;
+
+      activePointerId = e.pointerId;
+      isDragging = false;
+      suppressNextClick = false;
+      startX = e.clientX;
+      lastX = e.clientX;
+      lastTime = performance.now();
+      velocityX = 0;
+      movedPx = 0;
+      startScrollLeft = track.scrollLeft;
+      pendingTargetSlide = null;
+    });
+
+    track.addEventListener('pointermove', function (e) {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const dx = e.clientX - startX;
+      movedPx = Math.max(movedPx, Math.abs(dx));
+
+      if (!isDragging && movedPx > 6) {
+        isDragging = true;
+        suppressNextClick = true;
+        track.classList.add('gmb-dragging');
+        try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      if (isDragging) {
+        e.preventDefault();
+        const now = performance.now();
+        const dt = Math.max(1, now - lastTime);
+        velocityX = (e.clientX - lastX) / dt;
+        lastX = e.clientX;
+        lastTime = now;
+        track.scrollLeft = startScrollLeft - dx;
+      }
+    });
+
+    function finishPointerDrag(e) {
+      if (activePointerId === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+      const wasDragging = isDragging;
+      const pid = activePointerId;
+      activePointerId = null;
+      isDragging = false;
+
+      if (wasDragging) {
+        try { track.releasePointerCapture(pid); } catch (_) {}
+        track.classList.remove('gmb-dragging');
+        const projected = track.scrollLeft - velocityX * 165;
+        const targetSlide = findNearestSlideAt(projected);
+        scrollToSlide(targetSlide, false);
+        window.setTimeout(function () { suppressNextClick = false; }, 80);
+      }
+    }
+
+    track.addEventListener('pointerup', finishPointerDrag);
+    track.addEventListener('pointercancel', finishPointerDrag);
+    track.addEventListener('click', function (e) {
+      if (suppressNextClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressNextClick = false;
+      }
+    }, true);
+
+    // Pause autoplay on hover / focus / expanded Read More / hidden tab
+    root.addEventListener('pointerenter', function () { isHovered = true; });
+    root.addEventListener('pointerleave', function () { isHovered = false; });
+    root.addEventListener('focusin', function () { isFocused = true; });
+    root.addEventListener('focusout', function (e) {
+      if (!root.contains(e.relatedTarget)) isFocused = false;
+    });
+
+    function startAutoplay() {
+      clearInterval(autoplayTimer);
+      if (!carouselOpts.autoplay || slides.length < 2) return;
+      const intervalMs = Math.min(15000, Math.max(2200, Number(carouselOpts.autoplaySpeed) || 4500));
+      autoplayTimer = window.setInterval(function () {
+        if (isHovered || isFocused || isDragging || hasExpandedCard) return;
+        if (document.hidden || prefersReducedMotion()) return;
+        if (track.classList.contains('gmb-fits')) return;
+        stepByDirection(1);
+      }, intervalMs);
+    }
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(function () {
+        updateScrollabilityHints();
+      });
+      resizeObserver.observe(track);
+    }
+
+    // Initial sync (silent - does not announce on load)
+    onScrollSettled(true);
+    startAutoplay();
+
+    return {
+      setHasExpanded: function (val) { hasExpandedCard = Boolean(val); },
+      destroy: function () {
+        clearInterval(autoplayTimer);
+        clearTimeout(settleTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        if (resizeObserver) resizeObserver.disconnect();
+      }
+    };
+  }
+
+  function wireInteractions(root, data, cardOpts, carouselOpts) {
+    wireAvatarFallbacks(root);
+    const engine = wireCarouselEngine(root, carouselOpts || {});
+
+    wireReadMore(root, function () {
+      if (engine) {
+        const anyExpanded = Boolean(root.querySelector('.gmb-more-btn[data-expanded="1"]'));
+        engine.setHasExpanded(anyExpanded);
+      }
+    });
+
+    root.querySelectorAll('[data-gmb-open-drawer]').forEach(function (trigger) {
+      if (trigger.getAttribute('data-gmb-bound') === '1') return;
+      trigger.setAttribute('data-gmb-bound', '1');
+      trigger.addEventListener('click', function () {
+        openReviewsDrawer(root, data, cardOpts);
+      });
+      if (trigger.tagName !== 'BUTTON' && trigger.tagName !== 'A') {
+        trigger.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openReviewsDrawer(root, data, cardOpts);
+          }
+        });
+      }
+    });
+
+    return engine;
+  }
+
+  function openReviewsDrawer(root, data, cardOpts) {
+    let backdrop = document.getElementById('gmbsync-global-drawer');
+    if (backdrop) backdrop.remove();
+
+    const loc = data.location || {};
+    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const writeUrl = safeUrl(loc.write_review_url);
+    const bizName = loc.business_name || loc.name || 'Google Reviews';
+    const avgNum = Number(loc.average_rating ?? loc.rating ?? 5);
+    const totalNum = Number(loc.total_reviews ?? loc.review_count ?? reviews.length);
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'gmbsync-global-drawer';
+    backdrop.className = 'gmb-root gmb-drawer-backdrop' + (root.classList.contains('gmb-dark') ? ' gmb-dark' : '');
+    backdrop.style.setProperty('--gmb-accent', root.style.getPropertyValue('--gmb-accent') || '#2563eb');
+    backdrop.style.setProperty('--gmb-accent-fg', root.style.getPropertyValue('--gmb-accent-fg') || '#ffffff');
+    backdrop.style.setProperty('--gmb-accent-ink', root.style.getPropertyValue('--gmb-accent-ink') || '#2563eb');
+
+    function renderDrawerCards(minStar) {
+      const list = minStar ? reviews.filter(function (r) { return Number(r.star_rating || 5) === minStar; }) : reviews;
+      if (!list.length) {
+        return '<div style="font-size:13px;color:var(--gmb-muted);text-align:center;padding:28px 0;">No synced reviews match this filter.</div>';
+      }
+      return list.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('');
+    }
+
+    backdrop.innerHTML =
+      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="Verified Google Reviews">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+          '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+            '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+            '<div style="min-width:0;">' +
+              '<div class="gmb-title-row"><span class="gmb-biz-title">' + escapeHtml(bizName) + '</span>' + VERIFIED_CHECK_SVG + '</div>' +
+              '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avgNum.toFixed(1) + '</span>' + renderStarsSvg(avgNum) + '<span>(' + totalNum.toLocaleString() + ' reviews)</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="gmb-nav-btn" data-gmb-close-drawer aria-label="Close reviews panel">&times;</button>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<div class="gmb-drawer-filters" role="group" aria-label="Filter reviews by rating">' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="0" aria-pressed="true">All (' + reviews.length + ')</button>' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="5" aria-pressed="false">5 Stars</button>' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="4" aria-pressed="false">4 Stars</button>' +
+          '</div>' +
+          (writeUrl ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">Write a Review</a>' : '') +
+        '</div>' +
+        '<div class="gmb-drawer-list" style="display:flex;flex-direction:column;gap:12px;">' +
+          renderDrawerCards(0) +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+
+    function closeDrawer() {
+      backdrop.classList.remove('gmb-open');
+      document.removeEventListener('keydown', onEsc);
+    }
+    function onEsc(e) {
+      if (e.key === 'Escape') closeDrawer();
+    }
+    document.addEventListener('keydown', onEsc);
+
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop || e.target.closest('[data-gmb-close-drawer]')) {
+        closeDrawer();
+      }
+    });
+
+    const listEl = backdrop.querySelector('.gmb-drawer-list');
+    backdrop.querySelectorAll('[data-drawer-star]').forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        const star = Number(pill.getAttribute('data-drawer-star')) || 0;
+        backdrop.querySelectorAll('[data-drawer-star]').forEach(function (p) {
+          p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
+        });
+        if (listEl) {
+          listEl.innerHTML = renderDrawerCards(star);
+          wireAvatarFallbacks(listEl);
+          wireReadMore(listEl);
+        }
+      });
+    });
+
+    wireAvatarFallbacks(backdrop);
+    wireReadMore(backdrop);
+    backdrop.classList.add('gmb-open');
+
+    const closeBtn = backdrop.querySelector('[data-gmb-close-drawer]');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function renderWidget(container, key, data) {
+    if (!container) return;
+    const prevCleanup = CLEANUPS.get(container);
+    if (prevCleanup && typeof prevCleanup.destroy === 'function') {
+      prevCleanup.destroy();
+    }
+
+    injectStyles();
+    const w = data.widget || {};
+    const loc = data.location || {};
+    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+
+    const layout = (container.getAttribute('data-layout') || w.layout_type || w.type || 'carousel').toLowerCase();
+    const theme = (container.getAttribute('data-theme') || w.theme || 'light').toLowerCase();
+    const accent = sanitizeHex(container.getAttribute('data-accent') || w.accent_color, '#2563eb');
+    const position = (container.getAttribute('data-position') || '').toLowerCase();
+
+    const autoplay = parseBoolAttr(container.getAttribute('data-autoplay'), w.autoplay !== false);
+    const autoplaySpeed = Number(container.getAttribute('data-autoplay-speed') || w.autoplay_speed || 4500);
+    const showControls = parseBoolAttr(container.getAttribute('data-controls'), w.show_controls !== false);
+
+    const avgVal = Number(loc.average_rating ?? loc.rating ?? 5);
+    const avg = avgVal.toFixed(1);
+    const totalCount = Number(loc.total_reviews ?? loc.review_count ?? reviews.length ?? 0);
+    const bizName = loc.business_name || loc.name || 'Verified Customer Reviews';
+    const writeUrl = safeUrl(loc.write_review_url);
+
+    const cardOpts = {
+      showPhoto: w.show_reviewer_photo !== false,
+      showDate: w.show_date !== false,
+      showGoogleIcon: w.show_google_icon !== false,
+      showVerified: w.show_verified_badge !== false,
+      showOwnerReplies: w.show_owner_replies !== false
+    };
+
+    const carouselOpts = {
+      autoplay: autoplay,
+      autoplaySpeed: autoplaySpeed,
+      showControls: showControls
+    };
+
+    injectJsonLd(key, loc, reviews, w.enable_rich_snippet !== false);
+
+    const root = document.createElement('div');
+    let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : '');
+    if (layout === 'badge' && (position === 'bottom-left' || position === 'bottom-right')) {
+      rootClasses += position === 'bottom-left' ? ' gmb-floating-left' : ' gmb-floating-right';
+    }
+    const accentTokens = computeAccentTokens(accent, theme);
+    root.className = rootClasses;
+    root.style.setProperty('--gmb-accent', accentTokens.accent);
+    root.style.setProperty('--gmb-accent-fg', accentTokens.fg);
+    root.style.setProperty('--gmb-accent-ink', accentTokens.ink);
+
+    if (layout === 'badge') {
+      root.innerHTML =
+        '<div class="gmb-badge" data-gmb-open-drawer role="button" tabindex="0">' +
+          GOOGLE_G_SVG +
+          '<div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span class="gmb-rating-num">' + avg + '</span>' +
+              renderStarsSvg(avgVal) +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--gmb-muted);font-weight:500;">' +
+              (totalCount > 0 ? 'Based on ' + totalCount.toLocaleString() + ' Google reviews' : 'Verified on Google') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    } else if (layout === 'strip') {
+      root.innerHTML =
+        '<div class="gmb-strip">' +
+          '<div class="gmb-strip-left">' +
+            GOOGLE_G_SVG +
+            '<span class="gmb-rating-num">' + avg + ' / 5</span>' +
+            renderStarsSvg(avgVal) +
+            '<span style="color:var(--gmb-muted);font-size:12.5px;">' +
+              (totalCount > 0 ? totalCount.toLocaleString() + ' Google reviews' : 'Google Verified') +
+            '</span>' +
+            (cardOpts.showVerified ? '<span class="gmb-verified">' + VERIFIED_CHECK_SVG + ' Verified</span>' : '') +
+          '</div>' +
+          '<button type="button" class="gmb-more-btn" data-gmb-open-drawer style="margin:0;">Read reviews &rarr;</button>' +
+        '</div>';
+    } else {
+      const isCarousel = layout !== 'grid';
+      const writeBtn = writeUrl
+        ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">Write a Review</a>'
+        : '<button type="button" class="gmb-cta-btn" data-gmb-open-drawer>View Reviews</button>';
+
+      const countLabel = totalCount > 0
+        ? '<button type="button" class="gmb-count-btn" data-gmb-open-drawer>' + totalCount.toLocaleString() + ' Google reviews</button>'
+        : '<span>Verified on Google</span>';
+
+      const headerHtml =
+        '<div class="gmb-header">' +
+          '<div class="gmb-header-left">' +
+            '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+            '<div style="min-width:0;">' +
+              '<div class="gmb-title-row">' +
+                '<p class="gmb-biz-title">' + escapeHtml(bizName) + '</p>' +
+                (cardOpts.showVerified ? VERIFIED_CHECK_SVG : '') +
+              '</div>' +
+              '<div class="gmb-summary-row">' +
+                '<span class="gmb-rating-num">' + avg + '</span>' +
+                renderStarsSvg(avgVal) +
+                '<span>&bull;</span>' +
+                countLabel +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gmb-header-actions">' + writeBtn + '</div>' +
+        '</div>';
+
+      let bodyHtml = '';
+      if (!reviews.length) {
+        bodyHtml = '';
+      } else if (isCarousel) {
+        const includeEndCard = reviews.length >= 3 && totalCount > 0;
+        const totalSlides = reviews.length + (includeEndCard ? 1 : 0);
+
+        const slidesHtml = reviews.map(function (r, i) {
+          const pos = (i + 1) + ' of ' + totalSlides;
+          const reviewerLabel = escapeHtml(r.reviewer_name || ('Review ' + (i + 1)));
+          return (
+            '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + pos + '" data-marker-name="Go to review ' + (i + 1) + ' by ' + reviewerLabel + '">' +
+              buildCardHtml(r, i, cardOpts) +
+            '</div>'
+          );
+        }).join('');
+
+        const endSlideHtml = includeEndCard
+          ? '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + totalSlides + ' of ' + totalSlides + '" data-marker-name="View all ' + totalCount.toLocaleString() + ' Google reviews">' +
+              '<button type="button" class="gmb-end-card" data-gmb-open-drawer>' +
+                '<span class="gmb-end-icon">' + ARROW_RIGHT_SVG + '</span>' +
+                '<span style="font-size:14px;font-weight:800;color:var(--gmb-text);">View All Reviews</span>' +
+                '<span style="font-size:12px;color:var(--gmb-muted);">Read ' + totalCount.toLocaleString() + ' verified Google reviews</span>' +
+              '</button>' +
+            '</div>'
+          : '';
+
+        const controlsHtml = (showControls && totalSlides > 1)
+          ? '<div class="gmb-carousel-controls">' +
+              '<button type="button" class="gmb-nav-btn" data-gmb-prev aria-label="Previous review">' + CHEVRON_LEFT_SVG + '</button>' +
+              '<button type="button" class="gmb-nav-btn" data-gmb-next aria-label="Next review">' + CHEVRON_RIGHT_SVG + '</button>' +
+            '</div>'
+          : '';
+
+        bodyHtml =
+          '<section class="gmb-carousel-stage" aria-roledescription="carousel" aria-label="Verified Google reviews for ' + escapeHtml(bizName) + '">' +
+            controlsHtml +
+            '<div class="gmb-carousel" tabindex="0" role="group" aria-label="Customer review slides">' +
+              slidesHtml +
+              endSlideHtml +
+            '</div>' +
+            '<p class="gmb-sr-only gmb-carousel-status" role="status" aria-live="polite"></p>' +
+            '<nav class="gmb-markers" aria-label="Choose a review slide"></nav>' +
+          '</section>';
+      } else {
+        bodyHtml =
+          '<div class="gmb-grid">' +
+            reviews.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('') +
+          '</div>';
+      }
+
+      const showCredit = parseBoolAttr(container.getAttribute('data-show-credit'), false);
+      const watermarkHtml = (showCredit === true && key !== 'preview')
+        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener noreferrer">Verified by GMBSync</a></div>'
+        : '';
+
+      root.innerHTML = headerHtml + bodyHtml + watermarkHtml;
+    }
+
+    container.innerHTML = '';
+    container.appendChild(root);
+    const engine = wireInteractions(root, data, cardOpts, carouselOpts);
+    if (engine) CLEANUPS.set(container, engine);
+  }
+
+  function fetchJsonDedup(url) {
+    if (INFLIGHT.has(url)) return INFLIGHT.get(url);
+    const promise = fetch(url)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Widget fetch failed')); })
+      .finally(function () {
+        setTimeout(function () { INFLIGHT.delete(url); }, 2000);
+      });
+    INFLIGHT.set(url, promise);
+    return promise;
+  }
+
+  function loadContainer(container) {
+    if (!container || container.getAttribute('data-gmb-loaded') === '1') return;
+
+    const widgetId = (container.getAttribute('data-widget-id') || container.getAttribute('data-location-id') || '').trim();
+    if (!widgetId) return;
+
+    container.setAttribute('data-gmb-loaded', '1');
+
+    const qs = new URLSearchParams();
+    const minStars = container.getAttribute('data-min-stars');
+    const maxReviews = container.getAttribute('data-max-reviews');
+    if (minStars) qs.set('min_stars', minStars);
+    if (maxReviews) qs.set('max_reviews', maxReviews);
+    const suffix = qs.toString() ? '?' + qs.toString() : '';
+
+    const endpoint = API_BASE + encodeURIComponent(widgetId) + suffix;
+    const key = widgetId;
+
+    fetchJsonDedup(endpoint)
+      .then(function (data) {
+        if (data && data.configured === false) {
+          container.innerHTML = '';
+          return;
+        }
+        if (data && data.location) {
+          renderWidget(container, key, data);
+        }
+      })
+      .catch(function () {
+        container.removeAttribute('data-gmb-loaded');
+      });
+  }
+
+  function initWidgets(scopeRoot) {
+    const root = scopeRoot && scopeRoot.querySelectorAll ? scopeRoot : document;
+    const nodes = root.querySelectorAll('#gmbsync-widget, [data-widget-id], .gmbsync-widget');
+    nodes.forEach(loadContainer);
+  }
+
+  window.GMBSyncWidget = { version: '4.2.2', init: initWidgets, render: renderWidget };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });
+  } else {
+    initWidgets(document);
+  }
+})();
