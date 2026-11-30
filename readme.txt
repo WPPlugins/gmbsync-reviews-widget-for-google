@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.1.0 =
+* Added 1-Click Return-Trip Connect from Settings -> GMBSync Reviews with nonce verification (`wp_verify_nonce`), automatic Widget ID and Location ID saving, and instant Wave-1 SSR JSON-LD transient refresh.
+* Added a primary "Connect Google Reviews Free" CTA button directly inside the setup status card alongside clear connection confirmation notices.
+
 = 2.0.0 =
 * Bundled the sub-15KB zero-dependency widget renderer locally inside `assets/js/widget.js` for zero remote script execution and full WordPress.org compliance.
 * Made attribution credit link strictly opt-in (`show_credit_link`, disabled by default).
@@ -126,6 +130,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+Adds 1-click return-trip WordPress connection from the GMBSync Dashboard with nonce protection and automatic Wave-1 SEO schema cache refresh.
 
 = 2.0.0 =
 Bundles the sub-15KB widget script locally, adds Wave-1 Server-Rendered Rich Snippet JSON-LD, native WooCommerce product rating strips, opt-in attribution settings, and WordPress 7.1 compatibility.

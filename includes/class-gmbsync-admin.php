@@ -39,9 +39,98 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 		private function __construct() {
 			add_action( 'admin_menu', array( $this, 'register_menu' ) );
 			add_action( 'admin_init', array( $this, 'register_settings' ) );
+			add_action( 'admin_init', array( $this, 'handle_return_connect' ) );
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 			add_action( 'wp_ajax_gmbsync_verify_widget', array( $this, 'ajax_verify_widget' ) );
 			add_action( 'wp_ajax_gmbsync_refresh_seo_cache', array( $this, 'ajax_refresh_seo_cache' ) );
+		}
+
+		/**
+		 * Builds the 1-click GMBSync Dashboard connect URL with a cryptographic return nonce.
+		 *
+		 * @return string
+		 */
+		public function get_dashboard_connect_url() {
+			return add_query_arg(
+				array(
+					'source'     => 'wp_plugin',
+					'site_url'   => home_url( '/' ),
+					'return_url' => admin_url( 'options-general.php?page=gmbsync-reviews-widget-for-google' ),
+					'wp_nonce'   => wp_create_nonce( 'gmbsync_return_connect' ),
+				),
+				'https://gmbsync.com/dashboard/widgets'
+			);
+		}
+
+		/**
+		 * Handles 1-click return-trip widget connection from GMBSync Dashboard.
+		 */
+		public function handle_return_connect() {
+			if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce is verified immediately below before saving settings.
+			$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+			if ( 'gmbsync-reviews-widget-for-google' !== $page ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce presence is checked here and verified below.
+			if ( ! isset( $_GET['gmbsync_connect_widget'], $_GET['gmbsync_nonce'] ) ) {
+				return;
+			}
+
+			$nonce = sanitize_text_field( wp_unslash( $_GET['gmbsync_nonce'] ) );
+			if ( ! wp_verify_nonce( $nonce, 'gmbsync_return_connect' ) ) {
+				wp_safe_redirect(
+					add_query_arg(
+						array(
+							'page'                  => 'gmbsync-reviews-widget-for-google',
+							'gmbsync_connect_error' => 'nonce',
+						),
+						admin_url( 'options-general.php' )
+					)
+				);
+				exit;
+			}
+
+			$widget_id = GMBSync_Plugin::sanitize_identifier( sanitize_text_field( wp_unslash( $_GET['gmbsync_connect_widget'] ) ) );
+			if ( empty( $widget_id ) ) {
+				return;
+			}
+
+			$location_id = isset( $_GET['gmbsync_connect_location'] )
+				? GMBSync_Plugin::sanitize_identifier( sanitize_text_field( wp_unslash( $_GET['gmbsync_connect_location'] ) ) )
+				: '';
+
+			$settings                      = GMBSync_Plugin::get_settings();
+			$old_widget_id                 = isset( $settings['default_widget_id'] ) ? GMBSync_Plugin::sanitize_identifier( $settings['default_widget_id'] ) : '';
+			$settings['default_widget_id'] = $widget_id;
+			if ( ! empty( $location_id ) ) {
+				$settings['default_location_id'] = $location_id;
+			}
+
+			update_option( 'gmbsync_settings', $settings );
+
+			if ( class_exists( 'GMBSync_SEO' ) ) {
+				if ( ! empty( $old_widget_id ) && $old_widget_id !== $widget_id ) {
+					GMBSync_SEO::clear_cache( $old_widget_id );
+				}
+				GMBSync_SEO::clear_cache( $widget_id );
+				GMBSync_SEO::get_instance()->get_widget_summary( $widget_id, true );
+			}
+
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page'              => 'gmbsync-reviews-widget-for-google',
+						'gmbsync_connected' => '1',
+					),
+					admin_url( 'options-general.php' )
+				)
+			);
+			exit;
 		}
 
 		/**
@@ -243,14 +332,34 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 				return;
 			}
 
-			$s            = GMBSync_Plugin::get_settings();
-			$is_connected = ! empty( $s['default_widget_id'] );
-			$woo_active   = class_exists( 'WooCommerce' );
-			$cached_seo   = $is_connected ? get_transient( GMBSync_SEO::get_transient_key( $s['default_widget_id'] ) ) : false;
-			$status_class = $is_connected ? 'gmbsync-status-connected' : 'gmbsync-status-pending';
-			$dot_class    = $is_connected ? 'gmbsync-pulse-green' : 'gmbsync-pulse-amber';
+			$s                = GMBSync_Plugin::get_settings();
+			$is_connected     = ! empty( $s['default_widget_id'] );
+			$woo_active       = class_exists( 'WooCommerce' );
+			$cached_seo       = $is_connected ? get_transient( GMBSync_SEO::get_transient_key( $s['default_widget_id'] ) ) : false;
+			$status_class     = $is_connected ? 'gmbsync-status-connected' : 'gmbsync-status-pending';
+			$dot_class        = $is_connected ? 'gmbsync-pulse-green' : 'gmbsync-pulse-amber';
+			$connect_url      = $this->get_dashboard_connect_url();
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flags set after nonce-verified wp_safe_redirect.
+			$connected_notice = isset( $_GET['gmbsync_connected'] ) ? sanitize_key( wp_unslash( $_GET['gmbsync_connected'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flags set after nonce-verified wp_safe_redirect.
+			$connect_error    = isset( $_GET['gmbsync_connect_error'] ) ? sanitize_key( wp_unslash( $_GET['gmbsync_connect_error'] ) ) : '';
 			?>
 			<div class="wrap gmbsync-admin-wrap">
+				<?php if ( '1' === $connected_notice ) : ?>
+					<div class="notice notice-success is-dismissible">
+						<p>
+							<strong><?php esc_html_e( 'GMBSync connected!', 'gmbsync-reviews-widget-for-google' ); ?></strong>
+							<?php esc_html_e( 'Your Widget ID has been saved and Wave-1 SSR Rich Snippet schema is active.', 'gmbsync-reviews-widget-for-google' ); ?>
+						</p>
+					</div>
+				<?php elseif ( 'nonce' === $connect_error ) : ?>
+					<div class="notice notice-warning is-dismissible">
+						<p>
+							<strong><?php esc_html_e( 'Connection security token expired.', 'gmbsync-reviews-widget-for-google' ); ?></strong>
+							<?php esc_html_e( 'Please click "Connect Google Reviews Free" again to start a fresh connection session.', 'gmbsync-reviews-widget-for-google' ); ?>
+						</p>
+					</div>
+				<?php endif; ?>
 				<div class="gmbsync-header">
 					<div class="gmbsync-header-left">
 						<div class="gmbsync-logo-mark" aria-hidden="true">
@@ -269,7 +378,7 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 						</div>
 					</div>
 					<div>
-						<a href="<?php echo esc_url( add_query_arg( array( 'source' => 'wp_plugin', 'site_url' => home_url( '/' ) ), 'https://gmbsync.com/dashboard/widgets' ) ); ?>" target="_blank" rel="noopener noreferrer" class="gmbsync-btn gmbsync-btn-primary">
+						<a href="<?php echo esc_url( $connect_url ); ?>" target="_blank" rel="noopener noreferrer" class="gmbsync-btn gmbsync-btn-primary">
 							<?php esc_html_e( 'Open GMBSync Dashboard', 'gmbsync-reviews-widget-for-google' ); ?>
 						</a>
 					</div>
@@ -300,13 +409,17 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 							</span>
 						<?php else : ?>
 							<strong><?php esc_html_e( 'Finish 30-Second Setup', 'gmbsync-reviews-widget-for-google' ); ?></strong>
-							<span><?php esc_html_e( 'Connect your Google Business Profile at gmbsync.com and paste your Widget ID below to display live verified reviews.', 'gmbsync-reviews-widget-for-google' ); ?></span>
+							<span><?php esc_html_e( 'Connect your Google Business Profile at gmbsync.com in 1 click or paste your Widget ID below.', 'gmbsync-reviews-widget-for-google' ); ?></span>
 						<?php endif; ?>
 					</div>
 					<?php if ( $is_connected ) : ?>
 						<button type="button" id="gmbsync-refresh-seo-btn" class="gmbsync-btn gmbsync-btn-secondary">
 							<?php esc_html_e( 'Refresh SEO Cache', 'gmbsync-reviews-widget-for-google' ); ?>
 						</button>
+					<?php else : ?>
+						<a href="<?php echo esc_url( $connect_url ); ?>" target="_blank" rel="noopener noreferrer" class="gmbsync-btn gmbsync-btn-primary">
+							<?php esc_html_e( 'Connect Google Reviews Free', 'gmbsync-reviews-widget-for-google' ); ?>
+						</a>
 					<?php endif; ?>
 				</div>
 
