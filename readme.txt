@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,7 +54,7 @@ This plugin runs all widget JavaScript locally from its own bundled `assets/js/w
 1. **GMBSync Public Widget API (`https://api.gmbsync.com/api/v1/widget/{widget_id}`)**
    * **What it is used for:** Retrieves your public synced Google Business Profile star rating, review count, and verified customer review JSON data for frontend widget display, admin connection verification, and optional 6-hour transient caching of server-rendered Schema.org `AggregateRating` JSON-LD.
    * **When it is called:** On frontend pages where a GMBSync block, shortcode, WooCommerce strip, or floating badge is active, when Wave-1 SSR JSON-LD refreshes its 6-hour transient, or when an administrator clicks Verify Connection or Refresh SEO Cache in Settings.
-   * **Data sent:** Only the public GMBSync Widget ID configured by the site administrator and optional display filter parameters (`min_stars`, `max_reviews`). No visitor personal data or WordPress user data is collected or transmitted.
+   * **Data sent:** Only the public GMBSync Widget ID configured by the site administrator and optional display filter parameters (`min_stars`, `max_reviews`, `lang`). No visitor personal data or WordPress user data is collected or transmitted.
    * Terms of Service: [https://gmbsync.com/terms](https://gmbsync.com/terms)
    * Privacy Policy: [https://gmbsync.com/privacy](https://gmbsync.com/privacy)
 2. **GMBSync Review Link Page (`https://gmbsync.com/review`)**
@@ -110,6 +110,12 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.2.0 =
+* Auto-localized widget UI across 19 languages (including Lithuanian, German, French, Spanish, Afrikaans, Polish, Dutch, Nordic & Baltic locales) plus native `Intl.RelativeTimeFormat` dates.
+* Added responsive `auto-fit` grid, balanced 2x2 grid for 2/4 reviews, centered small-count carousels, and a `1240px` max-width guardrail for full-width page-builder rows.
+* Inherited host-theme typography, brand-accent verified badges, Corner Style (`rounded`/`soft`/`sharp`), Summary Header (`full`/`compact`/`hidden`), and new `[gmbsync radius="..." header="..." lang="..."]` shortcode attributes.
+* Fixed carousel card shadow clipping with generous scrollport bleed padding and crisp Slide 0 snap alignment.
+
 = 2.1.0 =
 * Added 1-Click Return-Trip Connect from Settings -> GMBSync Reviews with nonce verification (`wp_verify_nonce`), automatic Widget ID and Location ID saving, and instant Wave-1 SSR JSON-LD transient refresh.
 * Added a primary "Connect Google Reviews Free" CTA button directly inside the setup status card alongside clear connection confirmation notices.
@@ -130,6 +136,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+Auto-localizes the widget across 19 languages, adds balanced `auto-fit` / 2x2 grids and centered small-count carousels, inherits site typography, harmonizes verified badge colors, and removes carousel shadow clipping.
 
 = 2.1.0 =
 Adds 1-click return-trip WordPress connection from the GMBSync Dashboard with nonce protection and automatic Wave-1 SEO schema cache refresh.

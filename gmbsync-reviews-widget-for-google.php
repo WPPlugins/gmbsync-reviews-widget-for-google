@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<15KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.1.0' );
+	define( 'GMBSYNC_VERSION', '2.2.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -115,6 +115,9 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					'data-position'    => true,
 					'data-autoplay'    => true,
 					'data-controls'    => true,
+					'data-radius'      => true,
+					'data-header'      => true,
+					'data-lang'        => true,
 					'data-show-credit' => true,
 				),
 				'strong' => array(),
@@ -230,6 +233,24 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			}
 			if ( isset( $args['controls'] ) && '' !== (string) $args['controls'] ) {
 				$attrs[] = 'data-controls="' . esc_attr( filter_var( $args['controls'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
+			}
+			if ( isset( $args['radius'] ) && '' !== (string) $args['radius'] ) {
+				$radius = strtolower( sanitize_text_field( (string) $args['radius'] ) );
+				if ( in_array( $radius, array( 'rounded', 'soft', 'sharp' ), true ) ) {
+					$attrs[] = 'data-radius="' . esc_attr( $radius ) . '"';
+				}
+			}
+			if ( isset( $args['header'] ) && '' !== (string) $args['header'] ) {
+				$header = strtolower( sanitize_text_field( (string) $args['header'] ) );
+				if ( in_array( $header, array( 'full', 'compact', 'hidden' ), true ) ) {
+					$attrs[] = 'data-header="' . esc_attr( $header ) . '"';
+				}
+			}
+			if ( isset( $args['lang'] ) && '' !== (string) $args['lang'] ) {
+				$lang = sanitize_text_field( (string) $args['lang'] );
+				if ( preg_match( '/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/', $lang ) ) {
+					$attrs[] = 'data-lang="' . esc_attr( $lang ) . '"';
+				}
 			}
 
 			$min_height = ( 'strip' === $layout ) ? '54px' : ( ( 'badge' === $layout ) ? 'auto' : '240px' );

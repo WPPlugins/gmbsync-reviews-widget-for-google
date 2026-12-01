@@ -1,12 +1,12 @@
 /**
- * GMBSync - Reviews Widget for Google | Local Bundle v4.2.2 (WordPress & WooCommerce)
- * Zero external dependencies | XSS-hardened | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
+ * GMBSync - Reviews Widget for Google | Local Bundle v4.3.2 (WordPress & WooCommerce)
+ * Zero external dependencies | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
  * Features: Desktop Mouse Click-Drag Swipe, Touch Momentum Snap, Container-Responsive Cards,
  *           Edge Scrollability Fades, Pending-Target Controls, Pill-Dot Markers, Autoplay & Full Drawer
  */
 (function () {
   'use strict';
-  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.2.2') {
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.3.2') {
     window.GMBSyncWidget.init(document);
     return;
   }
@@ -94,9 +94,44 @@
     return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  const EN_I18N = {
+    writeReview: 'Write a Review',
+    viewReviews: 'View Reviews',
+    reviewsWord: 'reviews',
+    googleReviews: 'Google reviews',
+    basedOn: 'Based on {n} Google reviews',
+    verifiedOnGoogle: 'Verified on Google',
+    verified: 'Verified',
+    verifiedReview: 'Verified review',
+    readMore: 'Read more',
+    showLess: 'Show less',
+    readReviews: 'Read reviews',
+    ownerResponse: 'Owner Response',
+    featured: 'Featured',
+    viewAllReviews: 'View All Reviews',
+    readAllVerified: 'Read {n} verified Google reviews',
+    all: 'All',
+    noMatches: 'No synced reviews match this filter.',
+    starRating: '{s}-star rating on Google',
+    verifiedBy: 'Verified by GMBSync'
+  };
+
+  function resolveLocale(container, w) {
+    const raw = (container && container.getAttribute('data-lang'))
+      || (w && w.language)
+      || (document.documentElement && document.documentElement.lang)
+      || (navigator && navigator.language)
+      || 'en';
+    const clean = String(raw || 'en').trim().replace('_', '-');
+    const base = (clean.split('-')[0] || 'en').toLowerCase();
+    const apiI18n = (w && w.i18n && typeof w.i18n === 'object') ? w.i18n : {};
+    const dict = Object.assign({}, EN_I18N, apiI18n);
+    return { locale: clean || 'en', base: base || 'en', t: dict };
+  }
+
   function renderStarsSvg(rating) {
     const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
-    let html = '<span class="gmb-stars" aria-label="' + rounded + ' out of 5 stars">';
+    let html = '<span class="gmb-stars" aria-label="' + rounded + ' / 5">';
     for (let i = 1; i <= 5; i++) {
       const cls = i <= rounded ? 'gmb-star gmb-star-on' : 'gmb-star gmb-star-off';
       html += '<svg class="' + cls + '" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>';
@@ -105,8 +140,9 @@
     return html;
   }
 
-  function formatRelativeDate(val) {
-    if (!val) return 'Verified review';
+  function formatRelativeDate(val, locale, t) {
+    const fallbackLabel = (t && t.verifiedReview) || 'Verified review';
+    if (!val) return fallbackLabel;
     let ts = typeof val === 'number' ? (val < 1e12 ? val * 1000 : val) : Date.parse(val);
     if (!Number.isFinite(ts) && /^\d+$/.test(String(val))) {
       const num = Number(val);
@@ -115,22 +151,31 @@
     if (!Number.isFinite(ts)) {
       const rawStr = String(val).trim();
       if (rawStr && rawStr.length <= 36) return rawStr;
-      return 'Verified review';
+      return fallbackLabel;
     }
     const diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+    let unit = 'day';
+    let count = -diffDays;
+    if (diffDays >= 365) {
+      unit = 'year';
+      count = -Math.floor(diffDays / 365);
+    } else if (diffDays >= 30) {
+      unit = 'month';
+      count = -Math.floor(diffDays / 30);
+    } else if (diffDays >= 7) {
+      unit = 'week';
+      count = -Math.floor(diffDays / 7);
+    }
+    try {
+      if (typeof Intl !== 'undefined' && typeof Intl.RelativeTimeFormat === 'function') {
+        const rtf = new Intl.RelativeTimeFormat(locale || 'en', { numeric: 'auto' });
+        return rtf.format(count, unit);
+      }
+    } catch (_) {}
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return diffDays + ' days ago';
-    if (diffDays < 30) {
-      const w = Math.floor(diffDays / 7);
-      return w === 1 ? '1 week ago' : w + ' weeks ago';
-    }
-    if (diffDays < 365) {
-      const m = Math.floor(diffDays / 30);
-      return m === 1 ? '1 month ago' : m + ' months ago';
-    }
-    const y = Math.floor(diffDays / 365);
-    return y === 1 ? '1 year ago' : y + ' years ago';
+    const abs = Math.abs(count);
+    return abs + ' ' + unit + (abs === 1 ? '' : 's') + ' ago';
   }
 
   function getInitials(name) {
@@ -144,23 +189,25 @@
 
   function injectStyles() {
     let style = document.getElementById(STYLE_ID);
-    if (style && style.getAttribute('data-v') === '4.5') return;
+    if (style && style.getAttribute('data-v') === '4.8') return;
     if (!style) {
       style = document.createElement('style');
       style.id = STYLE_ID;
       document.head.appendChild(style);
     }
-    style.setAttribute('data-v', '4.5');
+    style.setAttribute('data-v', '4.8');
     style.textContent = [
       '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
       '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
-      '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#2563eb;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#64748b;--gmb-sub:#334155;--gmb-shadow:0 4px 18px rgba(15,23,42,0.05);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
+      '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#2563eb;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#64748b;--gmb-sub:#334155;--gmb-shadow:0 4px 16px rgba(15,23,42,0.06),0 1px 3px rgba(15,23,42,0.04);--gmb-radius-card:18px;--gmb-radius-btn:11px;--gmb-radius-badge:12px;--gmb-radius-reply:12px;font-family:inherit;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
+      '.gmb-root:not(.gmb-floating-left):not(.gmb-floating-right):not(.gmb-drawer-backdrop){max-width:var(--gmb-max-width,1240px);margin-inline:auto;}',
+      '.gmb-root.gmb-radius-soft{--gmb-radius-card:10px;--gmb-radius-btn:8px;--gmb-radius-badge:8px;--gmb-radius-reply:8px;}',
+      '.gmb-root.gmb-radius-sharp{--gmb-radius-card:2px;--gmb-radius-btn:2px;--gmb-radius-badge:2px;--gmb-radius-reply:2px;--gmb-shadow:0 1px 4px rgba(15,23,42,0.04);}',
       '.gmb-root *,.gmb-root *::before,.gmb-root *::after{box-sizing:border-box;}',
       '.gmb-root.gmb-dark{--gmb-bg:#0f172a;--gmb-surface:#1e293b;--gmb-surface-hover:#334155;--gmb-border:rgba(248,250,252,0.1);--gmb-text:#f8fafc;--gmb-muted:#94a3b8;--gmb-sub:#cbd5e1;--gmb-shadow:0 8px 24px rgba(0,0,0,0.32);color-scheme:dark;}',
       '.gmb-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
       '.gmb-g-icon{width:18px;height:18px;flex-shrink:0;display:block;}',
-      '.gmb-v-icon{width:14px;height:14px;flex-shrink:0;color:#2563eb;display:inline-block;vertical-align:-2px;}',
-      '.gmb-dark .gmb-v-icon{color:#60a5fa;}',
+      '.gmb-v-icon{width:14px;height:14px;flex-shrink:0;color:var(--gmb-accent-ink);display:inline-block;vertical-align:-2px;}',
       '.gmb-chev{width:17px;height:17px;display:block;flex-shrink:0;}',
       '.gmb-stars{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;}',
       '.gmb-star{width:15px;height:15px;fill:currentColor;flex-shrink:0;}',
@@ -168,28 +215,31 @@
       '.gmb-star-off{color:#cbd5e1;}',
       '.gmb-dark .gmb-star-off{color:#475569;}',
       '.gmb-root :where(a,button,[tabindex]):focus-visible{outline:2px solid CanvasText;outline-offset:2px;}',
-      '.gmb-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:18px;margin-bottom:14px;box-shadow:var(--gmb-shadow);}',
+      '.gmb-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);margin-bottom:14px;box-shadow:var(--gmb-shadow);}',
+      '.gmb-header.gmb-header-compact{background:transparent;border:none;box-shadow:none;padding:2px 2px 12px;border-radius:0;margin-bottom:8px;}',
       '.gmb-header-left{display:flex;align-items:center;gap:13px;min-width:0;}',
-      '.gmb-header-badge{width:42px;height:42px;border-radius:12px;background:var(--gmb-surface);display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
+      '.gmb-header-badge{width:42px;height:42px;border-radius:var(--gmb-radius-badge);background:var(--gmb-surface);display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
+      '.gmb-header.gmb-header-compact .gmb-header-badge{width:32px;height:32px;background:transparent;}',
       '.gmb-header-badge .gmb-g-icon{width:22px;height:22px;}',
       '.gmb-title-row{display:flex;align-items:center;gap:6px;min-width:0;}',
-      '.gmb-biz-title{font-size:15px;font-weight:800;letter-spacing:-0.01em;color:var(--gmb-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;}',
+      '.gmb-biz-title{font-size:15px;font-weight:700;letter-spacing:-0.01em;color:var(--gmb-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;}',
       '.gmb-summary-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--gmb-muted);font-variant-numeric:tabular-nums;}',
-      '.gmb-rating-num{font-weight:800;color:var(--gmb-text);font-size:14px;font-variant-numeric:tabular-nums;}',
+      '.gmb-header.gmb-header-compact .gmb-summary-row{margin-top:0;}',
+      '.gmb-rating-num{font-weight:700;color:var(--gmb-text);font-size:14px;font-variant-numeric:tabular-nums;}',
       '.gmb-count-btn{background:none;border:none;padding:0;margin:0;font:inherit;color:var(--gmb-muted);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:color .15s ease,text-decoration-color .15s ease;}',
       '.gmb-count-btn:hover{color:var(--gmb-text);text-decoration-color:currentColor;}',
       '.gmb-header-actions{display:flex;align-items:center;gap:8px;}',
-      '.gmb-cta-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:11px;background:var(--gmb-accent);color:var(--gmb-accent-fg) !important;font-size:12.5px;font-weight:700;text-decoration:none !important;border:none;cursor:pointer;touch-action:manipulation;transition:box-shadow .15s ease,scale .15s ease,opacity .15s ease;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,0.12);}',
+      '.gmb-cta-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--gmb-radius-btn);background:var(--gmb-accent);color:var(--gmb-accent-fg) !important;font-size:12.5px;font-weight:700;text-decoration:none !important;border:none;cursor:pointer;touch-action:manipulation;transition:box-shadow .15s ease,scale .15s ease,opacity .15s ease;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,0.12);}',
       '.gmb-cta-btn:hover{opacity:.94;box-shadow:0 4px 12px rgba(15,23,42,0.18);}',
       '.gmb-cta-btn:active{scale:0.97;}',
       '.gmb-carousel-stage{position:relative;container-type:inline-size;width:100%;}',
       '.gmb-carousel-controls{position:absolute;inset:0 -12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3;}',
-      '@container (max-width:560px){.gmb-carousel-controls{inset:0 -4px;}}',
+      '@container (max-width:560px){.gmb-carousel-controls{inset:0 -4px;}.gmb-carousel{padding:16px 12px 28px;margin:-12px 0 -16px;scroll-padding-inline:12px;}}',
       '.gmb-nav-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--gmb-border);background:var(--gmb-bg);color:var(--gmb-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;box-shadow:0 4px 14px rgba(15,23,42,0.12);transition:background .15s ease,box-shadow .15s ease,scale .15s ease,opacity .15s ease;}',
       '.gmb-nav-btn:hover:not(:disabled){background:var(--gmb-surface-hover);box-shadow:0 6px 18px rgba(15,23,42,0.18);}',
       '.gmb-nav-btn:active:not(:disabled){scale:0.95;}',
       '.gmb-nav-btn:disabled{opacity:0.35;cursor:default;box-shadow:none;}',
-      '.gmb-carousel{--gmb-fade-size:20px;position:relative;display:flex;align-items:stretch;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gmb-fade-size);padding:4px 2px 12px;scrollbar-width:none !important;-ms-overflow-style:none !important;touch-action:pan-y pinch-zoom;}',
+      '.gmb-carousel{--gmb-fade-size:20px;position:relative;display:flex;align-items:stretch;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:18px;padding:20px 18px 34px;margin:-16px -18px -22px;scrollbar-width:none !important;-ms-overflow-style:none !important;touch-action:pan-y pinch-zoom;}',
       '.gmb-carousel::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;}',
       '@media (prefers-reduced-motion:no-preference){.gmb-carousel{scroll-behavior:smooth;}}',
       '@media (hover:hover) and (pointer:fine){.gmb-carousel:not(.gmb-fits){cursor:grab;}.gmb-carousel.gmb-dragging{cursor:grabbing;}}',
@@ -203,17 +253,19 @@
       '.gmb-carousel > .gmb-slide{flex:0 0 86%;max-width:86%;scroll-snap-align:start;display:flex;}',
       '@container (min-width:520px){.gmb-carousel > .gmb-slide{flex:0 0 calc((100% - 16px) * 0.468);max-width:calc((100% - 16px) * 0.468);}}',
       '@container (min-width:860px){.gmb-carousel > .gmb-slide{flex:0 0 calc((100% - 32px) / 3.14);max-width:calc((100% - 32px) / 3.14);}}',
-      '.gmb-carousel.gmb-fits{scroll-padding-inline:0;}',
+      '.gmb-carousel.gmb-fits{scroll-padding-inline:0;justify-content:center;}',
       '.gmb-carousel.gmb-fits > .gmb-slide{flex:1 1 250px;max-width:380px;}',
-      '.gmb-markers{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;}',
+      '.gmb-markers{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;}',
       '.gmb-dot{height:8px;width:8px;padding:0;border:none;border-radius:999px;background:rgba(100,116,139,0.28);cursor:pointer;touch-action:manipulation;transition:width .24s ease,background-color .2s ease,scale .15s ease;}',
       '.gmb-dark .gmb-dot{background:rgba(148,163,184,0.28);}',
       '.gmb-dot:hover{background:rgba(100,116,139,0.5);}',
       '.gmb-dot:active{scale:0.9;}',
       '.gmb-dot[aria-current="true"]{width:24px;background:var(--gmb-accent);}',
-      '.gmb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}',
-      '.gmb-card{width:100%;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:18px;padding:18px;box-shadow:var(--gmb-shadow);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease;}',
-      '@media (prefers-reduced-motion:no-preference){.gmb-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,0.08);}}',
+      '.gmb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}',
+      '.gmb-grid.gmb-grid-even{grid-template-columns:repeat(2,minmax(0,1fr));}',
+      '@media(max-width:640px){.gmb-grid.gmb-grid-even{grid-template-columns:1fr;}}',
+      '.gmb-card{width:100%;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:18px;box-shadow:var(--gmb-shadow);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease;}',
+      '@media (prefers-reduced-motion:no-preference){.gmb-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,0.08);}}',
       '.gmb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;}',
       '.gmb-reviewer{display:flex;align-items:center;gap:10px;min-width:0;}',
       '.gmb-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--gmb-surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;color:var(--gmb-accent-ink);}',
@@ -224,20 +276,20 @@
       '.gmb-comment{font-size:13.5px;color:var(--gmb-sub);margin:9px 0 0;line-height:1.58;word-break:break-word;}',
       '.gmb-more-btn{background:none;border:none;padding:0;margin-left:5px;color:var(--gmb-accent-ink);font-size:12.5px;font-weight:700;cursor:pointer;touch-action:manipulation;}',
       '.gmb-more-btn:hover{text-decoration:underline;}',
-      '.gmb-reply{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--gmb-surface);border-left:3px solid var(--gmb-accent);font-size:12px;color:var(--gmb-muted);line-height:1.5;}',
+      '.gmb-reply{margin-top:12px;padding:10px 12px;border-radius:var(--gmb-radius-reply);background:var(--gmb-surface);border-left:3px solid var(--gmb-accent);font-size:12px;color:var(--gmb-muted);line-height:1.5;}',
       '.gmb-reply-title{font-weight:700;color:var(--gmb-text);margin-bottom:2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;}',
-      '.gmb-end-card{width:100%;background:var(--gmb-surface);border:1px solid var(--gmb-border);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer;touch-action:manipulation;transition:background .18s ease,transform .18s ease;}',
+      '.gmb-end-card{width:100%;background:var(--gmb-surface);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer;touch-action:manipulation;transition:background .18s ease,transform .18s ease;}',
       '.gmb-end-card:hover{background:var(--gmb-surface-hover);transform:translateY(-2px);}',
       '.gmb-end-icon{width:42px;height:42px;border-radius:50%;background:var(--gmb-accent);color:var(--gmb-accent-fg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,0.14);}',
-      '.gmb-badge{display:inline-flex;align-items:center;gap:11px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:15px;padding:10px 16px;box-shadow:0 6px 20px rgba(15,23,42,0.09);cursor:pointer;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;}',
+      '.gmb-badge{display:inline-flex;align-items:center;gap:11px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:10px 16px;box-shadow:0 6px 20px rgba(15,23,42,0.09);cursor:pointer;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;}',
       '.gmb-badge:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(15,23,42,0.13);}',
       '.gmb-floating-left{position:fixed;left:18px;bottom:18px;z-index:999990;width:auto;}',
       '.gmb-floating-right{position:fixed;right:18px;bottom:18px;z-index:999990;width:auto;}',
       '@media(max-width:640px){.gmb-floating-left{left:12px;bottom:12px;}.gmb-floating-right{right:12px;bottom:12px;}}',
-      '.gmb-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:13px;font-size:13px;box-shadow:var(--gmb-shadow);}',
+      '.gmb-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-badge);font-size:13px;box-shadow:var(--gmb-shadow);}',
       '.gmb-strip-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}',
       '.gmb-verified{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#059669;}',
-      '.gmb-setup-card{padding:20px;border:1px dashed var(--gmb-border);border-radius:16px;background:var(--gmb-surface);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}',
+      '.gmb-setup-card{padding:20px;border:1px dashed var(--gmb-border);border-radius:var(--gmb-radius-card);background:var(--gmb-surface);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}',
       '.gmb-drawer-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);z-index:999998;display:none;align-items:center;justify-content:flex-end;}',
       '.gmb-drawer-backdrop.gmb-open{display:flex;}',
       '.gmb-drawer{width:100%;max-width:460px;height:100%;background:var(--gmb-bg);color:var(--gmb-text);padding:20px;overflow-y:auto;box-shadow:-8px 0 32px rgba(15,23,42,0.24);display:flex;flex-direction:column;gap:14px;}',
@@ -290,12 +342,11 @@
     }
     if (Array.isArray(reviews) && reviews.length > 0) {
       schemaObj.review = reviews.slice(0, 5).map(function (r) {
-        const starsVal = Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)));
         const revItem = {
           '@type': 'Review',
           author: { '@type': 'Person', name: String(r.reviewer_name || 'Google Reviewer') },
-          reviewRating: { '@type': 'Rating', ratingValue: String(starsVal), bestRating: '5', worstRating: '1' },
-          reviewBody: String(r.comment || (starsVal + '-star rating on Google'))
+          reviewRating: { '@type': 'Rating', ratingValue: String(Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)))), bestRating: '5', worstRating: '1' },
+          reviewBody: String(r.comment || '5-star rating on Google')
         };
         const isoDate = toIsoDateOnly(r.published_at || r.review_created_at);
         if (isoDate) revItem.datePublished = isoDate;
@@ -305,7 +356,7 @@
     const script = document.createElement('script');
     script.id = schemaId;
     script.type = 'application/ld+json';
-    script.textContent = JSON.stringify(schemaObj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    script.textContent = JSON.stringify(schemaObj);
     document.head.appendChild(script);
   }
 
@@ -315,6 +366,8 @@
     const showGoogleIcon = opts.showGoogleIcon !== false;
     const showVerified = opts.showVerified !== false;
     const showOwnerReplies = opts.showOwnerReplies !== false;
+    const t = opts.t;
+    const locale = opts.locale || 'en';
 
     const photo = showPhoto ? safeUrl(rev.reviewer_photo_url) : '';
     const initials = getInitials(rev.reviewer_name);
@@ -330,17 +383,17 @@
     const commentHtml = rawComment
       ? '<p class="gmb-comment" data-full="' + escapeHtml(rawComment) + '" data-short="' + escapeHtml(shortComment) + '">' +
           '<span class="gmb-comment-text">' + escapeHtml(shortComment) + '</span>' +
-          (isLong ? '<button type="button" class="gmb-more-btn" data-expanded="0">Read more</button>' : '') +
+          (isLong ? '<button type="button" class="gmb-more-btn" data-expanded="0" data-more="' + escapeHtml(t.readMore) + '" data-less="' + escapeHtml(t.showLess) + '">' + escapeHtml(t.readMore) + '</button>' : '') +
         '</p>'
-      : '<p class="gmb-comment" style="font-style:italic;opacity:.75;">' + starsVal + '-star rating on Google</p>';
+      : '<p class="gmb-comment" style="font-style:italic;opacity:.75;">' + escapeHtml(t.starRating.replace('{s}', String(starsVal))) + '</p>';
 
     const replyHtml = showOwnerReplies && rev.reply_text
-      ? '<div class="gmb-reply"><div class="gmb-reply-title">Owner Response</div><div>' + escapeHtml(rev.reply_text) + '</div></div>'
+      ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div><div>' + escapeHtml(rev.reply_text) + '</div></div>'
       : '';
 
-    const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">Featured</span>' : '';
+    const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">' + escapeHtml(t.featured) + '</span>' : '';
     const dateVal = rev.published_at || rev.review_created_at || rev.relative_time || rev.created_at;
-    const dateLine = showDate ? escapeHtml(formatRelativeDate(dateVal)) : 'Verified on Google';
+    const dateLine = showDate ? escapeHtml(formatRelativeDate(dateVal, locale, t)) : escapeHtml(t.verifiedOnGoogle);
 
     return (
       '<article class="gmb-card" data-idx="' + idx + '">' +
@@ -391,11 +444,11 @@
         const expanded = btn.getAttribute('data-expanded') === '1';
         if (expanded) {
           span.textContent = p.getAttribute('data-short') || '';
-          btn.textContent = 'Read more';
+          btn.textContent = btn.getAttribute('data-more') || 'Read more';
           btn.setAttribute('data-expanded', '0');
         } else {
           span.textContent = p.getAttribute('data-full') || '';
-          btn.textContent = 'Show less';
+          btn.textContent = btn.getAttribute('data-less') || 'Show less';
           btn.setAttribute('data-expanded', '1');
         }
         if (typeof onToggle === 'function') onToggle(!expanded);
@@ -437,8 +490,9 @@
     }
 
     function getSlideSnapLeft(slide) {
+      if (slide === slides[0]) return 0;
       const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      const pad = slide.offsetLeft <= 8 ? 0 : getScrollPaddingStart();
+      const pad = getScrollPaddingStart();
       return Math.max(0, Math.min(maxScroll, slide.offsetLeft - pad));
     }
 
@@ -737,7 +791,7 @@
       resizeObserver.observe(track);
     }
 
-    // Initial sync (silent - does not announce on load)
+    // Initial sync (silent — does not announce on load per modern-web-guidance)
     onScrollSettled(true);
     startAutoplay();
 
@@ -792,10 +846,16 @@
     const bizName = loc.business_name || loc.name || 'Google Reviews';
     const avgNum = Number(loc.average_rating ?? loc.rating ?? 5);
     const totalNum = Number(loc.total_reviews ?? loc.review_count ?? reviews.length);
+    const t = cardOpts.t;
+    const locale = cardOpts.locale || 'en';
 
     backdrop = document.createElement('div');
     backdrop.id = 'gmbsync-global-drawer';
-    backdrop.className = 'gmb-root gmb-drawer-backdrop' + (root.classList.contains('gmb-dark') ? ' gmb-dark' : '');
+    let drawerClasses = 'gmb-root gmb-drawer-backdrop';
+    if (root.classList.contains('gmb-dark')) drawerClasses += ' gmb-dark';
+    if (root.classList.contains('gmb-radius-soft')) drawerClasses += ' gmb-radius-soft';
+    else if (root.classList.contains('gmb-radius-sharp')) drawerClasses += ' gmb-radius-sharp';
+    backdrop.className = drawerClasses;
     backdrop.style.setProperty('--gmb-accent', root.style.getPropertyValue('--gmb-accent') || '#2563eb');
     backdrop.style.setProperty('--gmb-accent-fg', root.style.getPropertyValue('--gmb-accent-fg') || '#ffffff');
     backdrop.style.setProperty('--gmb-accent-ink', root.style.getPropertyValue('--gmb-accent-ink') || '#2563eb');
@@ -803,30 +863,30 @@
     function renderDrawerCards(minStar) {
       const list = minStar ? reviews.filter(function (r) { return Number(r.star_rating || 5) === minStar; }) : reviews;
       if (!list.length) {
-        return '<div style="font-size:13px;color:var(--gmb-muted);text-align:center;padding:28px 0;">No synced reviews match this filter.</div>';
+        return '<div style="font-size:13px;color:var(--gmb-muted);text-align:center;padding:28px 0;">' + escapeHtml(t.noMatches) + '</div>';
       }
       return list.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('');
     }
 
     backdrop.innerHTML =
-      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="Verified Google Reviews">' +
+      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(t.verifiedOnGoogle) + '">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
           '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
             '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
             '<div style="min-width:0;">' +
               '<div class="gmb-title-row"><span class="gmb-biz-title">' + escapeHtml(bizName) + '</span>' + VERIFIED_CHECK_SVG + '</div>' +
-              '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avgNum.toFixed(1) + '</span>' + renderStarsSvg(avgNum) + '<span>(' + totalNum.toLocaleString() + ' reviews)</span></div>' +
+              '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avgNum.toFixed(1) + '</span>' + renderStarsSvg(avgNum) + '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span></div>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="gmb-nav-btn" data-gmb-close-drawer aria-label="Close reviews panel">&times;</button>' +
+          '<button type="button" class="gmb-nav-btn" data-gmb-close-drawer aria-label="Close">&times;</button>' +
         '</div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<div class="gmb-drawer-filters" role="group" aria-label="Filter reviews by rating">' +
-            '<button type="button" class="gmb-filter-pill" data-drawer-star="0" aria-pressed="true">All (' + reviews.length + ')</button>' +
-            '<button type="button" class="gmb-filter-pill" data-drawer-star="5" aria-pressed="false">5 Stars</button>' +
-            '<button type="button" class="gmb-filter-pill" data-drawer-star="4" aria-pressed="false">4 Stars</button>' +
+          '<div class="gmb-drawer-filters" role="group">' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="0" aria-pressed="true">' + escapeHtml(t.all) + ' (' + reviews.length + ')</button>' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="5" aria-pressed="false">5 \u2605</button>' +
+            '<button type="button" class="gmb-filter-pill" data-drawer-star="4" aria-pressed="false">4 \u2605</button>' +
           '</div>' +
-          (writeUrl ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">Write a Review</a>' : '') +
+          (writeUrl ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>' : '') +
         '</div>' +
         '<div class="gmb-drawer-list" style="display:flex;flex-direction:column;gap:12px;">' +
           renderDrawerCards(0) +
@@ -889,6 +949,11 @@
     const theme = (container.getAttribute('data-theme') || w.theme || 'light').toLowerCase();
     const accent = sanitizeHex(container.getAttribute('data-accent') || w.accent_color, '#2563eb');
     const position = (container.getAttribute('data-position') || '').toLowerCase();
+    const cornerStyle = (container.getAttribute('data-radius') || w.corner_style || 'rounded').toLowerCase();
+    const headerStyle = (container.getAttribute('data-header') || w.header_style || 'full').toLowerCase();
+    const locInfo = resolveLocale(container, w);
+    const t = locInfo.t;
+    const locale = locInfo.locale;
 
     const autoplay = parseBoolAttr(container.getAttribute('data-autoplay'), w.autoplay !== false);
     const autoplaySpeed = Number(container.getAttribute('data-autoplay-speed') || w.autoplay_speed || 4500);
@@ -897,7 +962,7 @@
     const avgVal = Number(loc.average_rating ?? loc.rating ?? 5);
     const avg = avgVal.toFixed(1);
     const totalCount = Number(loc.total_reviews ?? loc.review_count ?? reviews.length ?? 0);
-    const bizName = loc.business_name || loc.name || 'Verified Customer Reviews';
+    const bizName = loc.business_name || loc.name || t.verifiedOnGoogle;
     const writeUrl = safeUrl(loc.write_review_url);
 
     const cardOpts = {
@@ -905,7 +970,9 @@
       showDate: w.show_date !== false,
       showGoogleIcon: w.show_google_icon !== false,
       showVerified: w.show_verified_badge !== false,
-      showOwnerReplies: w.show_owner_replies !== false
+      showOwnerReplies: w.show_owner_replies !== false,
+      t: t,
+      locale: locale
     };
 
     const carouselOpts = {
@@ -918,6 +985,8 @@
 
     const root = document.createElement('div');
     let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : '');
+    if (cornerStyle === 'soft') rootClasses += ' gmb-radius-soft';
+    else if (cornerStyle === 'sharp') rootClasses += ' gmb-radius-sharp';
     if (layout === 'badge' && (position === 'bottom-left' || position === 'bottom-right')) {
       rootClasses += position === 'bottom-left' ? ' gmb-floating-left' : ' gmb-floating-right';
     }
@@ -926,6 +995,8 @@
     root.style.setProperty('--gmb-accent', accentTokens.accent);
     root.style.setProperty('--gmb-accent-fg', accentTokens.fg);
     root.style.setProperty('--gmb-accent-ink', accentTokens.ink);
+
+    const countStr = totalCount.toLocaleString(locale);
 
     if (layout === 'badge') {
       root.innerHTML =
@@ -937,7 +1008,7 @@
               renderStarsSvg(avgVal) +
             '</div>' +
             '<div style="font-size:11.5px;color:var(--gmb-muted);font-weight:500;">' +
-              (totalCount > 0 ? 'Based on ' + totalCount.toLocaleString() + ' Google reviews' : 'Verified on Google') +
+              escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) +
             '</div>' +
           '</div>' +
         '</div>';
@@ -949,31 +1020,30 @@
             '<span class="gmb-rating-num">' + avg + ' / 5</span>' +
             renderStarsSvg(avgVal) +
             '<span style="color:var(--gmb-muted);font-size:12.5px;">' +
-              (totalCount > 0 ? totalCount.toLocaleString() + ' Google reviews' : 'Google Verified') +
+              escapeHtml(totalCount > 0 ? countStr + ' ' + t.googleReviews : t.verifiedOnGoogle) +
             '</span>' +
-            (cardOpts.showVerified ? '<span class="gmb-verified">' + VERIFIED_CHECK_SVG + ' Verified</span>' : '') +
+            (cardOpts.showVerified ? '<span class="gmb-verified">' + VERIFIED_CHECK_SVG + ' ' + escapeHtml(t.verified) + '</span>' : '') +
           '</div>' +
-          '<button type="button" class="gmb-more-btn" data-gmb-open-drawer style="margin:0;">Read reviews &rarr;</button>' +
+          '<button type="button" class="gmb-more-btn" data-gmb-open-drawer style="margin:0;">' + escapeHtml(t.readReviews) + ' &rarr;</button>' +
         '</div>';
     } else {
       const isCarousel = layout !== 'grid';
       const writeBtn = writeUrl
-        ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">Write a Review</a>'
-        : '<button type="button" class="gmb-cta-btn" data-gmb-open-drawer>View Reviews</button>';
+        ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>'
+        : '<button type="button" class="gmb-cta-btn" data-gmb-open-drawer>' + escapeHtml(t.viewReviews) + '</button>';
 
       const countLabel = totalCount > 0
-        ? '<button type="button" class="gmb-count-btn" data-gmb-open-drawer>' + totalCount.toLocaleString() + ' Google reviews</button>'
-        : '<span>Verified on Google</span>';
+        ? '<button type="button" class="gmb-count-btn" data-gmb-open-drawer>' + escapeHtml(countStr + ' ' + t.googleReviews) + '</button>'
+        : '<span>' + escapeHtml(t.verifiedOnGoogle) + '</span>';
 
-      const headerHtml =
-        '<div class="gmb-header">' +
-          '<div class="gmb-header-left">' +
-            '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
-            '<div style="min-width:0;">' +
-              '<div class="gmb-title-row">' +
-                '<p class="gmb-biz-title">' + escapeHtml(bizName) + '</p>' +
-                (cardOpts.showVerified ? VERIFIED_CHECK_SVG : '') +
-              '</div>' +
+      let headerHtml = '';
+      if (headerStyle === 'hidden') {
+        headerHtml = '';
+      } else if (headerStyle === 'compact') {
+        headerHtml =
+          '<div class="gmb-header gmb-header-compact">' +
+            '<div class="gmb-header-left">' +
+              '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
               '<div class="gmb-summary-row">' +
                 '<span class="gmb-rating-num">' + avg + '</span>' +
                 renderStarsSvg(avgVal) +
@@ -981,64 +1051,85 @@
                 countLabel +
               '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="gmb-header-actions">' + writeBtn + '</div>' +
-        '</div>';
+            '<div class="gmb-header-actions">' + writeBtn + '</div>' +
+          '</div>';
+      } else {
+        headerHtml =
+          '<div class="gmb-header">' +
+            '<div class="gmb-header-left">' +
+              '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+              '<div style="min-width:0;">' +
+                '<div class="gmb-title-row">' +
+                  '<p class="gmb-biz-title">' + escapeHtml(bizName) + '</p>' +
+                  (cardOpts.showVerified ? VERIFIED_CHECK_SVG : '') +
+                '</div>' +
+                '<div class="gmb-summary-row">' +
+                  '<span class="gmb-rating-num">' + avg + '</span>' +
+                  renderStarsSvg(avgVal) +
+                  '<span>&bull;</span>' +
+                  countLabel +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="gmb-header-actions">' + writeBtn + '</div>' +
+          '</div>';
+      }
 
       let bodyHtml = '';
       if (!reviews.length) {
         bodyHtml = '';
       } else if (isCarousel) {
-        const includeEndCard = reviews.length >= 3 && totalCount > 0;
+        const includeEndCard = reviews.length >= 3 && (totalCount > reviews.length || reviews.length >= 6);
         const totalSlides = reviews.length + (includeEndCard ? 1 : 0);
 
         const slidesHtml = reviews.map(function (r, i) {
-          const pos = (i + 1) + ' of ' + totalSlides;
-          const reviewerLabel = escapeHtml(r.reviewer_name || ('Review ' + (i + 1)));
+          const pos = (i + 1) + ' / ' + totalSlides;
+          const reviewerLabel = escapeHtml(r.reviewer_name || ('#' + (i + 1)));
           return (
-            '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + pos + '" data-marker-name="Go to review ' + (i + 1) + ' by ' + reviewerLabel + '">' +
+            '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + pos + '" data-marker-name="' + reviewerLabel + '">' +
               buildCardHtml(r, i, cardOpts) +
             '</div>'
           );
         }).join('');
 
         const endSlideHtml = includeEndCard
-          ? '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + totalSlides + ' of ' + totalSlides + '" data-marker-name="View all ' + totalCount.toLocaleString() + ' Google reviews">' +
+          ? '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + totalSlides + ' / ' + totalSlides + '" data-marker-name="' + escapeHtml(t.viewAllReviews) + '">' +
               '<button type="button" class="gmb-end-card" data-gmb-open-drawer>' +
                 '<span class="gmb-end-icon">' + ARROW_RIGHT_SVG + '</span>' +
-                '<span style="font-size:14px;font-weight:800;color:var(--gmb-text);">View All Reviews</span>' +
-                '<span style="font-size:12px;color:var(--gmb-muted);">Read ' + totalCount.toLocaleString() + ' verified Google reviews</span>' +
+                '<span style="font-size:14px;font-weight:700;color:var(--gmb-text);">' + escapeHtml(t.viewAllReviews) + '</span>' +
+                '<span style="font-size:12px;color:var(--gmb-muted);">' + escapeHtml(t.readAllVerified.replace('{n}', countStr)) + '</span>' +
               '</button>' +
             '</div>'
           : '';
 
         const controlsHtml = (showControls && totalSlides > 1)
           ? '<div class="gmb-carousel-controls">' +
-              '<button type="button" class="gmb-nav-btn" data-gmb-prev aria-label="Previous review">' + CHEVRON_LEFT_SVG + '</button>' +
-              '<button type="button" class="gmb-nav-btn" data-gmb-next aria-label="Next review">' + CHEVRON_RIGHT_SVG + '</button>' +
+              '<button type="button" class="gmb-nav-btn" data-gmb-prev aria-label="Previous">' + CHEVRON_LEFT_SVG + '</button>' +
+              '<button type="button" class="gmb-nav-btn" data-gmb-next aria-label="Next">' + CHEVRON_RIGHT_SVG + '</button>' +
             '</div>'
           : '';
 
         bodyHtml =
-          '<section class="gmb-carousel-stage" aria-roledescription="carousel" aria-label="Verified Google reviews for ' + escapeHtml(bizName) + '">' +
+          '<section class="gmb-carousel-stage" aria-roledescription="carousel" aria-label="' + escapeHtml(bizName) + '">' +
             controlsHtml +
-            '<div class="gmb-carousel" tabindex="0" role="group" aria-label="Customer review slides">' +
+            '<div class="gmb-carousel" tabindex="0" role="group">' +
               slidesHtml +
               endSlideHtml +
             '</div>' +
             '<p class="gmb-sr-only gmb-carousel-status" role="status" aria-live="polite"></p>' +
-            '<nav class="gmb-markers" aria-label="Choose a review slide"></nav>' +
+            '<nav class="gmb-markers"></nav>' +
           '</section>';
       } else {
+        const gridCls = (reviews.length === 2 || reviews.length === 4) ? 'gmb-grid gmb-grid-even' : 'gmb-grid';
         bodyHtml =
-          '<div class="gmb-grid">' +
+          '<div class="' + gridCls + '">' +
             reviews.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('') +
           '</div>';
       }
 
       const showCredit = parseBoolAttr(container.getAttribute('data-show-credit'), false);
       const watermarkHtml = (showCredit === true && key !== 'preview')
-        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener noreferrer">Verified by GMBSync</a></div>'
+        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.verifiedBy) + '</a></div>'
         : '';
 
       root.innerHTML = headerHtml + bodyHtml + watermarkHtml;
@@ -1072,8 +1163,10 @@
     const qs = new URLSearchParams();
     const minStars = container.getAttribute('data-min-stars');
     const maxReviews = container.getAttribute('data-max-reviews');
+    const lang = (container.getAttribute('data-lang') || (document.documentElement && document.documentElement.lang) || '').trim();
     if (minStars) qs.set('min_stars', minStars);
     if (maxReviews) qs.set('max_reviews', maxReviews);
+    if (lang && !/^en(-|$)/i.test(lang)) qs.set('lang', lang.slice(0, 12));
     const suffix = qs.toString() ? '?' + qs.toString() : '';
 
     const endpoint = API_BASE + encodeURIComponent(widgetId) + suffix;
@@ -1100,7 +1193,7 @@
     nodes.forEach(loadContainer);
   }
 
-  window.GMBSyncWidget = { version: '4.2.2', init: initWidgets, render: renderWidget };
+  window.GMBSyncWidget = { version: '4.3.2', init: initWidgets, render: renderWidget };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });
