@@ -1,12 +1,12 @@
 /**
- * GMBSync - Reviews Widget for Google | Local Bundle v4.3.2 (WordPress & WooCommerce)
+ * GMBSync - Reviews Widget for Google | Local Bundle v4.4.0 (WordPress & WooCommerce)
  * Zero external dependencies | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
- * Features: Desktop Mouse Click-Drag Swipe, Touch Momentum Snap, Container-Responsive Cards,
- *           Edge Scrollability Fades, Pending-Target Controls, Pill-Dot Markers, Autoplay & Full Drawer
+ * Features: Editorial & Standard Card Styles, Exact/Relative Dates, Desktop Click-Drag Swipe, Touch Momentum Snap,
+ *           Container-Responsive Cards, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
  */
 (function () {
   'use strict';
-  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.3.2') {
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.4.0') {
     window.GMBSyncWidget.init(document);
     return;
   }
@@ -178,6 +178,34 @@
     return abs + ' ' + unit + (abs === 1 ? '' : 's') + ' ago';
   }
 
+  function formatExactDate(val, locale, t) {
+    if (!val) return formatRelativeDate(val, locale, t);
+    let ts = NaN;
+    if (typeof val === 'number') {
+      ts = val < 1e12 ? val * 1000 : val;
+    } else {
+      const raw = String(val).trim();
+      if (/^\d{9,13}$/.test(raw)) {
+        const num = Number(raw);
+        ts = num < 1e12 ? num * 1000 : num;
+      } else if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+        const isoNorm = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(raw)
+          ? raw.replace(/\s+/, 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw) ? '' : 'Z')
+          : raw;
+        ts = Date.parse(isoNorm);
+      }
+    }
+    if (!Number.isFinite(ts)) {
+      return formatRelativeDate(val, locale, t);
+    }
+    try {
+      if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+        return new Intl.DateTimeFormat(locale || 'en', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ts));
+      }
+    } catch (_) {}
+    return formatRelativeDate(val, locale, t);
+  }
+
   function getInitials(name) {
     const clean = String(name || 'Customer').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
@@ -189,13 +217,13 @@
 
   function injectStyles() {
     let style = document.getElementById(STYLE_ID);
-    if (style && style.getAttribute('data-v') === '4.8') return;
+    if (style && style.getAttribute('data-v') === '4.9') return;
     if (!style) {
       style = document.createElement('style');
       style.id = STYLE_ID;
       document.head.appendChild(style);
     }
-    style.setAttribute('data-v', '4.8');
+    style.setAttribute('data-v', '4.9');
     style.textContent = [
       '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
       '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
@@ -298,7 +326,29 @@
       '.gmb-filter-pill[aria-pressed="true"]{background:var(--gmb-accent);color:var(--gmb-accent-fg);}',
       '.gmb-watermark{margin-top:8px;text-align:right;font-size:11px;color:var(--gmb-muted);}',
       '.gmb-watermark a{color:var(--gmb-muted);text-decoration:none;font-weight:600;}',
-      '.gmb-watermark a:hover{color:var(--gmb-text);text-decoration:underline;}'
+      '.gmb-watermark a:hover{color:var(--gmb-text);text-decoration:underline;}',
+      '.gmb-source-text{font-size:11px;font-weight:600;letter-spacing:0.03em;color:var(--gmb-muted);opacity:0.85;flex-shrink:0;line-height:1.4;}',
+      '.gmb-root.gmb-header-hidden .gmb-carousel{padding-top:4px;margin-top:0;}',
+      '.gmb-root.gmb-editorial{--gmb-border:rgba(15,23,42,0.14);--gmb-shadow:none;--gmb-radius-card:12px;--gmb-radius-btn:8px;--gmb-radius-badge:10px;--gmb-radius-reply:8px;font-family:inherit;}',
+      '.gmb-root.gmb-editorial.gmb-dark{--gmb-border:rgba(148,163,184,0.2);--gmb-shadow:none;}',
+      '.gmb-root.gmb-editorial.gmb-radius-soft{--gmb-radius-card:8px;}',
+      '.gmb-root.gmb-editorial.gmb-radius-sharp{--gmb-radius-card:2px;}',
+      '.gmb-root.gmb-editorial .gmb-star-on{color:#b45309;}',
+      '.gmb-root.gmb-editorial.gmb-dark .gmb-star-on{color:#f59e0b;}',
+      '.gmb-root.gmb-editorial .gmb-card{background:var(--gmb-bg);border:1px solid var(--gmb-border);box-shadow:none;padding:24px 26px;transition:border-color .18s ease;}',
+      '@media (prefers-reduced-motion:no-preference){.gmb-root.gmb-editorial .gmb-card:hover{transform:none;box-shadow:none;border-color:rgba(15,23,42,0.26);}.gmb-root.gmb-editorial.gmb-dark .gmb-card:hover{border-color:rgba(148,163,184,0.36);}}',
+      '.gmb-root.gmb-editorial .gmb-card-top{margin-bottom:14px;}',
+      '.gmb-root.gmb-editorial .gmb-name{font-size:14px;font-weight:600;letter-spacing:-0.005em;}',
+      '.gmb-root.gmb-editorial .gmb-date{font-size:12px;margin-top:2px;}',
+      '.gmb-root.gmb-editorial .gmb-comment{font-size:14.5px;line-height:1.68;margin:12px 0 0;color:var(--gmb-text);}',
+      '.gmb-root.gmb-editorial .gmb-header,.gmb-root.gmb-editorial .gmb-strip,.gmb-root.gmb-editorial .gmb-badge,.gmb-root.gmb-editorial .gmb-end-card{box-shadow:none;border:1px solid var(--gmb-border);}',
+      '.gmb-root.gmb-editorial .gmb-end-card:hover{transform:none;}',
+      '.gmb-root.gmb-editorial .gmb-nav-btn{box-shadow:0 2px 8px rgba(15,23,42,0.08);border:1px solid var(--gmb-border);}',
+      '.gmb-root.gmb-editorial .gmb-nav-btn:hover:not(:disabled){box-shadow:0 4px 12px rgba(15,23,42,0.12);}',
+      '.gmb-root.gmb-editorial .gmb-carousel{padding:8px 18px 20px;margin:-4px -18px -12px;}',
+      '.gmb-root.gmb-editorial.gmb-header-hidden .gmb-carousel{padding-top:0;margin-top:0;}',
+      '@container (max-width:560px){.gmb-root.gmb-editorial .gmb-carousel{padding:8px 12px 20px;margin:-4px 0 -12px;}.gmb-root.gmb-header-hidden .gmb-carousel{padding-top:4px;margin-top:0;}.gmb-root.gmb-editorial.gmb-header-hidden .gmb-carousel{padding-top:0;margin-top:0;}}',
+      '.gmb-root.gmb-editorial .gmb-reply{background:transparent;border-left:2px solid var(--gmb-border);border-radius:0;padding:6px 0 6px 12px;}'
     ].join('\n');
   }
 
@@ -366,14 +416,17 @@
     const showGoogleIcon = opts.showGoogleIcon !== false;
     const showVerified = opts.showVerified !== false;
     const showOwnerReplies = opts.showOwnerReplies !== false;
+    const dateFormat = opts.dateFormat === 'exact' ? 'exact' : 'relative';
     const t = opts.t;
     const locale = opts.locale || 'en';
 
     const photo = showPhoto ? safeUrl(rev.reviewer_photo_url) : '';
     const initials = getInitials(rev.reviewer_name);
-    const avatarHtml = photo
-      ? '<img class="gmb-avatar" src="' + photo + '" alt="' + escapeHtml(rev.reviewer_name || 'Reviewer') + '" loading="lazy" referrerpolicy="no-referrer" data-gmb-initials="' + initials + '">'
-      : '<div class="gmb-avatar" aria-hidden="true">' + initials + '</div>';
+    const avatarHtml = !showPhoto
+      ? ''
+      : (photo
+          ? '<img class="gmb-avatar" src="' + photo + '" alt="' + escapeHtml(rev.reviewer_name || 'Reviewer') + '" loading="lazy" referrerpolicy="no-referrer" data-gmb-initials="' + initials + '">'
+          : '<div class="gmb-avatar" aria-hidden="true">' + initials + '</div>');
 
     const rawComment = String(rev.comment || '').trim();
     const isLong = rawComment.length > 175;
@@ -392,8 +445,19 @@
       : '';
 
     const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">' + escapeHtml(t.featured) + '</span>' : '';
-    const dateVal = rev.published_at || rev.review_created_at || rev.relative_time || rev.created_at;
-    const dateLine = showDate ? escapeHtml(formatRelativeDate(dateVal, locale, t)) : escapeHtml(t.verifiedOnGoogle);
+    const dateVal = rev.published_at_iso || rev.published_at || rev.review_created_at || rev.date || rev.created_at || rev.relative_time;
+    const formattedDate = dateFormat === 'exact'
+      ? formatExactDate(dateVal, locale, t)
+      : formatRelativeDate(dateVal, locale, t);
+    const dateLine = showDate
+      ? escapeHtml(formattedDate)
+      : ((showVerified || showGoogleIcon) ? escapeHtml(t.verifiedOnGoogle) : '');
+    const metaRowHtml = (dateLine || pinHtml)
+      ? '<div class="gmb-date">' + dateLine + (dateLine && pinHtml ? ' ' : '') + pinHtml + '</div>'
+      : '';
+    const sourceBadgeHtml = showGoogleIcon
+      ? GOOGLE_G_SVG
+      : '<span class="gmb-source-text">Google</span>';
 
     return (
       '<article class="gmb-card" data-idx="' + idx + '">' +
@@ -406,10 +470,10 @@
                   '<span class="gmb-name">' + escapeHtml(rev.reviewer_name || 'Google Reviewer') + '</span>' +
                   (showVerified ? VERIFIED_CHECK_SVG : '') +
                 '</div>' +
-                '<div class="gmb-date">' + dateLine + (pinHtml ? ' ' + pinHtml : '') + '</div>' +
+                metaRowHtml +
               '</div>' +
             '</div>' +
-            (showGoogleIcon ? GOOGLE_G_SVG : '') +
+            sourceBadgeHtml +
           '</div>' +
           renderStarsSvg(rev.star_rating) +
           commentHtml +
@@ -853,6 +917,7 @@
     backdrop.id = 'gmbsync-global-drawer';
     let drawerClasses = 'gmb-root gmb-drawer-backdrop';
     if (root.classList.contains('gmb-dark')) drawerClasses += ' gmb-dark';
+    if (root.classList.contains('gmb-editorial')) drawerClasses += ' gmb-editorial';
     if (root.classList.contains('gmb-radius-soft')) drawerClasses += ' gmb-radius-soft';
     else if (root.classList.contains('gmb-radius-sharp')) drawerClasses += ' gmb-radius-sharp';
     backdrop.className = drawerClasses;
@@ -872,9 +937,9 @@
       '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(t.verifiedOnGoogle) + '">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
           '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-            '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+            (cardOpts.showGoogleIcon !== false ? '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' : '') +
             '<div style="min-width:0;">' +
-              '<div class="gmb-title-row"><span class="gmb-biz-title">' + escapeHtml(bizName) + '</span>' + VERIFIED_CHECK_SVG + '</div>' +
+              '<div class="gmb-title-row"><span class="gmb-biz-title">' + escapeHtml(bizName) + '</span>' + (cardOpts.showVerified !== false ? VERIFIED_CHECK_SVG : '') + '</div>' +
               '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avgNum.toFixed(1) + '</span>' + renderStarsSvg(avgNum) + '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span></div>' +
             '</div>' +
           '</div>' +
@@ -951,6 +1016,10 @@
     const position = (container.getAttribute('data-position') || '').toLowerCase();
     const cornerStyle = (container.getAttribute('data-radius') || w.corner_style || 'rounded').toLowerCase();
     const headerStyle = (container.getAttribute('data-header') || w.header_style || 'full').toLowerCase();
+    const rawCardStyle = (container.getAttribute('data-card-style') || w.card_style || 'default').toLowerCase();
+    const cardStyle = rawCardStyle === 'editorial' ? 'editorial' : 'default';
+    const rawDateFormat = (container.getAttribute('data-date-format') || w.date_format || 'relative').toLowerCase();
+    const dateFormat = rawDateFormat === 'exact' ? 'exact' : 'relative';
     const locInfo = resolveLocale(container, w);
     const t = locInfo.t;
     const locale = locInfo.locale;
@@ -965,12 +1034,15 @@
     const bizName = loc.business_name || loc.name || t.verifiedOnGoogle;
     const writeUrl = safeUrl(loc.write_review_url);
 
+    const showGoogleIcon = parseBoolAttr(container.getAttribute('data-show-google-icon'), w.show_google_icon !== false);
     const cardOpts = {
-      showPhoto: w.show_reviewer_photo !== false,
-      showDate: w.show_date !== false,
-      showGoogleIcon: w.show_google_icon !== false,
-      showVerified: w.show_verified_badge !== false,
-      showOwnerReplies: w.show_owner_replies !== false,
+      showPhoto: parseBoolAttr(container.getAttribute('data-show-reviewer-photo'), w.show_reviewer_photo !== false),
+      showDate: parseBoolAttr(container.getAttribute('data-show-date'), w.show_date !== false),
+      showGoogleIcon: showGoogleIcon,
+      showVerified: parseBoolAttr(container.getAttribute('data-show-verified-badge'), w.show_verified_badge !== false),
+      showOwnerReplies: parseBoolAttr(container.getAttribute('data-show-owner-replies'), w.show_owner_replies !== false),
+      cardStyle: cardStyle,
+      dateFormat: dateFormat,
       t: t,
       locale: locale
     };
@@ -985,6 +1057,8 @@
 
     const root = document.createElement('div');
     let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : '');
+    if (cardStyle === 'editorial') rootClasses += ' gmb-editorial';
+    if (headerStyle === 'hidden') rootClasses += ' gmb-header-hidden';
     if (cornerStyle === 'soft') rootClasses += ' gmb-radius-soft';
     else if (cornerStyle === 'sharp') rootClasses += ' gmb-radius-sharp';
     if (layout === 'badge' && (position === 'bottom-left' || position === 'bottom-right')) {
@@ -1001,7 +1075,7 @@
     if (layout === 'badge') {
       root.innerHTML =
         '<div class="gmb-badge" data-gmb-open-drawer role="button" tabindex="0">' +
-          GOOGLE_G_SVG +
+          (showGoogleIcon ? GOOGLE_G_SVG : '') +
           '<div>' +
             '<div style="display:flex;align-items:center;gap:6px;">' +
               '<span class="gmb-rating-num">' + avg + '</span>' +
@@ -1016,7 +1090,7 @@
       root.innerHTML =
         '<div class="gmb-strip">' +
           '<div class="gmb-strip-left">' +
-            GOOGLE_G_SVG +
+            (showGoogleIcon ? GOOGLE_G_SVG : '<span class="gmb-source-text">Google</span>') +
             '<span class="gmb-rating-num">' + avg + ' / 5</span>' +
             renderStarsSvg(avgVal) +
             '<span style="color:var(--gmb-muted);font-size:12.5px;">' +
@@ -1043,7 +1117,7 @@
         headerHtml =
           '<div class="gmb-header gmb-header-compact">' +
             '<div class="gmb-header-left">' +
-              '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+              (showGoogleIcon ? '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' : '') +
               '<div class="gmb-summary-row">' +
                 '<span class="gmb-rating-num">' + avg + '</span>' +
                 renderStarsSvg(avgVal) +
@@ -1057,7 +1131,7 @@
         headerHtml =
           '<div class="gmb-header">' +
             '<div class="gmb-header-left">' +
-              '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+              (showGoogleIcon ? '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' : '') +
               '<div style="min-width:0;">' +
                 '<div class="gmb-title-row">' +
                   '<p class="gmb-biz-title">' + escapeHtml(bizName) + '</p>' +
@@ -1193,7 +1267,7 @@
     nodes.forEach(loadContainer);
   }
 
-  window.GMBSyncWidget = { version: '4.3.2', init: initWidgets, render: renderWidget };
+  window.GMBSyncWidget = { version: '4.4.0', init: initWidgets, render: renderWidget };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });

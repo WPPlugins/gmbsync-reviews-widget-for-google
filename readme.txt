@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,9 +43,33 @@ A free GMBSync account at [https://gmbsync.com](https://gmbsync.com) powers off-
 
 * `[gmbsync]` or `[gmbsync_reviews]` - Renders your default review widget (Carousel, Grid, Strip, or Badge).
 * `[gmbsync id="wdg_12345" layout="carousel" theme="light" min_stars="4" accent="#2563eb"]` - Overrides layout, theme, minimum star filter, or brand accent color per embed.
+* `[gmbsync render="ssr" style="editorial" date_format="exact"]` - Renders semantic Wave-1 server-side HTML (`<section>`, `<figure>`, `<blockquote>`, `<time>`) directly from the shared 6-hour transient cache so every review is 100% readable and indexable even with JavaScript disabled, progressively enhanced with scrollbar-free carousel navigation, pill-dot markers, and collapsible quotes. Supports `style="editorial|default"`, `date_format="exact|relative"`, `header="full|compact|hidden"`, and `show_google_icon="true|false"`.
 * `[gmbsync_strip]` - Renders a compact inline rating strip ideal below WooCommerce Add to Cart buttons or pricing sections.
 * `[gmbsync_badge position="inline"]` - Embeds an inline or floating trust badge.
 * `[gmbsync_invite id="loc_12345"]` - Embeds the optional GMBSync Review Shield customer feedback and Google review composer card.
+
+### Headless PHP Helper for Custom Themes
+
+Theme and block developers can fetch cached Google reviews directly in PHP templates with zero duplicate API calls (backed by the exact same 6-hour WordPress transient cache as Wave-1 JSON-LD):
+
+    $data = gmbsync_get_reviews(
+        'wdg_12345', // Optional: defaults to the saved Default Widget ID
+        array(
+            'min_stars'     => 4,
+            'max_reviews'   => 6,
+            'lang'          => 'en',
+            'force_refresh' => false,
+        )
+    );
+
+    if ( ! empty( $data['reviews'] ) ) {
+        foreach ( $data['reviews'] as $review ) {
+            echo esc_html( $review['reviewer_name'] );
+            echo esc_html( $review['comment'] );
+        }
+    }
+
+`gmbsync_get_reviews()` returns a structured array containing `widget`, `location`, `reviews`, and `attribution` (or an empty array safely on failure; pass `'return_wp_error' => true` to receive a `WP_Error` on HTTP failure).
 
 == External services ==
 
@@ -109,6 +133,11 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 4. Native Gutenberg Block Editor inspector with live layout, theme, minimum star filter, and brand accent controls.
 
 == Changelog ==
+
+= 2.3.0 =
+* Upgraded bundled local widget to v4.4.0 with Editorial / Minimal card style, localized exact date formatting, and optional Google icon toggle (`show_google_icon`).
+* Added Wave-1 Server-Side Rendered shortcode mode `[gmbsync render="ssr"]` with semantic initial HTML, hidden native scrollbars, expanding pill-dot pagination, and progressive quote expansion.
+* Added documented `gmbsync_get_reviews()` headless PHP helper sharing the existing 6-hour WordPress transient cache with zero duplicate API requests.
 
 = 2.2.0 =
 * Auto-localized widget UI across 19 languages (including Lithuanian, German, French, Spanish, Afrikaans, Polish, Dutch, Nordic & Baltic locales) plus native `Intl.RelativeTimeFormat` dates.

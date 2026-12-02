@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<15KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.2.0
+ * Version: 2.3.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.2.0' );
+	define( 'GMBSYNC_VERSION', '2.3.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -116,9 +116,12 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					'data-autoplay'    => true,
 					'data-controls'    => true,
 					'data-radius'      => true,
-					'data-header'      => true,
-					'data-lang'        => true,
-					'data-show-credit' => true,
+					'data-header'           => true,
+					'data-lang'             => true,
+					'data-show-credit'      => true,
+					'data-card-style'       => true,
+					'data-date-format'      => true,
+					'data-show-google-icon' => true,
 				),
 				'strong' => array(),
 			);
@@ -252,6 +255,27 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					$attrs[] = 'data-lang="' . esc_attr( $lang ) . '"';
 				}
 			}
+			$raw_card_style = '';
+			if ( isset( $args['card_style'] ) && '' !== (string) $args['card_style'] ) {
+				$raw_card_style = (string) $args['card_style'];
+			} elseif ( isset( $args['style'] ) && '' !== (string) $args['style'] ) {
+				$raw_card_style = (string) $args['style'];
+			}
+			if ( '' !== $raw_card_style ) {
+				$card_style = strtolower( sanitize_text_field( $raw_card_style ) );
+				if ( in_array( $card_style, array( 'default', 'editorial' ), true ) ) {
+					$attrs[] = 'data-card-style="' . esc_attr( $card_style ) . '"';
+				}
+			}
+			if ( isset( $args['date_format'] ) && '' !== (string) $args['date_format'] ) {
+				$date_format = strtolower( sanitize_text_field( (string) $args['date_format'] ) );
+				if ( in_array( $date_format, array( 'relative', 'exact' ), true ) ) {
+					$attrs[] = 'data-date-format="' . esc_attr( $date_format ) . '"';
+				}
+			}
+			if ( isset( $args['show_google_icon'] ) && '' !== (string) $args['show_google_icon'] ) {
+				$attrs[] = 'data-show-google-icon="' . esc_attr( filter_var( $args['show_google_icon'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
+			}
 
 			$min_height = ( 'strip' === $layout ) ? '54px' : ( ( 'badge' === $layout ) ? 'auto' : '240px' );
 			$classes    = 'gmbsync-widget gmbsync-widget-container' . ( $extra_class ? ' ' . $extra_class : '' );
@@ -338,6 +362,21 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				$args
 			);
 
+			wp_register_style(
+				'gmbsync-ssr-reviews',
+				GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews.css',
+				array(),
+				GMBSYNC_VERSION
+			);
+
+			wp_register_script(
+				'gmbsync-ssr-reviews',
+				GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews.js',
+				array(),
+				GMBSYNC_VERSION,
+				$args
+			);
+
 			$settings = self::get_settings();
 			if ( ! empty( $settings['enable_floating_badge'] ) && ! empty( $settings['default_widget_id'] ) ) {
 				wp_enqueue_script( 'gmbsync-widget' );
@@ -353,7 +392,7 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 		 * @return string
 		 */
 		public function add_defer_attribute( $tag, $handle, $src ) {
-			if ( 'gmbsync-widget' !== $handle ) {
+			if ( ! in_array( $handle, array( 'gmbsync-widget', 'gmbsync-ssr-reviews' ), true ) ) {
 				return $tag;
 			}
 			if ( false === strpos( $tag, 'defer' ) ) {
@@ -410,4 +449,62 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			GMBSync_Plugin::get_instance();
 		}
 	);
+}
+
+if ( ! function_exists( 'gmbsync_get_reviews' ) ) {
+	/**
+	 * Public headless PHP helper to retrieve cached Google Business Profile reviews
+	 * for custom WordPress themes, templates, and server-side rendering.
+	 *
+	 * Shares the exact same 6-hour WordPress transient cache (`gmbsync_seo_*`) used by
+	 * Wave-1 JSON-LD rich snippets (`GMBSync_SEO`), guaranteeing zero duplicate HTTP calls
+	 * to `api.gmbsync.com`.
+	 *
+	 * @param string $widget_id Optional GMBSync Widget ID (`wdg_...`). Defaults to the plugin's saved default Widget ID.
+	 * @param array  $args      {
+	 *     Optional filter and cache arguments.
+	 *
+	 *     @type int    $min_stars       Minimum star rating filter (1-5). Defaults to the widget's configured threshold.
+	 *     @type int    $max_reviews     Maximum number of reviews to return (1-50).
+	 *     @type string $lang            BCP-47 language code (e.g. 'en', 'fr', 'de'). Passes `?lang=` and keys cache per widget + language.
+	 *     @type bool   $force_refresh   Bypass and refresh the 6-hour transient cache. Default false.
+	 *     @type bool   $return_wp_error Return a `WP_Error` instance instead of an empty array on failure. Default false.
+	 * }
+	 * @return array|WP_Error Structured array with `widget`, `location`, `reviews`, and `attribution` keys,
+	 *                        or an empty array (or `WP_Error` when `$args['return_wp_error']` is true) on failure.
+	 */
+	function gmbsync_get_reviews( $widget_id = '', $args = array() ) {
+		$args            = is_array( $args ) ? $args : array();
+		$return_wp_error = ! empty( $args['return_wp_error'] );
+
+		if ( ! class_exists( 'GMBSync_SEO' ) ) {
+			GMBSync_Plugin::get_instance();
+		}
+
+		$settings    = GMBSync_Plugin::get_settings();
+		$raw_id      = '' !== trim( (string) $widget_id ) ? (string) $widget_id : (string) $settings['default_widget_id'];
+		$resolved_id = GMBSync_Plugin::sanitize_identifier( $raw_id );
+
+		if ( empty( $resolved_id ) ) {
+			if ( $return_wp_error ) {
+				return new WP_Error(
+					'gmbsync_missing_widget_id',
+					__( 'No GMBSync Widget ID provided or configured in Settings -> GMBSync Reviews.', 'gmbsync-reviews-widget-for-google' )
+				);
+			}
+			return array();
+		}
+
+		if ( ! class_exists( 'GMBSync_SEO' ) ) {
+			if ( $return_wp_error ) {
+				return new WP_Error(
+					'gmbsync_seo_unavailable',
+					__( 'GMBSync review loader is unavailable.', 'gmbsync-reviews-widget-for-google' )
+				);
+			}
+			return array();
+		}
+
+		return GMBSync_SEO::get_instance()->get_widget_payload( $resolved_id, $args );
+	}
 }
