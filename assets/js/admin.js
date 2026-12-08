@@ -72,7 +72,120 @@
     outEl.textContent = '[' + parts.join(' ') + ']';
   }
 
+  function initCustomListboxes() {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-gmbsync-listbox]'));
+    if (!boxes.length) return;
+
+    function closeAll(exceptBox) {
+      boxes.forEach(function (box) {
+        if (exceptBox && box === exceptBox) return;
+        var trig = box.querySelector('.gmbsync-listbox-trigger');
+        var menu = box.querySelector('.gmbsync-listbox-menu');
+        if (menu) menu.hidden = true;
+        if (trig) trig.setAttribute('aria-expanded', 'false');
+        box.classList.remove('is-open');
+      });
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('[data-gmbsync-listbox]')) {
+        closeAll(null);
+      }
+    }, true);
+
+    window.addEventListener('codeways:close-all-popovers', function (e) {
+      closeAll(e.detail && e.detail.except ? e.detail.except : null);
+    });
+
+    boxes.forEach(function (box) {
+      var input = box.querySelector('input[type="hidden"]');
+      var trig = box.querySelector('.gmbsync-listbox-trigger');
+      var labelEl = box.querySelector('.gmbsync-listbox-label');
+      var menu = box.querySelector('.gmbsync-listbox-menu');
+      var opts = Array.prototype.slice.call(box.querySelectorAll('[role="option"]'));
+      if (!input || !trig || !menu || !opts.length) return;
+
+      function selectOption(opt) {
+        var val = opt.getAttribute('data-value') || '';
+        var textSpan = opt.querySelector('span');
+        input.value = val;
+        if (labelEl) labelEl.textContent = textSpan ? textSpan.textContent : opt.textContent.trim();
+        opts.forEach(function (o) {
+          var sel = o === opt;
+          o.classList.toggle('is-selected', sel);
+          o.setAttribute('aria-selected', sel ? 'true' : 'false');
+        });
+        closeAll(null);
+        trig.focus();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      function openMenu(focusSelected) {
+        window.dispatchEvent(new CustomEvent('codeways:close-all-popovers', { detail: { except: box } }));
+        closeAll(box);
+        menu.hidden = false;
+        trig.setAttribute('aria-expanded', 'true');
+        box.classList.add('is-open');
+        if (focusSelected) {
+          var active = opts.find(function (o) { return o.getAttribute('aria-selected') === 'true'; }) || opts[0];
+          if (active) active.focus();
+        }
+      }
+
+      trig.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (menu.hidden) {
+          openMenu(true);
+        } else {
+          closeAll(null);
+        }
+      });
+
+      trig.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openMenu(true);
+        }
+      });
+
+      menu.addEventListener('keydown', function (e) {
+        var idx = opts.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          opts[(idx + 1) % opts.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          opts[(idx - 1 + opts.length) % opts.length].focus();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          opts[0].focus();
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          opts[opts.length - 1].focus();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeAll(null);
+          trig.focus();
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          if (idx >= 0) {
+            e.preventDefault();
+            selectOption(opts[idx]);
+          }
+        } else if (e.key === 'Tab') {
+          closeAll(null);
+        }
+      });
+
+      opts.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          selectOption(opt);
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initCustomListboxes();
     ['gmbsyncBuilderLayout', 'gmbsyncBuilderTheme', 'gmbsyncBuilderStars', 'gmbsync_default_location_id'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {

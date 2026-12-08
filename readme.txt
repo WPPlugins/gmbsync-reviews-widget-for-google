@@ -4,21 +4,21 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Unlimited Google Business Profile reviews (<15KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
+Unlimited Google Business Profile reviews (<20KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
 
 == Description ==
 
 **GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google** is a lightweight, performance-first Google Business Profile reviews plugin for WordPress and WooCommerce.
 
-Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose billable Google Maps API keys, enforce strict monthly view caps, or bloat `wp_options` and custom database tables with background WP-Cron scrapers, GMBSync bundles a local, zero-dependency, human-readable widget script in under 15KB gzipped (`0.000` CLS) and fetches only lightweight JSON review data from your GMBSync workspace.
+Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose billable Google Maps API keys, enforce strict monthly view caps, or bloat `wp_options` and custom database tables with background WP-Cron scrapers, GMBSync bundles a local, zero-dependency, human-readable widget script in under 20KB gzipped (`0.000` CLS) and fetches only lightweight JSON review data from your GMBSync workspace.
 
 ### Why GMBSync Stands Out
 
-* **Sub-15KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.js`) and scoped CSS directly inside the plugin with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
+* **Sub-20KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.js`) and scoped CSS directly inside the plugin with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
 * **Wave-1 Server-Rendered Rich Snippet JSON-LD:** Caches your verified rating summary in a lightweight 6-hour WordPress transient and outputs deduplicated `LocalBusiness` + `AggregateRating` + `Review` Schema.org JSON-LD directly in initial HTML (`#gmbsync-ssr-schema`) so search engines and AI assistants read your star score without executing JavaScript.
 * **1-Click WooCommerce Product Page Rating Strips:** Automatically embed a compact verified Google Rating Strip, Carousel, or Badge on single product pages (`woocommerce_after_add_to_cart_form`, `woocommerce_single_product_summary`, or `woocommerce_after_single_product_summary`) with zero theme file edits.
 * **Native Gutenberg Block, Elementor Widget & Shortcodes:** Insert the native **GMBSync Reviews for Google** block in the Block Editor (`apiVersion: 3`), drag the **GMBSync Reviews for Google** widget in Elementor, or use shortcodes in Bricks, Divi, Beaver Builder, or GeneratePress.
@@ -36,8 +36,8 @@ A free GMBSync account at [https://gmbsync.com](https://gmbsync.com) powers off-
 
 * **Free Forever ($0/month):** 1 Google Business Profile location, unlimited monthly widget views, all 4 layouts, Wave-1 SSR Rich Snippet JSON-LD, WooCommerce auto-embed, Review Shield link & counter QR standee, weekly + manual sync, and 5 AI reply drafts per month.
 * **Pro ($14.99/month or $11.99/month billed annually):** Daily 24-hour automatic sync, 25 AI replies/month, and historical review archive import (Google Takeout / CSV).
-* **Growth & AI ($29.99/month or $23.99/month billed annually):** Up to 3 locations, 6-hour automatic sync, 100 AI replies/month with 24/7 brand-voice 4-5 star autopilot and 1-3 star review alerts, plus Google Business Local Posts scheduling.
-* **Agency ($59.99/month or $47.99/month billed annually):** Up to 10 client or franchise locations, hourly priority sync, 1,000 AI replies/month, and multi-site white-label workspace management.
+* **Growth & AI ($29.99/month or $23.99/month billed annually):** Up to 3 locations, 6-hour GBP OAuth sync (12-hour Places-only fallback), 100 AI replies/month with 24/7 brand-voice 4-5 star autopilot and 1-3 star review alerts, plus Google Business Local Posts scheduling.
+* **Agency ($59.99/month or $47.99/month billed annually):** Up to 10 client or franchise locations self-serve (11+ custom volume via `support@gmbsync.com`), 1-hour GBP OAuth priority sync (12-hour Places-only fallback), 1,000 AI replies/month, Remote MCP API access, and multi-location white-label workspace management.
 
 ### Available Shortcodes
 
@@ -128,11 +128,16 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 == Screenshots ==
 
 1. GMBSync Settings page with live Widget ID connection verification, Wave-1 SSR JSON-LD cache controls, WooCommerce auto-embed, and interactive Shortcode Builder.
-2. Responsive Reviews Carousel widget in Light and Dark themes (<15KB gzipped local bundle, 0.000 CLS).
+2. Responsive Reviews Carousel widget in Light and Dark themes (<20KB gzipped local bundle, 0.000 CLS).
 3. Compact Rating Strip automatically positioned below WooCommerce Add to Cart buttons.
 4. Native Gutenberg Block Editor inspector with live layout, theme, minimum star filter, and brand accent controls.
 
 == Changelog ==
+
+= 2.4.0 =
+* Upgraded bundled local widget to v4.5.0 with client-side filter controls (`data-hide-textless`, `data-include-keywords`, `data-exclude-keywords`, `data-sort`, `data-max-reviews`).
+* Completed WCAG 2.2 AA accessibility upgrades across both JS and Wave-1 SSR widgets: Pause/Play autoplay toggle, `24x24` carousel dot hit targets, accessible contrast tokens, `aria-expanded` toggles, and keyboard-trapped `inert` review drawer with focus restoration.
+* Replaced native `<select>` elements in WP Admin Settings and the Shortcode Builder with custom WAI-ARIA `role="listbox"` controls with full keyboard navigation.
 
 = 2.3.0 =
 * Upgraded bundled local widget to v4.4.0 with Editorial / Minimal card style, localized exact date formatting, and optional Google icon toggle (`show_google_icon`).
@@ -165,6 +170,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.4.0 =
+Upgrades the local widget to v4.5.0 with client-side keyword/text/sort filtering, WCAG 2.2 AA keyboard, contrast, and autoplay accessibility fixes, and accessible ARIA listboxes in WP Admin.
 
 = 2.2.0 =
 Auto-localizes the widget across 19 languages, adds balanced `auto-fit` / 2x2 grids and centered small-count carousels, inherits site typography, harmonizes verified badge colors, and removes carousel shadow clipping.

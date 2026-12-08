@@ -252,6 +252,96 @@
   background: #f8fafc;
 }
 
+.gmbsync-listbox {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.gmbsync-listbox-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gmbsync-listbox-trigger:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.gmbsync-listbox-chev {
+  flex-shrink: 0;
+  color: #475569;
+  transition: transform 0.16s ease;
+}
+
+.gmbsync-listbox.is-open .gmbsync-listbox-chev {
+  transform: rotate(180deg);
+}
+
+.gmbsync-listbox-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.gmbsync-listbox-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gmbsync-listbox-option:hover,
+.gmbsync-listbox-option:focus-visible {
+  background: #f1f5f9;
+  outline: none;
+}
+
+.gmbsync-listbox-option.is-selected {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.gmbsync-listbox-check {
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.gmbsync-listbox-option.is-selected .gmbsync-listbox-check {
+  opacity: 1;
+}
+
 .gmbsync-checkbox-row {
   display: flex;
   align-items: flex-start;

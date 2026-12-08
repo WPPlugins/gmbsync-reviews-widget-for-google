@@ -469,31 +469,52 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 
 								<div class="gmbsync-two-col">
 									<div class="gmbsync-field-group">
-										<label for="gmbsync_default_layout"><?php esc_html_e( 'Default Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
-										<select id="gmbsync_default_layout" name="gmbsync_settings[default_layout]">
-											<option value="carousel" <?php selected( $s['default_layout'], 'carousel' ); ?>><?php esc_html_e( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="grid" <?php selected( $s['default_layout'], 'grid' ); ?>><?php esc_html_e( '3-Column Masonry Grid', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="strip" <?php selected( $s['default_layout'], 'strip' ); ?>><?php esc_html_e( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="badge" <?php selected( $s['default_layout'], 'badge' ); ?>><?php esc_html_e( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										</select>
+										<label id="gmbsync_default_layout_label" for="gmbsync_default_layout_trigger"><?php esc_html_e( 'Default Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_layout',
+											'gmbsync_settings[default_layout]',
+											$s['default_layout'],
+											array(
+												'carousel' => __( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ),
+												'grid'     => __( '3-Column Masonry Grid', 'gmbsync-reviews-widget-for-google' ),
+												'strip'    => __( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ),
+												'badge'    => __( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
 									</div>
 
 									<div class="gmbsync-field-group">
-										<label for="gmbsync_default_theme"><?php esc_html_e( 'Surface Theme', 'gmbsync-reviews-widget-for-google' ); ?></label>
-										<select id="gmbsync_default_theme" name="gmbsync_settings[default_theme]">
-											<option value="light" <?php selected( $s['default_theme'], 'light' ); ?>><?php esc_html_e( 'Light Mode', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="dark" <?php selected( $s['default_theme'], 'dark' ); ?>><?php esc_html_e( 'Dark Mode', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										</select>
+										<label id="gmbsync_default_theme_label" for="gmbsync_default_theme_trigger"><?php esc_html_e( 'Surface Theme', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_theme',
+											'gmbsync_settings[default_theme]',
+											$s['default_theme'],
+											array(
+												'light' => __( 'Light Mode', 'gmbsync-reviews-widget-for-google' ),
+												'dark'  => __( 'Dark Mode', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
 									</div>
 
 									<div class="gmbsync-field-group">
-										<label for="gmbsync_default_min_stars"><?php esc_html_e( 'Minimum Star Rating', 'gmbsync-reviews-widget-for-google' ); ?></label>
-										<select id="gmbsync_default_min_stars" name="gmbsync_settings[default_min_stars]">
-											<option value="5" <?php selected( $s['default_min_stars'], '5' ); ?>><?php esc_html_e( '5 Stars Only', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="4" <?php selected( $s['default_min_stars'], '4' ); ?>><?php esc_html_e( '4+ Stars (Recommended)', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="3" <?php selected( $s['default_min_stars'], '3' ); ?>><?php esc_html_e( '3+ Stars', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="1" <?php selected( $s['default_min_stars'], '1' ); ?>><?php esc_html_e( 'All Reviews (1-5)', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										</select>
+										<label id="gmbsync_default_min_stars_label" for="gmbsync_default_min_stars_trigger"><?php esc_html_e( 'Minimum Star Rating', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_min_stars',
+											'gmbsync_settings[default_min_stars]',
+											$s['default_min_stars'],
+											array(
+												'5' => __( '5 Stars Only', 'gmbsync-reviews-widget-for-google' ),
+												'4' => __( '4+ Stars (Recommended)', 'gmbsync-reviews-widget-for-google' ),
+												'3' => __( '3+ Stars', 'gmbsync-reviews-widget-for-google' ),
+												'1' => __( 'All Reviews (1-5)', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
 									</div>
 
 									<div class="gmbsync-field-group">
@@ -519,11 +540,18 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 								</label>
 
 								<div class="gmbsync-field-group" style="margin-top:12px;">
-									<label for="gmbsync_floating_position"><?php esc_html_e( 'Floating Badge Corner', 'gmbsync-reviews-widget-for-google' ); ?></label>
-									<select id="gmbsync_floating_position" name="gmbsync_settings[floating_position]">
-										<option value="bottom-left" <?php selected( $s['floating_position'], 'bottom-left' ); ?>><?php esc_html_e( 'Bottom Left', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										<option value="bottom-right" <?php selected( $s['floating_position'], 'bottom-right' ); ?>><?php esc_html_e( 'Bottom Right', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									</select>
+									<label id="gmbsync_floating_position_label" for="gmbsync_floating_position_trigger"><?php esc_html_e( 'Floating Badge Corner', 'gmbsync-reviews-widget-for-google' ); ?></label>
+									<?php
+									$this->render_custom_listbox(
+										'gmbsync_floating_position',
+										'gmbsync_settings[floating_position]',
+										$s['floating_position'],
+										array(
+											'bottom-left'  => __( 'Bottom Left', 'gmbsync-reviews-widget-for-google' ),
+											'bottom-right' => __( 'Bottom Right', 'gmbsync-reviews-widget-for-google' ),
+										)
+									);
+									?>
 								</div>
 
 								<label class="gmbsync-checkbox-row">
@@ -559,21 +587,35 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 
 								<div class="gmbsync-two-col" style="margin-top:14px;">
 									<div class="gmbsync-field-group">
-										<label for="gmbsync_woo_hook"><?php esc_html_e( 'Product Page Placement', 'gmbsync-reviews-widget-for-google' ); ?></label>
-										<select id="gmbsync_woo_hook" name="gmbsync_settings[woo_hook]">
-											<option value="woocommerce_after_add_to_cart_form" <?php selected( $s['woo_hook'], 'woocommerce_after_add_to_cart_form' ); ?>><?php esc_html_e( 'Below Add to Cart Button (Recommended)', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="woocommerce_single_product_summary" <?php selected( $s['woo_hook'], 'woocommerce_single_product_summary' ); ?>><?php esc_html_e( 'Inside Product Summary (Below Price)', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="woocommerce_after_single_product_summary" <?php selected( $s['woo_hook'], 'woocommerce_after_single_product_summary' ); ?>><?php esc_html_e( 'Below Product Tabs (Full Width)', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										</select>
+										<label id="gmbsync_woo_hook_label" for="gmbsync_woo_hook_trigger"><?php esc_html_e( 'Product Page Placement', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_woo_hook',
+											'gmbsync_settings[woo_hook]',
+											$s['woo_hook'],
+											array(
+												'woocommerce_after_add_to_cart_form'    => __( 'Below Add to Cart Button (Recommended)', 'gmbsync-reviews-widget-for-google' ),
+												'woocommerce_single_product_summary'    => __( 'Inside Product Summary (Below Price)', 'gmbsync-reviews-widget-for-google' ),
+												'woocommerce_after_single_product_summary' => __( 'Below Product Tabs (Full Width)', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
 									</div>
 
 									<div class="gmbsync-field-group">
-										<label for="gmbsync_woo_layout"><?php esc_html_e( 'Product Page Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
-										<select id="gmbsync_woo_layout" name="gmbsync_settings[woo_layout]">
-											<option value="strip" <?php selected( $s['woo_layout'], 'strip' ); ?>><?php esc_html_e( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="carousel" <?php selected( $s['woo_layout'], 'carousel' ); ?>><?php esc_html_e( 'Full Carousel Slider', 'gmbsync-reviews-widget-for-google' ); ?></option>
-											<option value="badge" <?php selected( $s['woo_layout'], 'badge' ); ?>><?php esc_html_e( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ); ?></option>
-										</select>
+										<label id="gmbsync_woo_layout_label" for="gmbsync_woo_layout_trigger"><?php esc_html_e( 'Product Page Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_woo_layout',
+											'gmbsync_settings[woo_layout]',
+											$s['woo_layout'],
+											array(
+												'strip'    => __( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ),
+												'carousel' => __( 'Full Carousel Slider', 'gmbsync-reviews-widget-for-google' ),
+												'badge'    => __( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
 									</div>
 								</div>
 							</div>
@@ -590,32 +632,53 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 							<p class="description"><?php esc_html_e( 'Generate a clean shortcode for Gutenberg, Elementor, Bricks, Divi, or classic pages.', 'gmbsync-reviews-widget-for-google' ); ?></p>
 
 							<div class="gmbsync-field-group">
-								<label for="gmbsyncBuilderLayout"><?php esc_html_e( 'Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
-								<select id="gmbsyncBuilderLayout">
-									<option value="carousel"><?php esc_html_e( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="grid"><?php esc_html_e( 'Masonry Grid', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="strip"><?php esc_html_e( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="badge"><?php esc_html_e( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="invite"><?php esc_html_e( 'Review Shield Embed', 'gmbsync-reviews-widget-for-google' ); ?></option>
-								</select>
+								<label id="gmbsyncBuilderLayout_label" for="gmbsyncBuilderLayout_trigger"><?php esc_html_e( 'Layout', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderLayout',
+									'',
+									'carousel',
+									array(
+										'carousel' => __( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ),
+										'grid'     => __( 'Masonry Grid', 'gmbsync-reviews-widget-for-google' ),
+										'strip'    => __( 'Compact Rating Strip', 'gmbsync-reviews-widget-for-google' ),
+										'badge'    => __( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ),
+										'invite'   => __( 'Review Shield Embed', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
 							</div>
 
 							<div class="gmbsync-field-group" id="gmbsyncBuilderThemeRow">
-								<label for="gmbsyncBuilderTheme"><?php esc_html_e( 'Theme', 'gmbsync-reviews-widget-for-google' ); ?></label>
-								<select id="gmbsyncBuilderTheme">
-									<option value="light"><?php esc_html_e( 'Light', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="dark"><?php esc_html_e( 'Dark', 'gmbsync-reviews-widget-for-google' ); ?></option>
-								</select>
+								<label id="gmbsyncBuilderTheme_label" for="gmbsyncBuilderTheme_trigger"><?php esc_html_e( 'Theme', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderTheme',
+									'',
+									'light',
+									array(
+										'light' => __( 'Light', 'gmbsync-reviews-widget-for-google' ),
+										'dark'  => __( 'Dark', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
 							</div>
 
 							<div class="gmbsync-field-group" id="gmbsyncBuilderStarsRow">
-								<label for="gmbsyncBuilderStars"><?php esc_html_e( 'Minimum Stars', 'gmbsync-reviews-widget-for-google' ); ?></label>
-								<select id="gmbsyncBuilderStars">
-									<option value="4"><?php esc_html_e( '4+ Stars', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="5"><?php esc_html_e( '5 Stars Only', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="3"><?php esc_html_e( '3+ Stars', 'gmbsync-reviews-widget-for-google' ); ?></option>
-									<option value="1"><?php esc_html_e( 'All Reviews', 'gmbsync-reviews-widget-for-google' ); ?></option>
-								</select>
+								<label id="gmbsyncBuilderStars_label" for="gmbsyncBuilderStars_trigger"><?php esc_html_e( 'Minimum Stars', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderStars',
+									'',
+									'4',
+									array(
+										'4' => __( '4+ Stars', 'gmbsync-reviews-widget-for-google' ),
+										'5' => __( '5 Stars Only', 'gmbsync-reviews-widget-for-google' ),
+										'3' => __( '3+ Stars', 'gmbsync-reviews-widget-for-google' ),
+										'1' => __( 'All Reviews', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
 							</div>
 
 							<div class="gmbsync-code-box">
@@ -636,6 +699,42 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 							</ul>
 						</div>
 					</aside>
+				</div>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Renders an accessible WAI-ARIA custom listbox control (zero native select elements).
+		 *
+		 * @param string $input_id Hidden input ID.
+		 * @param string $name     Form input name (empty for client-only controls).
+		 * @param string $selected Current selected option value.
+		 * @param array  $options  Associative array of value => label.
+		 * @return void
+		 */
+		private function render_custom_listbox( $input_id, $name, $selected, $options ) {
+			$selected_str  = (string) $selected;
+			$label_id      = $input_id . '_label';
+			$trigger_id    = $input_id . '_trigger';
+			$menu_id       = $input_id . '_menu';
+			$active_label  = isset( $options[ $selected_str ] ) ? $options[ $selected_str ] : reset( $options );
+			?>
+			<div class="gmbsync-listbox" data-gmbsync-listbox>
+				<input type="hidden" id="<?php echo esc_attr( $input_id ); ?>"<?php if ( '' !== $name ) : ?> name="<?php echo esc_attr( $name ); ?>"<?php endif; ?> value="<?php echo esc_attr( $selected_str ); ?>">
+				<button type="button" id="<?php echo esc_attr( $trigger_id ); ?>" class="gmbsync-listbox-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="<?php echo esc_attr( $menu_id ); ?>" aria-labelledby="<?php echo esc_attr( $label_id . ' ' . $trigger_id ); ?>">
+					<span class="gmbsync-listbox-label"><?php echo esc_html( (string) $active_label ); ?></span>
+					<svg class="gmbsync-listbox-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+				</button>
+				<div id="<?php echo esc_attr( $menu_id ); ?>" class="gmbsync-listbox-menu" role="listbox" tabindex="-1" aria-labelledby="<?php echo esc_attr( $label_id ); ?>" hidden>
+					<?php foreach ( $options as $opt_val => $opt_label ) :
+						$is_sel = ( (string) $opt_val === $selected_str );
+						?>
+						<button type="button" role="option" class="gmbsync-listbox-option<?php echo $is_sel ? ' is-selected' : ''; ?>" data-value="<?php echo esc_attr( (string) $opt_val ); ?>" aria-selected="<?php echo $is_sel ? 'true' : 'false'; ?>">
+							<span><?php echo esc_html( (string) $opt_label ); ?></span>
+							<svg class="gmbsync-listbox-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+						</button>
+					<?php endforeach; ?>
 				</div>
 			</div>
 			<?php

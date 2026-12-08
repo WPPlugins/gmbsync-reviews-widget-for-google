@@ -115,7 +115,7 @@
       dots.forEach(function (dot, i) {
         var isActive = i === activeIdx;
         dot.classList.toggle('is-active', isActive);
-        dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        dot.setAttribute('aria-current', isActive ? 'true' : 'false');
       });
     }
 

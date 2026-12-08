@@ -1,12 +1,12 @@
 /**
- * GMBSync - Reviews Widget for Google | Local Bundle v4.4.0 (WordPress & WooCommerce)
+ * GMBSync Embeddable Storefront Review Widget v4.4.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
  * Zero external dependencies | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
  * Features: Editorial & Standard Card Styles, Exact/Relative Dates, Desktop Click-Drag Swipe, Touch Momentum Snap,
  *           Container-Responsive Cards, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
  */
 (function () {
   'use strict';
-  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.4.0') {
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.5.0') {
     window.GMBSyncWidget.init(document);
     return;
   }
@@ -47,7 +47,8 @@
   }
 
   function computeAccentTokens(rawHex, theme) {
-    const fallback = { accent: '#2563eb', fg: '#ffffff', ink: '#2563eb' };
+    const isDark = theme === 'dark';
+    const fallback = { accent: '#2563eb', fg: '#ffffff', ink: isDark ? '#93c5fd' : '#1d4ed8' };
     if (typeof rawHex !== 'string') return fallback;
     let h = rawHex.trim().replace(/^#/, '');
     if (h.length === 3 || h.length === 4) {
@@ -64,22 +65,39 @@
       const s = c / 255;
       return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     };
-    const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+    const relLum = function (rv, gv, bv) {
+      return 0.2126 * toLin(rv) + 0.7152 * toLin(gv) + 0.0722 * toLin(bv);
+    };
+    const contrast = function (l1, l2) {
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
     const toHex = function (rv, gv, bv) {
       const cl = function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); };
       return '#' + cl(rv) + cl(gv) + cl(bv);
     };
 
+    const lum = relLum(r, g, b);
     const accent = '#' + h.toLowerCase();
     const fg = lum > 0.34 ? '#0f172a' : '#ffffff';
-    let ink = accent;
-    if (theme === 'dark' && lum < 0.09) {
-      ink = toHex(r + (226 - r) * 0.78, g + (232 - g) * 0.78, b + (240 - b) * 0.78);
-    } else if (theme !== 'dark' && lum > 0.38) {
-      const scale = Math.min(0.46, Math.sqrt(0.16 / Math.max(lum, 0.38)));
-      ink = toHex(r * scale, g * scale, b * scale);
+
+    // Guarantee >= 4.5:1 against both card and subtle surface backgrounds
+    const bgTargets = isDark ? [0.0085, 0.021] : [1.0, 0.961];
+    let inkR = r, inkG = g, inkB = b;
+    for (let step = 0; step < 24; step++) {
+      const curLum = relLum(inkR, inkG, inkB);
+      const minRatio = Math.min(contrast(curLum, bgTargets[0]), contrast(curLum, bgTargets[1]));
+      if (minRatio >= 4.6) break;
+      if (isDark) {
+        inkR = inkR + (248 - inkR) * 0.16;
+        inkG = inkG + (250 - inkG) * 0.16;
+        inkB = inkB + (252 - inkB) * 0.16;
+      } else {
+        inkR *= 0.84;
+        inkG *= 0.84;
+        inkB *= 0.84;
+      }
     }
-    return { accent: accent, fg: fg, ink: ink };
+    return { accent: accent, fg: fg, ink: toHex(inkR, inkG, inkB) };
   }
 
   function parseBoolAttr(attrVal, fallback) {
@@ -113,7 +131,11 @@
     all: 'All',
     noMatches: 'No synced reviews match this filter.',
     starRating: '{s}-star rating on Google',
-    verifiedBy: 'Verified by GMBSync'
+    verifiedBy: 'Verified by GMBSync',
+    slidesLabel: 'Review slides',
+    pauseAutoplay: 'Pause review rotation',
+    resumeAutoplay: 'Play review rotation',
+    closeDrawer: 'Close reviews drawer'
   };
 
   function resolveLocale(container, w) {
@@ -131,7 +153,7 @@
 
   function renderStarsSvg(rating) {
     const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
-    let html = '<span class="gmb-stars" aria-label="' + rounded + ' / 5">';
+    let html = '<span class="gmb-stars" role="img" aria-label="' + rounded + ' out of 5 stars">';
     for (let i = 1; i <= 5; i++) {
       const cls = i <= rounded ? 'gmb-star gmb-star-on' : 'gmb-star gmb-star-off';
       html += '<svg class="' + cls + '" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>';
@@ -217,17 +239,17 @@
 
   function injectStyles() {
     let style = document.getElementById(STYLE_ID);
-    if (style && style.getAttribute('data-v') === '4.9') return;
+    if (style && style.getAttribute('data-v') === '4.10') return;
     if (!style) {
       style = document.createElement('style');
       style.id = STYLE_ID;
       document.head.appendChild(style);
     }
-    style.setAttribute('data-v', '4.9');
+    style.setAttribute('data-v', '4.10');
     style.textContent = [
       '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
       '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
-      '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#2563eb;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#64748b;--gmb-sub:#334155;--gmb-shadow:0 4px 16px rgba(15,23,42,0.06),0 1px 3px rgba(15,23,42,0.04);--gmb-radius-card:18px;--gmb-radius-btn:11px;--gmb-radius-badge:12px;--gmb-radius-reply:12px;font-family:inherit;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
+      '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#1d4ed8;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#475569;--gmb-sub:#334155;--gmb-shadow:0 4px 16px rgba(15,23,42,0.06),0 1px 3px rgba(15,23,42,0.04);--gmb-radius-card:18px;--gmb-radius-btn:11px;--gmb-radius-badge:12px;--gmb-radius-reply:12px;font-family:inherit;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
       '.gmb-root:not(.gmb-floating-left):not(.gmb-floating-right):not(.gmb-drawer-backdrop){max-width:var(--gmb-max-width,1240px);margin-inline:auto;}',
       '.gmb-root.gmb-radius-soft{--gmb-radius-card:10px;--gmb-radius-btn:8px;--gmb-radius-badge:8px;--gmb-radius-reply:8px;}',
       '.gmb-root.gmb-radius-sharp{--gmb-radius-card:2px;--gmb-radius-btn:2px;--gmb-radius-badge:2px;--gmb-radius-reply:2px;--gmb-shadow:0 1px 4px rgba(15,23,42,0.04);}',
@@ -283,12 +305,16 @@
       '@container (min-width:860px){.gmb-carousel > .gmb-slide{flex:0 0 calc((100% - 32px) / 3.14);max-width:calc((100% - 32px) / 3.14);}}',
       '.gmb-carousel.gmb-fits{scroll-padding-inline:0;justify-content:center;}',
       '.gmb-carousel.gmb-fits > .gmb-slide{flex:1 1 250px;max-width:380px;}',
-      '.gmb-markers{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;}',
-      '.gmb-dot{height:8px;width:8px;padding:0;border:none;border-radius:999px;background:rgba(100,116,139,0.28);cursor:pointer;touch-action:manipulation;transition:width .24s ease,background-color .2s ease,scale .15s ease;}',
-      '.gmb-dark .gmb-dot{background:rgba(148,163,184,0.28);}',
-      '.gmb-dot:hover{background:rgba(100,116,139,0.5);}',
-      '.gmb-dot:active{scale:0.9;}',
-      '.gmb-dot[aria-current="true"]{width:24px;background:var(--gmb-accent);}',
+      '.gmb-markers{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:2px;margin-top:6px;flex-wrap:wrap;}',
+      '.gmb-dot{position:relative;min-width:24px;min-height:24px;width:24px;height:24px;padding:0;border:none;background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;}',
+      '.gmb-dot::after{content:"";display:block;height:8px;width:8px;border-radius:999px;background:rgba(100,116,139,0.42);transition:width .24s ease,background-color .2s ease,scale .15s ease;}',
+      '.gmb-dark .gmb-dot::after{background:rgba(148,163,184,0.42);}',
+      '.gmb-dot:hover::after{background:rgba(100,116,139,0.7);}',
+      '.gmb-dot:active::after{scale:0.9;}',
+      '.gmb-dot[aria-current="true"]{width:32px;}',
+      '.gmb-dot[aria-current="true"]::after{width:24px;background:var(--gmb-accent);}',
+      '.gmb-autoplay-btn{width:28px;height:28px;margin-left:4px;padding:0;border-radius:999px;border:1px solid var(--gmb-border);background:var(--gmb-bg);color:var(--gmb-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;}',
+      '.gmb-autoplay-btn:hover{background:var(--gmb-surface-hover);}',
       '.gmb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}',
       '.gmb-grid.gmb-grid-even{grid-template-columns:repeat(2,minmax(0,1fr));}',
       '@media(max-width:640px){.gmb-grid.gmb-grid-even{grid-template-columns:1fr;}}',
@@ -309,14 +335,15 @@
       '.gmb-end-card{width:100%;background:var(--gmb-surface);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer;touch-action:manipulation;transition:background .18s ease,transform .18s ease;}',
       '.gmb-end-card:hover{background:var(--gmb-surface-hover);transform:translateY(-2px);}',
       '.gmb-end-icon{width:42px;height:42px;border-radius:50%;background:var(--gmb-accent);color:var(--gmb-accent-fg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,0.14);}',
-      '.gmb-badge{display:inline-flex;align-items:center;gap:11px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:10px 16px;box-shadow:0 6px 20px rgba(15,23,42,0.09);cursor:pointer;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;}',
+      '.gmb-badge{display:inline-flex;align-items:center;gap:11px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:10px 16px;box-shadow:0 6px 20px rgba(15,23,42,0.09);cursor:pointer;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;text-align:left;font-family:inherit;color:var(--gmb-text);}',
       '.gmb-badge:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(15,23,42,0.13);}',
       '.gmb-floating-left{position:fixed;left:18px;bottom:18px;z-index:999990;width:auto;}',
       '.gmb-floating-right{position:fixed;right:18px;bottom:18px;z-index:999990;width:auto;}',
       '@media(max-width:640px){.gmb-floating-left{left:12px;bottom:12px;}.gmb-floating-right{right:12px;bottom:12px;}}',
       '.gmb-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-badge);font-size:13px;box-shadow:var(--gmb-shadow);}',
       '.gmb-strip-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}',
-      '.gmb-verified{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#059669;}',
+      '.gmb-verified{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#047857;}',
+      '.gmb-dark .gmb-verified{color:#34d399;}',
       '.gmb-setup-card{padding:20px;border:1px dashed var(--gmb-border);border-radius:var(--gmb-radius-card);background:var(--gmb-surface);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}',
       '.gmb-drawer-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);z-index:999998;display:none;align-items:center;justify-content:flex-end;}',
       '.gmb-drawer-backdrop.gmb-open{display:flex;}',
@@ -327,7 +354,7 @@
       '.gmb-watermark{margin-top:8px;text-align:right;font-size:11px;color:var(--gmb-muted);}',
       '.gmb-watermark a{color:var(--gmb-muted);text-decoration:none;font-weight:600;}',
       '.gmb-watermark a:hover{color:var(--gmb-text);text-decoration:underline;}',
-      '.gmb-source-text{font-size:11px;font-weight:600;letter-spacing:0.03em;color:var(--gmb-muted);opacity:0.85;flex-shrink:0;line-height:1.4;}',
+      '.gmb-source-text{font-size:11px;font-weight:600;letter-spacing:0.03em;color:var(--gmb-muted);flex-shrink:0;line-height:1.4;}',
       '.gmb-root.gmb-header-hidden .gmb-carousel{padding-top:4px;margin-top:0;}',
       '.gmb-root.gmb-editorial{--gmb-border:rgba(15,23,42,0.14);--gmb-shadow:none;--gmb-radius-card:12px;--gmb-radius-btn:8px;--gmb-radius-badge:10px;--gmb-radius-reply:8px;font-family:inherit;}',
       '.gmb-root.gmb-editorial.gmb-dark{--gmb-border:rgba(148,163,184,0.2);--gmb-shadow:none;}',
@@ -436,9 +463,9 @@
     const commentHtml = rawComment
       ? '<p class="gmb-comment" data-full="' + escapeHtml(rawComment) + '" data-short="' + escapeHtml(shortComment) + '">' +
           '<span class="gmb-comment-text">' + escapeHtml(shortComment) + '</span>' +
-          (isLong ? '<button type="button" class="gmb-more-btn" data-expanded="0" data-more="' + escapeHtml(t.readMore) + '" data-less="' + escapeHtml(t.showLess) + '">' + escapeHtml(t.readMore) + '</button>' : '') +
+          (isLong ? '<button type="button" class="gmb-more-btn" aria-expanded="false" data-expanded="0" data-more="' + escapeHtml(t.readMore) + '" data-less="' + escapeHtml(t.showLess) + '">' + escapeHtml(t.readMore) + '</button>' : '') +
         '</p>'
-      : '<p class="gmb-comment" style="font-style:italic;opacity:.75;">' + escapeHtml(t.starRating.replace('{s}', String(starsVal))) + '</p>';
+      : '<p class="gmb-comment" style="font-style:italic;color:var(--gmb-muted);">' + escapeHtml(t.starRating.replace('{s}', String(starsVal))) + '</p>';
 
     const replyHtml = showOwnerReplies && rev.reply_text
       ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div><div>' + escapeHtml(rev.reply_text) + '</div></div>'
@@ -510,10 +537,12 @@
           span.textContent = p.getAttribute('data-short') || '';
           btn.textContent = btn.getAttribute('data-more') || 'Read more';
           btn.setAttribute('data-expanded', '0');
+          btn.setAttribute('aria-expanded', 'false');
         } else {
           span.textContent = p.getAttribute('data-full') || '';
           btn.textContent = btn.getAttribute('data-less') || 'Show less';
           btn.setAttribute('data-expanded', '1');
+          btn.setAttribute('aria-expanded', 'true');
         }
         if (typeof onToggle === 'function') onToggle(!expanded);
       });
@@ -543,10 +572,13 @@
     let rafId = 0;
     let settleTimer = 0;
     let autoplayTimer = 0;
+    let userPaused = prefersReducedMotion();
     let isHovered = false;
     let isFocused = false;
     let isDragging = false;
     let hasExpandedCard = false;
+    let autoplayBtn = null;
+    const t = carouselOpts.t || EN_I18N;
 
     function getScrollPaddingStart() {
       const cs = getComputedStyle(track);
@@ -571,28 +603,60 @@
       return stops;
     }
 
+    function updateAutoplayButton() {
+      if (!autoplayBtn) return;
+      autoplayBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+      autoplayBtn.setAttribute('aria-label', userPaused ? t.resumeAutoplay : t.pauseAutoplay);
+      autoplayBtn.innerHTML = userPaused
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    }
+
     function rebuildMarkers() {
       snapStops = computeSnapStops();
       dots = [];
+      autoplayBtn = null;
       if (!markersNav) return;
-      if (carouselOpts.showControls === false || snapStops.length <= 1) {
+      const showDots = carouselOpts.showControls !== false && snapStops.length > 1;
+      const showPause = Boolean(carouselOpts.autoplay && snapStops.length > 1);
+      if (!showDots && !showPause) {
         markersNav.innerHTML = '';
         markersNav.style.display = 'none';
         return;
       }
       markersNav.innerHTML = '';
-      snapStops.forEach(function (stop, idx) {
-        const dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = 'gmb-dot';
-        dot.setAttribute('aria-label', stop.slide.getAttribute('data-marker-name') || ('Go to slide ' + (idx + 1)));
-        dot.setAttribute('aria-current', idx === activeStopIdx ? 'true' : 'false');
-        dot.addEventListener('click', function () {
-          scrollToSlide(stop.slide, false);
+      markersNav.style.display = 'flex';
+      if (showDots) {
+        snapStops.forEach(function (stop, idx) {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'gmb-dot';
+          dot.setAttribute('aria-label', stop.slide.getAttribute('data-marker-name') || ('Go to slide ' + (idx + 1)));
+          dot.setAttribute('aria-current', idx === activeStopIdx ? 'true' : 'false');
+          dot.addEventListener('click', function () {
+            scrollToSlide(stop.slide, false);
+          });
+          markersNav.appendChild(dot);
+          dots.push(dot);
         });
-        markersNav.appendChild(dot);
-        dots.push(dot);
-      });
+      }
+      if (showPause) {
+        autoplayBtn = document.createElement('button');
+        autoplayBtn.type = 'button';
+        autoplayBtn.className = 'gmb-autoplay-btn';
+        autoplayBtn.setAttribute('data-gmb-autoplay-toggle', '1');
+        updateAutoplayButton();
+        autoplayBtn.addEventListener('click', function () {
+          userPaused = !userPaused;
+          updateAutoplayButton();
+          if (userPaused) {
+            clearInterval(autoplayTimer);
+          } else {
+            startAutoplay();
+          }
+        });
+        markersNav.appendChild(autoplayBtn);
+      }
     }
 
     function findNearestStopIdx(scrollPos) {
@@ -638,7 +702,8 @@
         controlsWrap.style.display = (fits || carouselOpts.showControls === false) ? 'none' : 'flex';
       }
       if (markersNav) {
-        markersNav.style.display = (fits || carouselOpts.showControls === false || snapStops.length <= 1) ? 'none' : 'flex';
+        const hasDotsOrPause = !fits && snapStops.length > 1 && (carouselOpts.showControls !== false || carouselOpts.autoplay);
+        markersNav.style.display = hasDotsOrPause ? 'flex' : 'none';
       }
       if (!CSS.supports || !CSS.supports('animation-timeline', 'scroll()')) {
         track.classList.toggle('gmb-more-start', !fits && track.scrollLeft > 6);
@@ -837,10 +902,10 @@
 
     function startAutoplay() {
       clearInterval(autoplayTimer);
-      if (!carouselOpts.autoplay || slides.length < 2) return;
+      if (!carouselOpts.autoplay || userPaused || slides.length < 2) return;
       const intervalMs = Math.min(15000, Math.max(2200, Number(carouselOpts.autoplaySpeed) || 4500));
       autoplayTimer = window.setInterval(function () {
-        if (isHovered || isFocused || isDragging || hasExpandedCard) return;
+        if (userPaused || isHovered || isFocused || isDragging || hasExpandedCard) return;
         if (document.hidden || prefersReducedMotion()) return;
         if (track.classList.contains('gmb-fits')) return;
         stepByDirection(1);
@@ -885,13 +950,13 @@
       if (trigger.getAttribute('data-gmb-bound') === '1') return;
       trigger.setAttribute('data-gmb-bound', '1');
       trigger.addEventListener('click', function () {
-        openReviewsDrawer(root, data, cardOpts);
+        openReviewsDrawer(root, data, cardOpts, trigger);
       });
       if (trigger.tagName !== 'BUTTON' && trigger.tagName !== 'A') {
         trigger.addEventListener('keydown', function (e) {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openReviewsDrawer(root, data, cardOpts);
+            openReviewsDrawer(root, data, cardOpts, trigger);
           }
         });
       }
@@ -900,10 +965,11 @@
     return engine;
   }
 
-  function openReviewsDrawer(root, data, cardOpts) {
+  function openReviewsDrawer(root, data, cardOpts, triggerEl) {
     let backdrop = document.getElementById('gmbsync-global-drawer');
     if (backdrop) backdrop.remove();
 
+    const prevFocus = triggerEl || document.activeElement;
     const loc = data.location || {};
     const reviews = Array.isArray(data.reviews) ? data.reviews : [];
     const writeUrl = safeUrl(loc.write_review_url);
@@ -923,7 +989,7 @@
     backdrop.className = drawerClasses;
     backdrop.style.setProperty('--gmb-accent', root.style.getPropertyValue('--gmb-accent') || '#2563eb');
     backdrop.style.setProperty('--gmb-accent-fg', root.style.getPropertyValue('--gmb-accent-fg') || '#ffffff');
-    backdrop.style.setProperty('--gmb-accent-ink', root.style.getPropertyValue('--gmb-accent-ink') || '#2563eb');
+    backdrop.style.setProperty('--gmb-accent-ink', root.style.getPropertyValue('--gmb-accent-ink') || '#1d4ed8');
 
     function renderDrawerCards(minStar) {
       const list = minStar ? reviews.filter(function (r) { return Number(r.star_rating || 5) === minStar; }) : reviews;
@@ -934,7 +1000,7 @@
     }
 
     backdrop.innerHTML =
-      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(t.verifiedOnGoogle) + '">' +
+      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(bizName + ' ' + t.googleReviews) + '">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
           '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
             (cardOpts.showGoogleIcon !== false ? '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' : '') +
@@ -943,10 +1009,10 @@
               '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avgNum.toFixed(1) + '</span>' + renderStarsSvg(avgNum) + '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span></div>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="gmb-nav-btn" data-gmb-close-drawer aria-label="Close">&times;</button>' +
+          '<button type="button" class="gmb-nav-btn" data-gmb-close-drawer aria-label="' + escapeHtml(t.closeDrawer) + '">&times;</button>' +
         '</div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<div class="gmb-drawer-filters" role="group">' +
+          '<div class="gmb-drawer-filters" role="group" aria-label="' + escapeHtml(t.googleReviews) + '">' +
             '<button type="button" class="gmb-filter-pill" data-drawer-star="0" aria-pressed="true">' + escapeHtml(t.all) + ' (' + reviews.length + ')</button>' +
             '<button type="button" class="gmb-filter-pill" data-drawer-star="5" aria-pressed="false">5 \u2605</button>' +
             '<button type="button" class="gmb-filter-pill" data-drawer-star="4" aria-pressed="false">4 \u2605</button>' +
@@ -958,16 +1024,53 @@
         '</div>' +
       '</div>';
 
+    const inerted = [];
+    Array.from(document.body.children).forEach(function (child) {
+      if (child !== backdrop && !child.inert) {
+        child.inert = true;
+        inerted.push(child);
+      }
+    });
     document.body.appendChild(backdrop);
+
+    const drawerEl = backdrop.querySelector('.gmb-drawer');
+    function getFocusable() {
+      if (!drawerEl) return [];
+      return Array.from(drawerEl.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function (el) {
+        return el.offsetParent !== null;
+      });
+    }
 
     function closeDrawer() {
       backdrop.classList.remove('gmb-open');
-      document.removeEventListener('keydown', onEsc);
+      document.removeEventListener('keydown', onKeyDown, true);
+      inerted.forEach(function (el) { el.inert = false; });
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) {
+        prevFocus.focus();
+      }
     }
-    function onEsc(e) {
-      if (e.key === 'Escape') closeDrawer();
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeDrawer();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getFocusable();
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !drawerEl.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !drawerEl.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     }
-    document.addEventListener('keydown', onEsc);
+    document.addEventListener('keydown', onKeyDown, true);
 
     backdrop.addEventListener('click', function (e) {
       if (e.target === backdrop || e.target.closest('[data-gmb-close-drawer]')) {
@@ -998,6 +1101,91 @@
     if (closeBtn) closeBtn.focus();
   }
 
+  function renderThemeEditorPlaceholder(container) {
+    injectStyles();
+    const root = document.createElement('div');
+    root.className = 'gmb-root';
+    root.innerHTML =
+      '<div class="gmb-setup-card">' +
+        '<div style="display:flex;align-items:center;gap:12px;">' +
+          '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+          '<div>' +
+            '<p class="gmb-biz-title">GMBSync Google Reviews</p>' +
+            '<div class="gmb-summary-row">Open the GMBSync app in Shopify Admin and connect your Google Business Profile to display live reviews here.</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    container.innerHTML = '';
+    container.appendChild(root);
+  }
+
+  function parseReviewTs(r) {
+    const raw = r && (r.published_at_iso || r.published_at || r.review_created_at || r.created_at || r.date);
+    if (!raw) return 0;
+    if (typeof raw === 'number') return raw < 1e12 ? raw * 1000 : raw;
+    const s = String(raw).trim();
+    if (/^\d{9,13}$/.test(s)) {
+      const n = Number(s);
+      return n < 1e12 ? n * 1000 : n;
+    }
+    const ts = Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? s.replace(/\s+/, 'T') + 'Z' : s);
+    return Number.isFinite(ts) ? ts : 0;
+  }
+
+  function filterAndSortReviews(rawList, container, w) {
+    let list = Array.isArray(rawList) ? rawList.slice() : [];
+    const minAttr = container.getAttribute('data-min-stars');
+    if (minAttr !== null && minAttr !== '') {
+      const minVal = Number(minAttr);
+      if (Number.isFinite(minVal) && minVal >= 1 && minVal <= 5) {
+        list = list.filter(function (r) { return Number(r.star_rating || 5) >= minVal; });
+      }
+    }
+    const hideTextless = parseBoolAttr(container.getAttribute('data-hide-textless'), w.hide_textless === true);
+    if (hideTextless) {
+      list = list.filter(function (r) { return String(r.comment || '').trim().length > 0; });
+    }
+    const incRaw = container.getAttribute('data-include-keywords') || container.getAttribute('data-keyword') || '';
+    const incTerms = incRaw.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    if (incTerms.length) {
+      list = list.filter(function (r) {
+        const hay = (String(r.comment || '') + ' ' + String(r.reviewer_name || '')).toLowerCase();
+        return incTerms.some(function (term) { return hay.indexOf(term) !== -1; });
+      });
+    }
+    const excRaw = container.getAttribute('data-exclude-keywords') || '';
+    const excTerms = excRaw.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    if (excTerms.length) {
+      list = list.filter(function (r) {
+        const hay = String(r.comment || '').toLowerCase();
+        return !excTerms.some(function (term) { return hay.indexOf(term) !== -1; });
+      });
+    }
+    const sortMode = (container.getAttribute('data-sort') || w.sort_by || '').trim().toLowerCase();
+    if (sortMode === 'newest' || sortMode === 'highest' || sortMode === 'pinned_newest') {
+      list = list.map(function (r, idx) { return { r: r, idx: idx, ts: parseReviewTs(r) }; });
+      list.sort(function (a, b) {
+        if (sortMode === 'pinned_newest') {
+          const pinDiff = (Number(b.r.is_pinned) === 1 ? 1 : 0) - (Number(a.r.is_pinned) === 1 ? 1 : 0);
+          if (pinDiff !== 0) return pinDiff;
+        }
+        if (sortMode === 'highest') {
+          const starDiff = (Number(b.r.star_rating) || 0) - (Number(a.r.star_rating) || 0);
+          if (starDiff !== 0) return starDiff;
+        }
+        if (b.ts !== a.ts) return b.ts - a.ts;
+        return a.idx - b.idx;
+      });
+      list = list.map(function (x) { return x.r; });
+    }
+    const maxAttr = container.getAttribute('data-max-reviews');
+    const maxVal = Number(maxAttr !== null && maxAttr !== '' ? maxAttr : w.max_reviews);
+    if (Number.isFinite(maxVal) && maxVal > 0) {
+      list = list.slice(0, Math.min(50, Math.floor(maxVal)));
+    }
+    return list;
+  }
+
   function renderWidget(container, key, data) {
     if (!container) return;
     const prevCleanup = CLEANUPS.get(container);
@@ -1008,7 +1196,9 @@
     injectStyles();
     const w = data.widget || {};
     const loc = data.location || {};
-    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const rawReviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const reviews = filterAndSortReviews(rawReviews, container, w);
+    const filteredData = Object.assign({}, data, { reviews: reviews });
 
     const layout = (container.getAttribute('data-layout') || w.layout_type || w.type || 'carousel').toLowerCase();
     const theme = (container.getAttribute('data-theme') || w.theme || 'light').toLowerCase();
@@ -1050,10 +1240,11 @@
     const carouselOpts = {
       autoplay: autoplay,
       autoplaySpeed: autoplaySpeed,
-      showControls: showControls
+      showControls: showControls,
+      t: t
     };
 
-    injectJsonLd(key, loc, reviews, w.enable_rich_snippet !== false);
+    injectJsonLd(key, loc, rawReviews, w.enable_rich_snippet !== false);
 
     const root = document.createElement('div');
     let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : '');
@@ -1074,7 +1265,7 @@
 
     if (layout === 'badge') {
       root.innerHTML =
-        '<div class="gmb-badge" data-gmb-open-drawer role="button" tabindex="0">' +
+        '<button type="button" class="gmb-badge" data-gmb-open-drawer aria-label="' + escapeHtml(bizName + ' ' + avg + ' / 5 - ' + t.viewReviews) + '">' +
           (showGoogleIcon ? GOOGLE_G_SVG : '') +
           '<div>' +
             '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -1085,7 +1276,7 @@
               escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) +
             '</div>' +
           '</div>' +
-        '</div>';
+        '</button>';
     } else if (layout === 'strip') {
       root.innerHTML =
         '<div class="gmb-strip">' +
@@ -1096,7 +1287,7 @@
             '<span style="color:var(--gmb-muted);font-size:12.5px;">' +
               escapeHtml(totalCount > 0 ? countStr + ' ' + t.googleReviews : t.verifiedOnGoogle) +
             '</span>' +
-            (cardOpts.showVerified ? '<span class="gmb-verified">' + VERIFIED_CHECK_SVG + ' ' + escapeHtml(t.verified) + '</span>' : '') +
+            (cardOpts.showVerified ? '<span class="gmb-verified">&#10003; ' + escapeHtml(t.verified) + '</span>' : '') +
           '</div>' +
           '<button type="button" class="gmb-more-btn" data-gmb-open-drawer style="margin:0;">' + escapeHtml(t.readReviews) + ' &rarr;</button>' +
         '</div>';
@@ -1151,7 +1342,9 @@
 
       let bodyHtml = '';
       if (!reviews.length) {
-        bodyHtml = '';
+        bodyHtml = rawReviews.length
+          ? '<p class="gmb-comment" style="text-align:center;padding:18px 0;color:var(--gmb-muted);">' + escapeHtml(t.noMatches) + '</p>'
+          : '';
       } else if (isCarousel) {
         const includeEndCard = reviews.length >= 3 && (totalCount > reviews.length || reviews.length >= 6);
         const totalSlides = reviews.length + (includeEndCard ? 1 : 0);
@@ -1191,7 +1384,7 @@
               endSlideHtml +
             '</div>' +
             '<p class="gmb-sr-only gmb-carousel-status" role="status" aria-live="polite"></p>' +
-            '<nav class="gmb-markers"></nav>' +
+            '<nav class="gmb-markers" aria-label="' + escapeHtml(t.slidesLabel) + '"></nav>' +
           '</section>';
       } else {
         const gridCls = (reviews.length === 2 || reviews.length === 4) ? 'gmb-grid gmb-grid-even' : 'gmb-grid';
@@ -1201,9 +1394,8 @@
           '</div>';
       }
 
-      const showCredit = parseBoolAttr(container.getAttribute('data-show-credit'), false);
-      const watermarkHtml = (showCredit === true && key !== 'preview')
-        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.verifiedBy) + '</a></div>'
+      const watermarkHtml = (w.is_watermarked === true && key !== 'preview')
+        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener">' + escapeHtml(t.verifiedBy) + '</a></div>'
         : '';
 
       root.innerHTML = headerHtml + bodyHtml + watermarkHtml;
@@ -1211,7 +1403,7 @@
 
     container.innerHTML = '';
     container.appendChild(root);
-    const engine = wireInteractions(root, data, cardOpts, carouselOpts);
+    const engine = wireInteractions(root, filteredData, cardOpts, carouselOpts);
     if (engine) CLEANUPS.set(container, engine);
   }
 
@@ -1230,26 +1422,45 @@
     if (!container || container.getAttribute('data-gmb-loaded') === '1') return;
 
     const widgetId = (container.getAttribute('data-widget-id') || container.getAttribute('data-location-id') || '').trim();
-    if (!widgetId) return;
+    const shopDomain = (container.getAttribute('data-shop') || container.getAttribute('data-shop-domain') || (window.Shopify && window.Shopify.shop) || '').trim();
+    if (!widgetId && !shopDomain) return;
 
     container.setAttribute('data-gmb-loaded', '1');
 
     const qs = new URLSearchParams();
     const minStars = container.getAttribute('data-min-stars');
     const maxReviews = container.getAttribute('data-max-reviews');
+    const hasClientFilters = Boolean(
+      container.getAttribute('data-hide-textless') ||
+      container.getAttribute('data-include-keywords') ||
+      container.getAttribute('data-keyword') ||
+      container.getAttribute('data-exclude-keywords') ||
+      container.getAttribute('data-sort')
+    );
     const lang = (container.getAttribute('data-lang') || (document.documentElement && document.documentElement.lang) || '').trim();
     if (minStars) qs.set('min_stars', minStars);
-    if (maxReviews) qs.set('max_reviews', maxReviews);
+    if (hasClientFilters) {
+      qs.set('max_reviews', '50');
+    } else if (maxReviews) {
+      qs.set('max_reviews', maxReviews);
+    }
     if (lang && !/^en(-|$)/i.test(lang)) qs.set('lang', lang.slice(0, 12));
     const suffix = qs.toString() ? '?' + qs.toString() : '';
 
-    const endpoint = API_BASE + encodeURIComponent(widgetId) + suffix;
-    const key = widgetId;
+    const endpoint = widgetId
+      ? API_BASE + encodeURIComponent(widgetId) + suffix
+      : API_BASE + 'shop/' + encodeURIComponent(shopDomain) + suffix;
+
+    const key = widgetId || shopDomain;
 
     fetchJsonDedup(endpoint)
       .then(function (data) {
         if (data && data.configured === false) {
-          container.innerHTML = '';
+          if (window.Shopify && window.Shopify.designMode) {
+            renderThemeEditorPlaceholder(container);
+          } else {
+            container.innerHTML = '';
+          }
           return;
         }
         if (data && data.location) {
@@ -1263,15 +1474,27 @@
 
   function initWidgets(scopeRoot) {
     const root = scopeRoot && scopeRoot.querySelectorAll ? scopeRoot : document;
-    const nodes = root.querySelectorAll('#gmbsync-widget, [data-widget-id], .gmbsync-widget');
+    const nodes = root.querySelectorAll('#gmbsync-widget, [data-widget-id], [data-shop].gmbsync-widget, .gmbsync-widget');
     nodes.forEach(loadContainer);
   }
 
-  window.GMBSyncWidget = { version: '4.4.0', init: initWidgets, render: renderWidget };
+  window.GMBSyncWidget = { version: '4.5.0', init: initWidgets, render: renderWidget };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });
   } else {
     initWidgets(document);
   }
+
+  // Shopify Online Store 2.0 Theme Editor live reload & block preview events
+  document.addEventListener('shopify:section:load', function (e) {
+    if (e && e.target && e.target.querySelectorAll) {
+      e.target.querySelectorAll('[data-gmb-loaded]').forEach(function (el) {
+        el.removeAttribute('data-gmb-loaded');
+      });
+      initWidgets(e.target);
+    } else {
+      initWidgets(document);
+    }
+  });
 })();

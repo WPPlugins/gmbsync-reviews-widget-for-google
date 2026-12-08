@@ -450,7 +450,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$html .= '</div>'; // .gmbsync-ssr-viewport
 
 			if ( $has_nav ) {
-				$html .= '<div class="gmbsync-ssr-dots" role="tablist" aria-label="' . esc_attr__( 'Review slides', 'gmbsync-reviews-widget-for-google' ) . '" hidden>';
+				$html .= '<nav class="gmbsync-ssr-dots" aria-label="' . esc_attr__( 'Review slides', 'gmbsync-reviews-widget-for-google' ) . '" hidden>';
 				$total = count( $reviews );
 				for ( $i = 0; $i < $total; $i++ ) {
 					$is_first  = ( 0 === $i );
@@ -460,9 +460,9 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 						__( 'Go to review %d', 'gmbsync-reviews-widget-for-google' ),
 						$slide_n
 					);
-					$html     .= '<button type="button" class="gmbsync-ssr-dot' . ( $is_first ? ' is-active' : '' ) . '" data-slide="' . esc_attr( (string) $i ) . '" role="tab" aria-selected="' . ( $is_first ? 'true' : 'false' ) . '" aria-label="' . esc_attr( $dot_label ) . '"></button>';
+					$html     .= '<button type="button" class="gmbsync-ssr-dot' . ( $is_first ? ' is-active' : '' ) . '" data-slide="' . esc_attr( (string) $i ) . '" aria-current="' . ( $is_first ? 'true' : 'false' ) . '" aria-label="' . esc_attr( $dot_label ) . '"></button>';
 				}
-				$html .= '</div>';
+				$html .= '</nav>';
 			}
 
 			if ( $show_attribution ) {
