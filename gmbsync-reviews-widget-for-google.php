@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<20KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.4.0
+ * Version: 2.5.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.4.0' );
+	define( 'GMBSYNC_VERSION', '2.5.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -109,9 +109,11 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					'data-widget-id'   => true,
 					'data-layout'      => true,
 					'data-theme'       => true,
-					'data-min-stars'   => true,
-					'data-max-reviews' => true,
-					'data-accent'      => true,
+					'data-min-stars'              => true,
+					'data-max-reviews'            => true,
+					'data-initial-reviews'        => true,
+					'data-mobile-initial-reviews' => true,
+					'data-accent'                 => true,
 					'data-position'    => true,
 					'data-autoplay'    => true,
 					'data-controls'    => true,
@@ -224,6 +226,16 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 
 			if ( $max_reviews > 0 ) {
 				$attrs[] = 'data-max-reviews="' . esc_attr( (string) $max_reviews ) . '"';
+			}
+			if ( isset( $args['initial_reviews'] ) && '' !== trim( (string) $args['initial_reviews'] ) ) {
+				$raw_init = strtolower( trim( (string) $args['initial_reviews'] ) );
+				$init_val = ( 'all' === $raw_init ) ? 0 : min( 50, absint( $raw_init ) );
+				$attrs[]  = 'data-initial-reviews="' . esc_attr( (string) $init_val ) . '"';
+			}
+			if ( isset( $args['mobile_initial_reviews'] ) && '' !== trim( (string) $args['mobile_initial_reviews'] ) ) {
+				$raw_mob = strtolower( trim( (string) $args['mobile_initial_reviews'] ) );
+				$mob_val = ( 'all' === $raw_mob ) ? 0 : min( 50, absint( $raw_mob ) );
+				$attrs[] = 'data-mobile-initial-reviews="' . esc_attr( (string) $mob_val ) . '"';
 			}
 			if ( ! empty( $accent ) ) {
 				$attrs[] = 'data-accent="' . esc_attr( $accent ) . '"';

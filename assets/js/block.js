@@ -23,6 +23,7 @@
       layout: { type: 'string', default: '' },
       theme: { type: 'string', default: '' },
       minStars: { type: 'string', default: '' },
+      initialReviews: { type: 'string', default: '' },
       accent: { type: 'string', default: '' }
     },
     edit: function (props) {
@@ -92,6 +93,18 @@
                 { label: __('All Reviews', 'gmbsync-reviews-widget-for-google'), value: '1' }
               ],
               onChange: function (val) { setAttributes({ minStars: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Initial Grid Reviews (Before Load More)', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.initialReviews,
+              options: [
+                { label: __('Use Studio Default (6 desktop / 3 mobile)', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('3 Reviews', 'gmbsync-reviews-widget-for-google'), value: '3' },
+                { label: __('6 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google'), value: '6' },
+                { label: __('9 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google'), value: '9' },
+                { label: __('Show All (No Load More)', 'gmbsync-reviews-widget-for-google'), value: '0' }
+              ],
+              onChange: function (val) { setAttributes({ initialReviews: val }); }
             }),
             el(TextControl, {
               label: __('Brand Accent Hex', 'gmbsync-reviews-widget-for-google'),

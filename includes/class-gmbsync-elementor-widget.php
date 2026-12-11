@@ -128,6 +128,22 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 			);
 
 			$this->add_control(
+				'initial_reviews',
+				array(
+					'label'   => esc_html__( 'Initial Grid Reviews (Load More)', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''  => esc_html__( 'Use Studio Default (6 desktop / 3 mobile)', 'gmbsync-reviews-widget-for-google' ),
+						'3' => esc_html__( '3 Reviews', 'gmbsync-reviews-widget-for-google' ),
+						'6' => esc_html__( '6 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+						'9' => esc_html__( '9 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+						'0' => esc_html__( 'Show All (No Load More)', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
 				'accent',
 				array(
 					'label'       => esc_html__( 'Brand Accent Color', 'gmbsync-reviews-widget-for-google' ),
@@ -150,11 +166,12 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 			echo wp_kses(
 				GMBSync_Plugin::render_widget_container(
 					array(
-						'id'        => ! empty( $vals['widget_id'] ) ? $vals['widget_id'] : $settings['default_widget_id'],
-						'layout'    => ! empty( $vals['layout'] ) ? $vals['layout'] : $settings['default_layout'],
-						'theme'     => ! empty( $vals['theme'] ) ? $vals['theme'] : $settings['default_theme'],
-						'min_stars' => ! empty( $vals['min_stars'] ) ? $vals['min_stars'] : $settings['default_min_stars'],
-						'accent'    => ! empty( $vals['accent'] ) ? $vals['accent'] : $settings['default_accent_color'],
+						'id'              => ! empty( $vals['widget_id'] ) ? $vals['widget_id'] : $settings['default_widget_id'],
+						'layout'          => ! empty( $vals['layout'] ) ? $vals['layout'] : $settings['default_layout'],
+						'theme'           => ! empty( $vals['theme'] ) ? $vals['theme'] : $settings['default_theme'],
+						'min_stars'       => ! empty( $vals['min_stars'] ) ? $vals['min_stars'] : $settings['default_min_stars'],
+						'initial_reviews' => isset( $vals['initial_reviews'] ) ? $vals['initial_reviews'] : '',
+						'accent'          => ! empty( $vals['accent'] ) ? $vals['accent'] : $settings['default_accent_color'],
 					)
 				),
 				GMBSync_Plugin::get_allowed_widget_html()

@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,6 +43,7 @@ A free GMBSync account at [https://gmbsync.com](https://gmbsync.com) powers off-
 
 * `[gmbsync]` or `[gmbsync_reviews]` - Renders your default review widget (Carousel, Grid, Strip, or Badge).
 * `[gmbsync id="wdg_12345" layout="carousel" theme="light" min_stars="4" accent="#2563eb"]` - Overrides layout, theme, minimum star filter, or brand accent color per embed.
+* `[gmbsync layout="grid" initial_reviews="6"]` - Grid layout automatically shows 6 reviews on desktop and 3 on mobile before a "Load more reviews" button (`initial_reviews="0"` shows all).
 * `[gmbsync render="ssr" style="editorial" date_format="exact"]` - Renders semantic Wave-1 server-side HTML (`<section>`, `<figure>`, `<blockquote>`, `<time>`) directly from the shared 6-hour transient cache so every review is 100% readable and indexable even with JavaScript disabled, progressively enhanced with scrollbar-free carousel navigation, pill-dot markers, and collapsible quotes. Supports `style="editorial|default"`, `date_format="exact|relative"`, `header="full|compact|hidden"`, and `show_google_icon="true|false"`.
 * `[gmbsync_strip]` - Renders a compact inline rating strip ideal below WooCommerce Add to Cart buttons or pricing sections.
 * `[gmbsync_badge position="inline"]` - Embeds an inline or floating trust badge.
@@ -134,6 +135,11 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.5.0 =
+* Upgraded bundled local widget to v4.6.0 with automatic responsive Grid "Load more reviews" pagination (6 cards initially on desktop, 3 on mobile) and Owner Response truncation with inline "Read more / Show less" toggle.
+* Added `initial_reviews` and `mobile_initial_reviews` shortcode attributes plus Initial Grid Reviews controls in Gutenberg and Elementor, synced with Widget Studio `grid_initial_count`.
+* Added localized "Load more reviews" (`loadMoreReviews`) UI copy across all 19 supported languages and progressive Grid pagination + owner reply clamping in Wave-1 SSR (`[gmbsync render="ssr"]`).
+
 = 2.4.0 =
 * Upgraded bundled local widget to v4.5.0 with client-side filter controls (`data-hide-textless`, `data-include-keywords`, `data-exclude-keywords`, `data-sort`, `data-max-reviews`).
 * Completed WCAG 2.2 AA accessibility upgrades across both JS and Wave-1 SSR widgets: Pause/Play autoplay toggle, `24x24` carousel dot hit targets, accessible contrast tokens, `aria-expanded` toggles, and keyboard-trapped `inert` review drawer with focus restoration.
@@ -170,6 +176,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.5.0 =
+Upgrades the local widget to v4.6.0 and Wave-1 SSR to add responsive Grid "Load more reviews" pagination (6 desktop / 3 mobile) and Owner Response "Read more" truncation to eliminate endless mobile scrolling.
 
 = 2.4.0 =
 Upgrades the local widget to v4.5.0 with client-side keyword/text/sort filtering, WCAG 2.2 AA keyboard, contrast, and autoplay accessibility fixes, and accessible ARIA listboxes in WP Admin.

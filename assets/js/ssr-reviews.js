@@ -16,47 +16,143 @@
 
     var readMoreLabel = root.getAttribute('data-read-more') || 'Read more';
     var showLessLabel = root.getAttribute('data-show-less') || 'Show less';
+    var loadMoreLabel = root.getAttribute('data-load-more') || 'Load more reviews';
     var track = root.querySelector('.gmbsync-ssr-track');
     var cards = track ? Array.prototype.slice.call(track.querySelectorAll('.gmbsync-ssr-card')) : [];
 
-    // 1. Progressive "Read more / Show less" clamping for long quotes
-    cards.forEach(function (card) {
-      var textEl = card.querySelector('.gmbsync-ssr-quote-text');
-      var quoteEl = card.querySelector('.gmbsync-ssr-quote');
-      if (!textEl || !quoteEl) {
-        return;
-      }
-
+    function bindClampToggle(textEl, parentEl, clampedClass) {
+      if (!textEl || !parentEl) return;
       var fullHeight = textEl.scrollHeight;
-      textEl.classList.add('gmbsync-ssr-quote--clamped');
+      textEl.classList.add(clampedClass);
       var clampedHeight = textEl.clientHeight;
-
       if (fullHeight <= clampedHeight + 4) {
-        textEl.classList.remove('gmbsync-ssr-quote--clamped');
+        textEl.classList.remove(clampedClass);
         return;
       }
-
       var toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.className = 'gmbsync-ssr-toggle';
       toggleBtn.setAttribute('aria-expanded', 'false');
       toggleBtn.textContent = readMoreLabel;
-
       toggleBtn.addEventListener('click', function () {
         var expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
         if (expanded) {
-          textEl.classList.add('gmbsync-ssr-quote--clamped');
+          textEl.classList.add(clampedClass);
           toggleBtn.setAttribute('aria-expanded', 'false');
           toggleBtn.textContent = readMoreLabel;
         } else {
-          textEl.classList.remove('gmbsync-ssr-quote--clamped');
+          textEl.classList.remove(clampedClass);
           toggleBtn.setAttribute('aria-expanded', 'true');
           toggleBtn.textContent = showLessLabel;
         }
       });
+      parentEl.appendChild(toggleBtn);
+    }
 
-      quoteEl.appendChild(toggleBtn);
+    // 1. Progressive "Read more / Show less" clamping for long quotes and owner replies
+    cards.forEach(function (card) {
+      bindClampToggle(
+        card.querySelector('.gmbsync-ssr-quote-text'),
+        card.querySelector('.gmbsync-ssr-quote'),
+        'gmbsync-ssr-quote--clamped'
+      );
+      bindClampToggle(
+        card.querySelector('.gmbsync-ssr-reply-text'),
+        card.querySelector('.gmbsync-ssr-reply'),
+        'gmbsync-ssr-reply--clamped'
+      );
     });
+
+    // 1b. Responsive Grid "Load more reviews" pagination (desktop default 6, mobile default 3)
+    if (root.getAttribute('data-layout') === 'grid' && cards.length > 0) {
+      var rawInit = root.getAttribute('data-initial-reviews');
+      var parsedInit = rawInit !== null && rawInit !== '' ? parseInt(rawInit, 10) : 6;
+      var desktopInitial = Number.isFinite(parsedInit) ? Math.min(50, Math.max(0, parsedInit)) : 6;
+      var rawMob = root.getAttribute('data-mobile-initial-reviews');
+      var parsedMob = rawMob !== null && rawMob !== '' ? parseInt(rawMob, 10) : NaN;
+      var mobileInitial = Number.isFinite(parsedMob)
+        ? Math.min(50, Math.max(0, parsedMob))
+        : (desktopInitial > 0 ? Math.min(desktopInitial, 3) : 0);
+
+      if (desktopInitial > 0 || mobileInitial > 0) {
+        var getInitialGridCount = function () {
+          var cw = root.clientWidth || window.innerWidth || 1024;
+          return cw < 640 ? mobileInitial : desktopInitial;
+        };
+
+        var visibleCount = (function () {
+          var init = getInitialGridCount();
+          return (init > 0 && cards.length > init) ? init : cards.length;
+        })();
+        var userExpanded = false;
+
+        var actionsWrap = document.createElement('div');
+        actionsWrap.className = 'gmbsync-ssr-actions';
+        var attrEl = root.querySelector('.gmbsync-ssr-attribution');
+        if (attrEl) {
+          root.insertBefore(actionsWrap, attrEl);
+        } else {
+          root.appendChild(actionsWrap);
+        }
+
+        var syncGridCards = function () {
+          for (var idx = 0; idx < cards.length; idx++) {
+            cards[idx].classList.toggle('gmbsync-ssr-card--collapsed', idx >= visibleCount);
+          }
+
+          var curInit = getInitialGridCount();
+          var remaining = Math.max(0, cards.length - visibleCount);
+          actionsWrap.innerHTML = '';
+
+          if (remaining > 0) {
+            actionsWrap.hidden = false;
+            var moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'gmbsync-ssr-load-more';
+            moreBtn.textContent = loadMoreLabel + ' (' + remaining + ')';
+            moreBtn.addEventListener('click', function () {
+              userExpanded = true;
+              var step = Math.max(1, getInitialGridCount() || 6);
+              visibleCount = Math.min(cards.length, visibleCount + step);
+              syncGridCards();
+            });
+            actionsWrap.appendChild(moreBtn);
+          } else if (userExpanded && curInit > 0 && cards.length > curInit) {
+            actionsWrap.hidden = false;
+            var lessBtn = document.createElement('button');
+            lessBtn.type = 'button';
+            lessBtn.className = 'gmbsync-ssr-load-more gmbsync-ssr-load-less';
+            lessBtn.textContent = showLessLabel;
+            lessBtn.addEventListener('click', function () {
+              userExpanded = false;
+              var targetInit = getInitialGridCount();
+              visibleCount = (targetInit > 0 && cards.length > targetInit) ? targetInit : cards.length;
+              syncGridCards();
+              if (root.getBoundingClientRect().top < 0) {
+                root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            });
+            actionsWrap.appendChild(lessBtn);
+          } else {
+            actionsWrap.hidden = true;
+          }
+        };
+
+        syncGridCards();
+        if (desktopInitial !== mobileInitial) {
+          window.addEventListener('resize', function () {
+            if (userExpanded) return;
+            var nextInit = getInitialGridCount();
+            var nextVis = (nextInit > 0 && cards.length > nextInit) ? nextInit : cards.length;
+            if (nextVis !== visibleCount) {
+              visibleCount = nextVis;
+              syncGridCards();
+            }
+          }, { passive: true });
+        }
+      }
+      return;
+    }
 
     // 2. Carousel controls, pill-dot sync, and keyboard navigation
     if (root.getAttribute('data-layout') !== 'carousel' || !track || cards.length <= 1) {

@@ -69,9 +69,11 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 					'card_style'       => '',
 					'date_format'      => '',
 					'show_google_icon' => '',
-					'min_stars'        => $settings['default_min_stars'],
-					'max_reviews'      => '',
-					'accent'           => $settings['default_accent_color'],
+					'min_stars'              => $settings['default_min_stars'],
+					'max_reviews'            => '',
+					'initial_reviews'        => '',
+					'mobile_initial_reviews' => '',
+					'accent'                 => $settings['default_accent_color'],
 					'autoplay'         => '',
 					'controls'         => '',
 					'radius'           => '',
@@ -286,9 +288,20 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 
 			$inline_style = '' !== $accent ? ' style="--gmbsync-accent:' . esc_attr( $accent ) . ';"' : '';
 
-			$i18n          = isset( $widget['i18n'] ) && is_array( $widget['i18n'] ) ? $widget['i18n'] : array();
-			$read_more_lbl = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
-			$show_less_lbl = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
+			$i18n           = isset( $widget['i18n'] ) && is_array( $widget['i18n'] ) ? $widget['i18n'] : array();
+			$read_more_lbl  = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
+			$show_less_lbl  = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
+			$load_more_lbl  = ! empty( $i18n['loadMoreReviews'] ) ? $i18n['loadMoreReviews'] : __( 'Load more reviews', 'gmbsync-reviews-widget-for-google' );
+			$grid_initial   = isset( $widget['grid_initial_count'] ) ? min( 50, absint( $widget['grid_initial_count'] ) ) : 6;
+			if ( isset( $raw_atts['initial_reviews'] ) && '' !== trim( (string) $raw_atts['initial_reviews'] ) ) {
+				$raw_init     = strtolower( trim( (string) $a['initial_reviews'] ) );
+				$grid_initial = ( 'all' === $raw_init ) ? 0 : min( 50, absint( $raw_init ) );
+			}
+			$mobile_initial = null;
+			if ( isset( $raw_atts['mobile_initial_reviews'] ) && '' !== trim( (string) $raw_atts['mobile_initial_reviews'] ) ) {
+				$raw_mob        = strtolower( trim( (string) $a['mobile_initial_reviews'] ) );
+				$mobile_initial = ( 'all' === $raw_mob ) ? 0 : min( 50, absint( $raw_mob ) );
+			}
 			$section_label = sprintf(
 				/* translators: %s: business name */
 				__( 'Google reviews for %s', 'gmbsync-reviews-widget-for-google' ),
@@ -301,7 +314,13 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$html .= ' data-layout="' . esc_attr( $layout ) . '"';
 			$html .= ' data-style="' . esc_attr( $style ) . '"';
 			$html .= ' data-read-more="' . esc_attr( $read_more_lbl ) . '"';
-			$html .= ' data-show-less="' . esc_attr( $show_less_lbl ) . '">';
+			$html .= ' data-show-less="' . esc_attr( $show_less_lbl ) . '"';
+			$html .= ' data-load-more="' . esc_attr( $load_more_lbl ) . '"';
+			$html .= ' data-initial-reviews="' . esc_attr( (string) $grid_initial ) . '"';
+			if ( null !== $mobile_initial ) {
+				$html .= ' data-mobile-initial-reviews="' . esc_attr( (string) $mobile_initial ) . '"';
+			}
+			$html .= '>';
 
 			// Compact Strip or Badge layout: semantic rating summary only.
 			if ( in_array( $layout, array( 'strip', 'badge' ), true ) ) {
@@ -408,7 +427,9 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				}
 
 				if ( $show_owner_replies && '' !== $reply_text ) {
-					$owner_lbl = ! empty( $i18n['ownerReply'] ) ? $i18n['ownerReply'] : __( 'Response from the owner', 'gmbsync-reviews-widget-for-google' );
+					$owner_lbl = ! empty( $i18n['ownerResponse'] )
+						? $i18n['ownerResponse']
+						: ( ! empty( $i18n['ownerReply'] ) ? $i18n['ownerReply'] : __( 'Response from the owner', 'gmbsync-reviews-widget-for-google' ) );
 					$html     .= '<div class="gmbsync-ssr-reply">';
 					$html     .= '<span class="gmbsync-ssr-reply-label">' . esc_html( $owner_lbl ) . '</span>';
 					$html     .= '<p class="gmbsync-ssr-reply-text">' . esc_html( $reply_text ) . '</p>';

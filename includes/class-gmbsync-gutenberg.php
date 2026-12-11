@@ -93,11 +93,15 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 							'type'    => 'string',
 							'default' => '',
 						),
-						'minStars' => array(
+						'minStars'       => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'accent'   => array(
+						'initialReviews' => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'accent'         => array(
 							'type'    => 'string',
 							'default' => '',
 						),
@@ -115,11 +119,12 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 		public function render_block( $attributes ) {
 			$settings = GMBSync_Plugin::get_settings();
 			$args     = array(
-				'id'        => ! empty( $attributes['widgetId'] ) ? $attributes['widgetId'] : $settings['default_widget_id'],
-				'layout'    => ! empty( $attributes['layout'] ) ? $attributes['layout'] : $settings['default_layout'],
-				'theme'     => ! empty( $attributes['theme'] ) ? $attributes['theme'] : $settings['default_theme'],
-				'min_stars' => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : $settings['default_min_stars'],
-				'accent'    => ! empty( $attributes['accent'] ) ? $attributes['accent'] : $settings['default_accent_color'],
+				'id'              => ! empty( $attributes['widgetId'] ) ? $attributes['widgetId'] : $settings['default_widget_id'],
+				'layout'          => ! empty( $attributes['layout'] ) ? $attributes['layout'] : $settings['default_layout'],
+				'theme'           => ! empty( $attributes['theme'] ) ? $attributes['theme'] : $settings['default_theme'],
+				'min_stars'       => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : $settings['default_min_stars'],
+				'initial_reviews' => isset( $attributes['initialReviews'] ) ? $attributes['initialReviews'] : '',
+				'accent'          => ! empty( $attributes['accent'] ) ? $attributes['accent'] : $settings['default_accent_color'],
 			);
 
 			return GMBSync_Plugin::render_widget_container( $args );

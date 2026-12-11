@@ -1,12 +1,12 @@
 /**
- * GMBSync Embeddable Storefront Review Widget v4.4.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
+ * GMBSync Embeddable Storefront Review Widget v4.6.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
  * Zero external dependencies | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
  * Features: Editorial & Standard Card Styles, Exact/Relative Dates, Desktop Click-Drag Swipe, Touch Momentum Snap,
- *           Container-Responsive Cards, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
+ *           Container-Responsive Cards, Responsive Grid Load More, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
  */
 (function () {
   'use strict';
-  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.5.0') {
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.6.0') {
     window.GMBSyncWidget.init(document);
     return;
   }
@@ -21,6 +21,7 @@
   const CHEVRON_LEFT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>';
   const CHEVRON_RIGHT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   const ARROW_RIGHT_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>';
+  const CHEVRON_DOWN_SVG = '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   function escapeHtml(val) {
     if (val === null || val === undefined) return '';
@@ -135,7 +136,8 @@
     slidesLabel: 'Review slides',
     pauseAutoplay: 'Pause review rotation',
     resumeAutoplay: 'Play review rotation',
-    closeDrawer: 'Close reviews drawer'
+    closeDrawer: 'Close reviews drawer',
+    loadMoreReviews: 'Load more reviews'
   };
 
   function resolveLocale(container, w) {
@@ -239,13 +241,13 @@
 
   function injectStyles() {
     let style = document.getElementById(STYLE_ID);
-    if (style && style.getAttribute('data-v') === '4.10') return;
+    if (style && style.getAttribute('data-v') === '4.11') return;
     if (!style) {
       style = document.createElement('style');
       style.id = STYLE_ID;
       document.head.appendChild(style);
     }
-    style.setAttribute('data-v', '4.10');
+    style.setAttribute('data-v', '4.11');
     style.textContent = [
       '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
       '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
@@ -318,6 +320,13 @@
       '.gmb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}',
       '.gmb-grid.gmb-grid-even{grid-template-columns:repeat(2,minmax(0,1fr));}',
       '@media(max-width:640px){.gmb-grid.gmb-grid-even{grid-template-columns:1fr;}}',
+      '.gmb-grid-actions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap;}',
+      '.gmb-load-more-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 20px;border-radius:var(--gmb-radius-btn);border:1px solid var(--gmb-border);background:var(--gmb-bg);color:var(--gmb-text);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:var(--gmb-shadow);transition:border-color .16s ease,color .16s ease,background .16s ease,transform .15s ease;}',
+      '.gmb-load-more-btn:hover{border-color:var(--gmb-accent-ink);color:var(--gmb-accent-ink);background:var(--gmb-surface);}',
+      '.gmb-load-more-btn:active{transform:scale(0.98);}',
+      '.gmb-load-more-btn .gmb-chev{width:15px;height:15px;}',
+      '.gmb-load-less-btn{background:transparent;box-shadow:none;color:var(--gmb-muted);font-weight:600;}',
+      '.gmb-root.gmb-editorial .gmb-load-more-btn{box-shadow:none;}',
       '.gmb-card{width:100%;background:var(--gmb-bg);border:1px solid var(--gmb-border);border-radius:var(--gmb-radius-card);padding:18px;box-shadow:var(--gmb-shadow);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease;}',
       '@media (prefers-reduced-motion:no-preference){.gmb-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,0.08);}}',
       '.gmb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;}',
@@ -467,8 +476,17 @@
         '</p>'
       : '<p class="gmb-comment" style="font-style:italic;color:var(--gmb-muted);">' + escapeHtml(t.starRating.replace('{s}', String(starsVal))) + '</p>';
 
-    const replyHtml = showOwnerReplies && rev.reply_text
-      ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div><div>' + escapeHtml(rev.reply_text) + '</div></div>'
+    const rawReply = String(rev.reply_text || '').trim();
+    const isLongReply = rawReply.length > 150;
+    const shortReply = isLongReply ? rawReply.slice(0, 147).trim() + '\u2026' : rawReply;
+    const replyHtml = showOwnerReplies && rawReply
+      ? '<div class="gmb-reply">' +
+          '<div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div>' +
+          '<div class="gmb-reply-body" data-full="' + escapeHtml(rawReply) + '" data-short="' + escapeHtml(shortReply) + '">' +
+            '<span class="gmb-reply-text">' + escapeHtml(shortReply) + '</span>' +
+            (isLongReply ? '<button type="button" class="gmb-more-btn" aria-expanded="false" data-expanded="0" data-more="' + escapeHtml(t.readMore) + '" data-less="' + escapeHtml(t.showLess) + '">' + escapeHtml(t.readMore) + '</button>' : '') +
+          '</div>' +
+        '</div>'
       : '';
 
     const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">' + escapeHtml(t.featured) + '</span>' : '';
@@ -529,9 +547,10 @@
       if (btn.hasAttribute('data-gmb-open-drawer') || btn.getAttribute('data-gmb-bound') === '1') return;
       btn.setAttribute('data-gmb-bound', '1');
       btn.addEventListener('click', function () {
-        const p = btn.closest('.gmb-comment');
+        const p = btn.closest('[data-full]');
         if (!p) return;
-        const span = p.querySelector('.gmb-comment-text');
+        const span = p.querySelector('.gmb-comment-text, .gmb-reply-text');
+        if (!span) return;
         const expanded = btn.getAttribute('data-expanded') === '1';
         if (expanded) {
           span.textContent = p.getAttribute('data-short') || '';
@@ -935,9 +954,137 @@
     };
   }
 
-  function wireInteractions(root, data, cardOpts, carouselOpts) {
+  function parseOptionalInt(raw, minVal, maxVal) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+    const n = parseInt(String(raw).trim(), 10);
+    if (!Number.isFinite(n)) return null;
+    return Math.min(maxVal, Math.max(minVal, n));
+  }
+
+  function wireGridPagination(root, container, reviews, cardOpts, gridOpts) {
+    const gridEl = root.querySelector('.gmb-grid');
+    const actionsEl = root.querySelector('.gmb-grid-actions');
+    const statusEl = root.querySelector('.gmb-grid-status');
+    if (!gridEl || !actionsEl || !Array.isArray(reviews)) return null;
+
+    const desktopInitial = gridOpts.desktopInitial;
+    const mobileInitial = gridOpts.mobileInitial;
+    const t = gridOpts.t || EN_I18N;
+    let visibleCount = gridOpts.initialVisible;
+    let userInteracted = false;
+
+    function getCurrentInitial() {
+      const cw = container.clientWidth || window.innerWidth || 1024;
+      return cw < 640 ? mobileInitial : desktopInitial;
+    }
+
+    function syncGridClass() {
+      gridEl.classList.toggle('gmb-grid-even', visibleCount === 2 || visibleCount === 4);
+    }
+
+    function appendCards(startIdx, endIdx) {
+      if (endIdx <= startIdx) return;
+      const tmp = document.createElement('div');
+      let html = '';
+      for (let i = startIdx; i < endIdx; i++) {
+        html += buildCardHtml(reviews[i], i, cardOpts);
+      }
+      tmp.innerHTML = html;
+      while (tmp.firstChild) {
+        gridEl.appendChild(tmp.firstChild);
+      }
+      wireAvatarFallbacks(gridEl);
+      wireReadMore(gridEl);
+    }
+
+    function trimCardsTo(targetCount) {
+      while (gridEl.children.length > targetCount) {
+        gridEl.removeChild(gridEl.lastElementChild);
+      }
+    }
+
+    function renderActions() {
+      const currentInitial = getCurrentInitial();
+      const remaining = Math.max(0, reviews.length - visibleCount);
+      if (remaining > 0) {
+        actionsEl.style.display = 'flex';
+        actionsEl.innerHTML =
+          '<button type="button" class="gmb-load-more-btn" data-gmb-load-more>' +
+            '<span>' + escapeHtml(t.loadMoreReviews) + ' (' + remaining + ')</span>' +
+            CHEVRON_DOWN_SVG +
+          '</button>';
+        const loadBtn = actionsEl.querySelector('[data-gmb-load-more]');
+        if (loadBtn) {
+          loadBtn.addEventListener('click', function () {
+            userInteracted = true;
+            const prevCount = visibleCount;
+            const step = Math.max(1, getCurrentInitial() || 6);
+            visibleCount = Math.min(reviews.length, visibleCount + step);
+            appendCards(prevCount, visibleCount);
+            syncGridClass();
+            if (statusEl) statusEl.textContent = visibleCount + ' / ' + reviews.length;
+            renderActions();
+          });
+        }
+      } else if (userInteracted && currentInitial > 0 && reviews.length > currentInitial) {
+        actionsEl.style.display = 'flex';
+        actionsEl.innerHTML =
+          '<button type="button" class="gmb-load-more-btn gmb-load-less-btn" data-gmb-load-less>' +
+            '<span>' + escapeHtml(t.showLess) + '</span>' +
+          '</button>';
+        const lessBtn = actionsEl.querySelector('[data-gmb-load-less]');
+        if (lessBtn) {
+          lessBtn.addEventListener('click', function () {
+            userInteracted = false;
+            const targetInit = getCurrentInitial();
+            visibleCount = (targetInit > 0 && reviews.length > targetInit) ? targetInit : reviews.length;
+            trimCardsTo(visibleCount);
+            syncGridClass();
+            if (statusEl) statusEl.textContent = visibleCount + ' / ' + reviews.length;
+            renderActions();
+            if (root.getBoundingClientRect().top < 0) {
+              root.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+            }
+          });
+        }
+      } else {
+        actionsEl.innerHTML = '';
+        actionsEl.style.display = 'none';
+      }
+    }
+
+    renderActions();
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver === 'function' && desktopInitial !== mobileInitial) {
+      resizeObserver = new ResizeObserver(function () {
+        if (userInteracted) return;
+        const nextInit = getCurrentInitial();
+        const nextVisible = (nextInit > 0 && reviews.length > nextInit) ? nextInit : reviews.length;
+        if (nextVisible === visibleCount) return;
+        if (nextVisible > visibleCount) {
+          appendCards(visibleCount, nextVisible);
+        } else {
+          trimCardsTo(nextVisible);
+        }
+        visibleCount = nextVisible;
+        syncGridClass();
+        renderActions();
+      });
+      resizeObserver.observe(container);
+    }
+
+    return {
+      destroy: function () {
+        if (resizeObserver) resizeObserver.disconnect();
+      }
+    };
+  }
+
+  function wireInteractions(root, container, data, cardOpts, carouselOpts, gridOpts) {
     wireAvatarFallbacks(root);
     const engine = wireCarouselEngine(root, carouselOpts || {});
+    const gridEngine = gridOpts ? wireGridPagination(root, container, data.reviews || [], cardOpts, gridOpts) : null;
 
     wireReadMore(root, function () {
       if (engine) {
@@ -962,7 +1109,15 @@
       }
     });
 
-    return engine;
+    if (engine && gridEngine) {
+      return {
+        destroy: function () {
+          engine.destroy();
+          gridEngine.destroy();
+        }
+      };
+    }
+    return engine || gridEngine;
   }
 
   function openReviewsDrawer(root, data, cardOpts, triggerEl) {
@@ -1340,6 +1495,7 @@
           '</div>';
       }
 
+      let gridOpts = null;
       let bodyHtml = '';
       if (!reviews.length) {
         bodyHtml = rawReviews.length
@@ -1387,11 +1543,36 @@
             '<nav class="gmb-markers" aria-label="' + escapeHtml(t.slidesLabel) + '"></nav>' +
           '</section>';
       } else {
-        const gridCls = (reviews.length === 2 || reviews.length === 4) ? 'gmb-grid gmb-grid-even' : 'gmb-grid';
+        const desktopOverride = parseOptionalInt(container.getAttribute('data-initial-reviews'), 0, 50);
+        let desktopInitial = 6;
+        if (desktopOverride !== null) {
+          desktopInitial = desktopOverride;
+        } else if (w && w.grid_initial_count !== undefined && w.grid_initial_count !== null && String(w.grid_initial_count).trim() !== '') {
+          const parsedW = parseInt(w.grid_initial_count, 10);
+          if (Number.isFinite(parsedW)) desktopInitial = Math.min(50, Math.max(0, parsedW));
+        }
+        const mobileOverride = parseOptionalInt(container.getAttribute('data-mobile-initial-reviews'), 0, 50);
+        const mobileInitial = mobileOverride !== null ? mobileOverride : (desktopInitial > 0 ? Math.min(desktopInitial, 3) : 0);
+
+        const cw = container.clientWidth || window.innerWidth || 1024;
+        const initialCount = cw < 640 ? mobileInitial : desktopInitial;
+        const initialVisible = (initialCount > 0 && reviews.length > initialCount) ? initialCount : reviews.length;
+        const initialReviews = reviews.slice(0, initialVisible);
+        const gridCls = (initialVisible === 2 || initialVisible === 4) ? 'gmb-grid gmb-grid-even' : 'gmb-grid';
+
+        gridOpts = {
+          desktopInitial: desktopInitial,
+          mobileInitial: mobileInitial,
+          initialVisible: initialVisible,
+          t: t
+        };
+
         bodyHtml =
           '<div class="' + gridCls + '">' +
-            reviews.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('') +
-          '</div>';
+            initialReviews.map(function (r, i) { return buildCardHtml(r, i, cardOpts); }).join('') +
+          '</div>' +
+          '<div class="gmb-grid-actions" style="display:none;"></div>' +
+          '<p class="gmb-sr-only gmb-grid-status" role="status" aria-live="polite"></p>';
       }
 
       const watermarkHtml = (w.is_watermarked === true && key !== 'preview')
@@ -1403,7 +1584,7 @@
 
     container.innerHTML = '';
     container.appendChild(root);
-    const engine = wireInteractions(root, filteredData, cardOpts, carouselOpts);
+    const engine = wireInteractions(root, container, filteredData, cardOpts, carouselOpts, typeof gridOpts !== 'undefined' ? gridOpts : null);
     if (engine) CLEANUPS.set(container, engine);
   }
 
@@ -1478,7 +1659,7 @@
     nodes.forEach(loadContainer);
   }
 
-  window.GMBSyncWidget = { version: '4.5.0', init: initWidgets, render: renderWidget };
+  window.GMBSyncWidget = { version: '4.6.0', init: initWidgets, render: renderWidget };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });

@@ -376,6 +376,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			if ( $widget_min_stars < 1 || $widget_min_stars > 5 ) {
 				$widget_min_stars = 4;
 			}
+			$widget_grid_initial = isset( $raw_widget['grid_initial_count'] ) ? min( 50, absint( $raw_widget['grid_initial_count'] ) ) : 6;
 
 			$normalized_widget = array(
 				'id'                  => isset( $raw_widget['id'] ) ? GMBSync_Plugin::sanitize_identifier( (string) $raw_widget['id'] ) : $clean,
@@ -385,6 +386,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				'theme'               => $widget_theme,
 				'accent_color'        => $widget_accent,
 				'min_stars'           => $widget_min_stars,
+				'grid_initial_count'  => $widget_grid_initial,
 				'autoplay'            => isset( $raw_widget['autoplay'] ) ? (bool) $raw_widget['autoplay'] : true,
 				'autoplay_speed'      => isset( $raw_widget['autoplay_speed'] ) ? absint( $raw_widget['autoplay_speed'] ) : 4500,
 				'show_controls'       => isset( $raw_widget['show_controls'] ) ? (bool) $raw_widget['show_controls'] : true,
