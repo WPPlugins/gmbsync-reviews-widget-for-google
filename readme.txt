@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,6 +135,12 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.6.0 =
+* Exposed `render` (`js` / `ssr`), `card_style` (`default` / `editorial`), `language` (`auto` + 19 locales), `grid_initial_count` / `initial_reviews`, and `show_write_review` across Gutenberg Block, Elementor Widget, Shortcodes, and WP Admin Settings & Shortcode Builder.
+* Upgraded the Gutenberg Block Editor to render live widget previews directly inside the editor via `wp.serverSideRender` (`wp-server-side-render`) when a Widget ID is configured, with a clean setup prompt when empty.
+* Added an inline live widget preview container inside the WP Admin Shortcode Builder powered by the bundled `assets/js/widget.js`.
+* Updated bundled `assets/js/widget.js` with `show_write_review_cta` and sanitized `custom_css` support.
+
 = 2.5.0 =
 * Upgraded bundled local widget to v4.6.0 with automatic responsive Grid "Load more reviews" pagination (6 cards initially on desktop, 3 on mobile) and Owner Response truncation with inline "Read more / Show less" toggle.
 * Added `initial_reviews` and `mobile_initial_reviews` shortcode attributes plus Initial Grid Reviews controls in Gutenberg and Elementor, synced with Widget Studio `grid_initial_count`.
@@ -176,6 +182,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.6.0 =
+Adds live Gutenberg ServerSideRender previews, inline WP Admin Shortcode Builder previews, and full `render`, `card_style`, `language`, `grid_initial_count`, and `show_write_review` controls across Gutenberg, Elementor, Shortcodes, and Settings.
 
 = 2.5.0 =
 Upgrades the local widget to v4.6.0 and Wave-1 SSR to add responsive Grid "Load more reviews" pagination (6 desktop / 3 mobile) and Owner Response "Read more" truncation to eliminate endless mobile scrolling.

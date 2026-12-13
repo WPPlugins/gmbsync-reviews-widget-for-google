@@ -134,7 +134,7 @@
 
 .gmbsync-grid {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 410px;
   gap: 22px;
   align-items: start;
 }
@@ -403,4 +403,48 @@
 
 .gmbsync-submit-row {
   padding-top: 18px;
+}
+
+.gmbsync-preview-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.gmbsync-preview-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.gmbsync-preview-header span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.gmbsync-preview-header small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.gmbsync-preview-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.gmbsync-preview-box.is-dark {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+.gmbsync-preview-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
 }

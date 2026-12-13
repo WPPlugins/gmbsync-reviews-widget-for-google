@@ -172,19 +172,27 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 				return GMBSync_Plugin::get_settings();
 			}
 
-			$allowed_layouts  = array( 'carousel', 'grid', 'strip', 'badge' );
-			$allowed_themes   = array( 'light', 'dark' );
-			$allowed_stars    = array( '1', '3', '4', '5' );
-			$allowed_pos      = array( 'bottom-left', 'bottom-right' );
-			$allowed_woo_lay  = array( 'strip', 'carousel', 'badge' );
-			$allowed_woo_hook = class_exists( 'GMBSync_WooCommerce' ) ? GMBSync_WooCommerce::$allowed_hooks : array( 'woocommerce_after_add_to_cart_form' );
+			$allowed_renders     = array( 'js', 'ssr' );
+			$allowed_layouts     = array( 'carousel', 'grid', 'strip', 'badge' );
+			$allowed_themes      = array( 'light', 'dark' );
+			$allowed_card_styles = array( 'default', 'editorial' );
+			$allowed_langs       = array_keys( GMBSync_Plugin::get_supported_languages() );
+			$allowed_stars       = array( '1', '3', '4', '5' );
+			$allowed_grid_init   = array( '0', '3', '6', '9' );
+			$allowed_pos         = array( 'bottom-left', 'bottom-right' );
+			$allowed_woo_lay     = array( 'strip', 'carousel', 'badge' );
+			$allowed_woo_hook    = class_exists( 'GMBSync_WooCommerce' ) ? GMBSync_WooCommerce::$allowed_hooks : array( 'woocommerce_after_add_to_cart_form' );
 
-			$widget_id = isset( $input['default_widget_id'] ) ? GMBSync_Plugin::sanitize_identifier( $input['default_widget_id'] ) : '';
-			$loc_id    = isset( $input['default_location_id'] ) ? GMBSync_Plugin::sanitize_identifier( $input['default_location_id'] ) : '';
-			$layout    = isset( $input['default_layout'] ) && in_array( $input['default_layout'], $allowed_layouts, true ) ? $input['default_layout'] : 'carousel';
-			$theme     = isset( $input['default_theme'] ) && in_array( $input['default_theme'], $allowed_themes, true ) ? $input['default_theme'] : 'light';
-			$min_stars = isset( $input['default_min_stars'] ) && in_array( (string) $input['default_min_stars'], $allowed_stars, true ) ? (string) $input['default_min_stars'] : '4';
-			$accent    = isset( $input['default_accent_color'] ) ? GMBSync_Plugin::sanitize_hex( $input['default_accent_color'] ) : '';
+			$widget_id    = isset( $input['default_widget_id'] ) ? GMBSync_Plugin::sanitize_identifier( $input['default_widget_id'] ) : '';
+			$loc_id       = isset( $input['default_location_id'] ) ? GMBSync_Plugin::sanitize_identifier( $input['default_location_id'] ) : '';
+			$render_mode  = isset( $input['default_render'] ) && in_array( $input['default_render'], $allowed_renders, true ) ? $input['default_render'] : 'js';
+			$layout       = isset( $input['default_layout'] ) && in_array( $input['default_layout'], $allowed_layouts, true ) ? $input['default_layout'] : 'carousel';
+			$theme        = isset( $input['default_theme'] ) && in_array( $input['default_theme'], $allowed_themes, true ) ? $input['default_theme'] : 'light';
+			$card_style   = isset( $input['default_card_style'] ) && in_array( $input['default_card_style'], $allowed_card_styles, true ) ? $input['default_card_style'] : 'default';
+			$language     = isset( $input['default_language'] ) && in_array( $input['default_language'], $allowed_langs, true ) ? $input['default_language'] : 'auto';
+			$min_stars    = isset( $input['default_min_stars'] ) && in_array( (string) $input['default_min_stars'], $allowed_stars, true ) ? (string) $input['default_min_stars'] : '4';
+			$grid_initial = isset( $input['default_grid_initial'] ) && in_array( (string) $input['default_grid_initial'], $allowed_grid_init, true ) ? (string) $input['default_grid_initial'] : '6';
+			$accent       = isset( $input['default_accent_color'] ) ? GMBSync_Plugin::sanitize_hex( $input['default_accent_color'] ) : '';
 			if ( empty( $accent ) ) {
 				$accent = '#2563eb';
 			}
@@ -201,19 +209,24 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 			}
 
 			return array(
-				'default_widget_id'     => $widget_id,
-				'default_location_id'   => $loc_id,
-				'default_layout'        => $layout,
-				'default_theme'         => $theme,
-				'default_min_stars'     => $min_stars,
-				'default_accent_color'  => $accent,
-				'enable_floating_badge' => ! empty( $input['enable_floating_badge'] ) ? 1 : 0,
-				'floating_position'     => $pos,
-				'enable_ssr_schema'     => ! empty( $input['enable_ssr_schema'] ) ? 1 : 0,
-				'show_credit_link'      => ! empty( $input['show_credit_link'] ) ? 1 : 0,
-				'enable_woo_strip'      => ! empty( $input['enable_woo_strip'] ) ? 1 : 0,
-				'woo_hook'              => $woo_hook,
-				'woo_layout'            => $woo_lay,
+				'default_widget_id'         => $widget_id,
+				'default_location_id'       => $loc_id,
+				'default_render'            => $render_mode,
+				'default_layout'            => $layout,
+				'default_theme'             => $theme,
+				'default_card_style'        => $card_style,
+				'default_language'          => $language,
+				'default_min_stars'         => $min_stars,
+				'default_grid_initial'      => $grid_initial,
+				'default_show_write_review' => ! empty( $input['default_show_write_review'] ) ? 1 : 0,
+				'default_accent_color'      => $accent,
+				'enable_floating_badge'     => ! empty( $input['enable_floating_badge'] ) ? 1 : 0,
+				'floating_position'         => $pos,
+				'enable_ssr_schema'         => ! empty( $input['enable_ssr_schema'] ) ? 1 : 0,
+				'show_credit_link'          => ! empty( $input['show_credit_link'] ) ? 1 : 0,
+				'enable_woo_strip'          => ! empty( $input['enable_woo_strip'] ) ? 1 : 0,
+				'woo_hook'                  => $woo_hook,
+				'woo_layout'                => $woo_lay,
 			);
 		}
 
@@ -235,9 +248,17 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 			);
 
 			wp_enqueue_script(
+				'gmbsync-admin-widget',
+				GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+				array(),
+				GMBSYNC_VERSION,
+				true
+			);
+
+			wp_enqueue_script(
 				'gmbsync-admin-js',
 				GMBSYNC_PLUGIN_URL . 'assets/js/admin.js',
-				array(),
+				array( 'gmbsync-admin-widget' ),
 				GMBSYNC_VERSION,
 				true
 			);
@@ -249,14 +270,17 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 					'nonce'   => wp_create_nonce( 'gmbsync_admin_nonce' ),
 					'i18n'    => array(
-						'copied'        => __( 'Copied', 'gmbsync-reviews-widget-for-google' ),
-						'enterWidgetId' => __( 'Enter a Widget ID (wdg_...) first.', 'gmbsync-reviews-widget-for-google' ),
-						'verifying'     => __( 'Verifying...', 'gmbsync-reviews-widget-for-google' ),
-						'verifyFailed'  => __( 'Verification failed.', 'gmbsync-reviews-widget-for-google' ),
-						'networkError'  => __( 'Network error while verifying widget ID.', 'gmbsync-reviews-widget-for-google' ),
+						'copied'          => __( 'Copied', 'gmbsync-reviews-widget-for-google' ),
+						'enterWidgetId'   => __( 'Enter a Widget ID (wdg_...) first.', 'gmbsync-reviews-widget-for-google' ),
+						'verifying'       => __( 'Verifying...', 'gmbsync-reviews-widget-for-google' ),
+						'verifyFailed'    => __( 'Verification failed.', 'gmbsync-reviews-widget-for-google' ),
+						'networkError'    => __( 'Network error while verifying widget ID.', 'gmbsync-reviews-widget-for-google' ),
 						'refreshing'      => __( 'Refreshing...', 'gmbsync-reviews-widget-for-google' ),
 						'seoUpdated'      => __( 'SEO Cache Updated', 'gmbsync-reviews-widget-for-google' ),
 						'refreshFailed'   => __( 'Refresh Failed', 'gmbsync-reviews-widget-for-google' ),
+						'livePreview'     => __( 'Live preview for your Widget ID', 'gmbsync-reviews-widget-for-google' ),
+						'samplePreview'   => __( 'Sample preview (enter your Widget ID to preview live reviews)', 'gmbsync-reviews-widget-for-google' ),
+						'invitePreview'   => __( 'Review Shield invites embed https://gmbsync.com/review on the frontend.', 'gmbsync-reviews-widget-for-google' ),
 						/* translators: 1: business name, 2: average rating, 3: review count */
 						'verifiedSummary' => __( 'Verified: %1$s (%2$s/5 across %3$s Google reviews). Save Settings to activate.', 'gmbsync-reviews-widget-for-google' ),
 					),
@@ -521,7 +545,74 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 										<label for="gmbsync_default_accent_color"><?php esc_html_e( 'Brand Accent Hex', 'gmbsync-reviews-widget-for-google' ); ?></label>
 										<input type="text" id="gmbsync_default_accent_color" name="gmbsync_settings[default_accent_color]" value="<?php echo esc_attr( $s['default_accent_color'] ); ?>" placeholder="#2563eb">
 									</div>
+
+									<div class="gmbsync-field-group">
+										<label id="gmbsync_default_render_label" for="gmbsync_default_render_trigger"><?php esc_html_e( 'Render Mode', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_render',
+											'gmbsync_settings[default_render]',
+											$s['default_render'],
+											array(
+												'js'  => __( 'Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
+												'ssr' => __( 'Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
+									</div>
+
+									<div class="gmbsync-field-group">
+										<label id="gmbsync_default_card_style_label" for="gmbsync_default_card_style_trigger"><?php esc_html_e( 'Card Style', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_card_style',
+											'gmbsync_settings[default_card_style]',
+											$s['default_card_style'],
+											array(
+												'default'   => __( 'Standard Card', 'gmbsync-reviews-widget-for-google' ),
+												'editorial' => __( 'Editorial / Minimal', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
+									</div>
+
+									<div class="gmbsync-field-group">
+										<label id="gmbsync_default_language_label" for="gmbsync_default_language_trigger"><?php esc_html_e( 'Widget Language', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_language',
+											'gmbsync_settings[default_language]',
+											$s['default_language'],
+											GMBSync_Plugin::get_supported_languages()
+										);
+										?>
+									</div>
+
+									<div class="gmbsync-field-group">
+										<label id="gmbsync_default_grid_initial_label" for="gmbsync_default_grid_initial_trigger"><?php esc_html_e( 'Initial Grid Reviews (Load More)', 'gmbsync-reviews-widget-for-google' ); ?></label>
+										<?php
+										$this->render_custom_listbox(
+											'gmbsync_default_grid_initial',
+											'gmbsync_settings[default_grid_initial]',
+											$s['default_grid_initial'],
+											array(
+												'6' => __( '6 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+												'3' => __( '3 Reviews', 'gmbsync-reviews-widget-for-google' ),
+												'9' => __( '9 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+												'0' => __( 'Show All (No Load More)', 'gmbsync-reviews-widget-for-google' ),
+											)
+										);
+										?>
+									</div>
 								</div>
+
+								<label class="gmbsync-checkbox-row">
+									<input type="checkbox" name="gmbsync_settings[default_show_write_review]" value="1" <?php checked( $s['default_show_write_review'], 1 ); ?>>
+									<span>
+										<strong><?php esc_html_e( 'Show "Write a Review" button in widget header', 'gmbsync-reviews-widget-for-google' ); ?></strong><br>
+										<small><?php esc_html_e( 'Displays a direct outbound link to your Google review composer when using Full or Minimal summary headers.', 'gmbsync-reviews-widget-for-google' ); ?></small>
+									</span>
+								</label>
 
 								<label class="gmbsync-checkbox-row">
 									<input type="checkbox" name="gmbsync_settings[enable_ssr_schema]" value="1" <?php checked( $s['enable_ssr_schema'], 1 ); ?>>
@@ -649,6 +740,21 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 								?>
 							</div>
 
+							<div class="gmbsync-field-group" id="gmbsyncBuilderRenderRow">
+								<label id="gmbsyncBuilderRender_label" for="gmbsyncBuilderRender_trigger"><?php esc_html_e( 'Render Mode', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderRender',
+									'',
+									'js',
+									array(
+										'js'  => __( 'Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
+										'ssr' => __( 'Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
+							</div>
+
 							<div class="gmbsync-field-group" id="gmbsyncBuilderThemeRow">
 								<label id="gmbsyncBuilderTheme_label" for="gmbsyncBuilderTheme_trigger"><?php esc_html_e( 'Theme', 'gmbsync-reviews-widget-for-google' ); ?></label>
 								<?php
@@ -660,6 +766,33 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 										'light' => __( 'Light', 'gmbsync-reviews-widget-for-google' ),
 										'dark'  => __( 'Dark', 'gmbsync-reviews-widget-for-google' ),
 									)
+								);
+								?>
+							</div>
+
+							<div class="gmbsync-field-group" id="gmbsyncBuilderCardStyleRow">
+								<label id="gmbsyncBuilderCardStyle_label" for="gmbsyncBuilderCardStyle_trigger"><?php esc_html_e( 'Card Style', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderCardStyle',
+									'',
+									'default',
+									array(
+										'default'   => __( 'Standard Card', 'gmbsync-reviews-widget-for-google' ),
+										'editorial' => __( 'Editorial / Minimal', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
+							</div>
+
+							<div class="gmbsync-field-group" id="gmbsyncBuilderLanguageRow">
+								<label id="gmbsyncBuilderLanguage_label" for="gmbsyncBuilderLanguage_trigger"><?php esc_html_e( 'Language', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderLanguage',
+									'',
+									'auto',
+									GMBSync_Plugin::get_supported_languages()
 								);
 								?>
 							</div>
@@ -681,11 +814,45 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 								?>
 							</div>
 
+							<div class="gmbsync-field-group" id="gmbsyncBuilderGridRow" style="display:none;">
+								<label id="gmbsyncBuilderGridInitial_label" for="gmbsyncBuilderGridInitial_trigger"><?php esc_html_e( 'Initial Grid Reviews', 'gmbsync-reviews-widget-for-google' ); ?></label>
+								<?php
+								$this->render_custom_listbox(
+									'gmbsyncBuilderGridInitial',
+									'',
+									'6',
+									array(
+										'6' => __( '6 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+										'3' => __( '3 Reviews', 'gmbsync-reviews-widget-for-google' ),
+										'9' => __( '9 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google' ),
+										'0' => __( 'Show All', 'gmbsync-reviews-widget-for-google' ),
+									)
+								);
+								?>
+							</div>
+
+							<label class="gmbsync-checkbox-row" id="gmbsyncBuilderWriteReviewRow" style="margin-bottom:14px;">
+								<input type="checkbox" id="gmbsyncBuilderShowWriteReview" checked>
+								<span>
+									<strong><?php esc_html_e( 'Show "Write a Review" button', 'gmbsync-reviews-widget-for-google' ); ?></strong>
+								</span>
+							</label>
+
 							<div class="gmbsync-code-box">
 								<code id="gmbsyncBuilderOutput">[gmbsync]</code>
 								<button type="button" id="gmbsyncBuilderCopy" class="gmbsync-btn gmbsync-btn-secondary">
 									<?php esc_html_e( 'Copy', 'gmbsync-reviews-widget-for-google' ); ?>
 								</button>
+							</div>
+
+							<div class="gmbsync-preview-section">
+								<div class="gmbsync-preview-header">
+									<span><?php esc_html_e( 'Live Widget Preview', 'gmbsync-reviews-widget-for-google' ); ?></span>
+									<small id="gmbsyncBuilderPreviewNote"></small>
+								</div>
+								<div id="gmbsyncBuilderPreviewWrap" class="gmbsync-preview-box">
+									<div id="gmbsyncBuilderPreviewTarget"></div>
+								</div>
 							</div>
 						</div>
 

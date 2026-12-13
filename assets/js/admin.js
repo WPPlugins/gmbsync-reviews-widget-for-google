@@ -25,51 +25,232 @@
     });
   }
 
+  var BUILDER_SAMPLE_REVIEWS = [
+    {
+      reviewer_name: 'Emily Mitchell',
+      relative_time: '2 days ago',
+      star_rating: 5,
+      comment: 'Fast turnaround and super helpful team. Everything worked cleanly right out of the box.',
+      reply_text: 'Thank you Emily! We appreciate your review.'
+    },
+    {
+      reviewer_name: 'David Kowalski',
+      relative_time: '1 week ago',
+      star_rating: 5,
+      comment: 'Clear communication, fair pricing, and great attention to detail from start to finish.',
+      reply_text: null
+    },
+    {
+      reviewer_name: 'Sarah Jenkins',
+      relative_time: '2 weeks ago',
+      star_rating: 5,
+      comment: 'Consistently reliable service. Would gladly recommend to anyone.',
+      reply_text: 'Thanks Sarah!'
+    },
+    {
+      reviewer_name: 'Marcus Vance',
+      relative_time: '3 weeks ago',
+      star_rating: 4,
+      comment: 'Great experience overall and quick follow-up when we had questions.',
+      reply_text: null
+    }
+  ];
+
+  function refreshBuilderPreview(opts) {
+    var wrap = document.getElementById('gmbsyncBuilderPreviewWrap');
+    var target = document.getElementById('gmbsyncBuilderPreviewTarget');
+    var noteEl = document.getElementById('gmbsyncBuilderPreviewNote');
+    if (!wrap || !target) return;
+
+    if (opts.layout === 'invite') {
+      wrap.classList.remove('is-dark');
+      target.innerHTML = '<p class="gmbsync-preview-empty">' + getStr('invitePreview', 'Review Shield invites embed https://gmbsync.com/review on the frontend.') + '</p>';
+      if (noteEl) noteEl.textContent = '';
+      return;
+    }
+
+    wrap.classList.toggle('is-dark', opts.theme === 'dark');
+
+    if (!window.GMBSyncWidget) {
+      target.innerHTML = '';
+      return;
+    }
+
+    var widgetInput = document.getElementById('gmbsync_default_widget_id');
+    var accentInput = document.getElementById('gmbsync_default_accent_color');
+    var widgetId = widgetInput ? widgetInput.value.trim().replace(/[^A-Za-z0-9_\-]/g, '') : '';
+    var accent = (accentInput && /^#[0-9a-fA-F]{3,8}$/.test(accentInput.value.trim()))
+      ? accentInput.value.trim()
+      : '#2563eb';
+
+    if (widgetId && typeof window.GMBSyncWidget.init === 'function') {
+      if (noteEl) noteEl.textContent = getStr('livePreview', 'Live preview for your Widget ID');
+      target.className = 'gmbsync-widget';
+      target.removeAttribute('data-gmb-loaded');
+      target.setAttribute('data-widget-id', widgetId);
+      target.setAttribute('data-layout', opts.layout);
+      target.setAttribute('data-theme', opts.theme);
+      target.setAttribute('data-min-stars', opts.stars);
+      target.setAttribute('data-card-style', opts.cardStyle);
+      target.setAttribute('data-accent', accent);
+      target.setAttribute('data-show-write-review', opts.showWriteReview ? 'true' : 'false');
+      if (opts.language && opts.language !== 'auto') {
+        target.setAttribute('data-lang', opts.language);
+      } else {
+        target.removeAttribute('data-lang');
+      }
+      if (opts.layout === 'grid') {
+        target.setAttribute('data-initial-reviews', opts.gridInitial);
+      } else {
+        target.removeAttribute('data-initial-reviews');
+      }
+      window.GMBSyncWidget.init(wrap);
+      return;
+    }
+
+    if (typeof window.GMBSyncWidget.render === 'function') {
+      if (noteEl) noteEl.textContent = getStr('samplePreview', 'Sample preview (enter your Widget ID to preview live reviews)');
+      target.className = '';
+      target.removeAttribute('data-widget-id');
+      target.removeAttribute('data-gmb-loaded');
+      target.setAttribute('data-layout', opts.layout);
+      target.setAttribute('data-theme', opts.theme);
+      target.setAttribute('data-card-style', opts.cardStyle);
+      target.setAttribute('data-accent', accent);
+      target.setAttribute('data-show-write-review', opts.showWriteReview ? 'true' : 'false');
+      if (opts.language && opts.language !== 'auto') {
+        target.setAttribute('data-lang', opts.language);
+      } else {
+        target.removeAttribute('data-lang');
+      }
+      if (opts.layout === 'grid') {
+        target.setAttribute('data-initial-reviews', opts.gridInitial);
+      } else {
+        target.removeAttribute('data-initial-reviews');
+      }
+
+      var minStarsNum = parseInt(opts.stars, 10) || 4;
+      var filtered = BUILDER_SAMPLE_REVIEWS.filter(function (r) {
+        return r.star_rating >= minStarsNum;
+      });
+      var gridInitNum = parseInt(opts.gridInitial, 10);
+
+      window.GMBSyncWidget.render(target, 'preview', {
+        widget: {
+          layout_type: opts.layout,
+          theme: opts.theme,
+          card_style: opts.cardStyle,
+          language: opts.language === 'auto' ? '' : opts.language,
+          accent_color: accent,
+          min_stars: minStarsNum,
+          grid_initial_count: Number.isFinite(gridInitNum) ? gridInitNum : 6,
+          show_write_review_cta: opts.showWriteReview,
+          show_controls: true,
+          show_reviewer_photo: true,
+          show_date: true,
+          show_verified_badge: true,
+          show_owner_replies: true,
+          enable_rich_snippet: false
+        },
+        location: {
+          business_name: 'Sample Google Business',
+          average_rating: 4.9,
+          total_reviews: 128,
+          write_review_url: 'https://search.google.com/local/writereview'
+        },
+        reviews: filtered,
+        watermark: false
+      });
+    }
+  }
+
   function updateShortcodeBuilder() {
     var layoutEl = document.getElementById('gmbsyncBuilderLayout');
+    var renderEl = document.getElementById('gmbsyncBuilderRender');
     var themeEl = document.getElementById('gmbsyncBuilderTheme');
+    var cardStyleEl = document.getElementById('gmbsyncBuilderCardStyle');
+    var langEl = document.getElementById('gmbsyncBuilderLanguage');
     var starsEl = document.getElementById('gmbsyncBuilderStars');
+    var gridInitEl = document.getElementById('gmbsyncBuilderGridInitial');
+    var writeChk = document.getElementById('gmbsyncBuilderShowWriteReview');
+
+    var renderRow = document.getElementById('gmbsyncBuilderRenderRow');
     var themeRow = document.getElementById('gmbsyncBuilderThemeRow');
+    var cardStyleRow = document.getElementById('gmbsyncBuilderCardStyleRow');
+    var langRow = document.getElementById('gmbsyncBuilderLanguageRow');
     var starsRow = document.getElementById('gmbsyncBuilderStarsRow');
+    var gridRow = document.getElementById('gmbsyncBuilderGridRow');
+    var writeRow = document.getElementById('gmbsyncBuilderWriteReviewRow');
     var outEl = document.getElementById('gmbsyncBuilderOutput');
     var locInput = document.getElementById('gmbsync_default_location_id');
     if (!layoutEl || !outEl) return;
 
     var layout = layoutEl.value;
+    var renderMode = renderEl ? renderEl.value : 'js';
     var theme = themeEl ? themeEl.value : 'light';
+    var cardStyle = cardStyleEl ? cardStyleEl.value : 'default';
+    var language = langEl ? langEl.value : 'auto';
     var stars = starsEl ? starsEl.value : '4';
+    var gridInitial = gridInitEl ? gridInitEl.value : '6';
+    var showWriteReview = writeChk ? Boolean(writeChk.checked) : true;
 
     if (layout === 'invite') {
+      if (renderRow) renderRow.style.display = 'none';
       if (themeRow) themeRow.style.display = 'none';
+      if (cardStyleRow) cardStyleRow.style.display = 'none';
+      if (langRow) langRow.style.display = 'none';
       if (starsRow) starsRow.style.display = 'none';
+      if (gridRow) gridRow.style.display = 'none';
+      if (writeRow) writeRow.style.display = 'none';
       var locId = locInput ? locInput.value.trim() : '';
       outEl.textContent = locId ? '[gmbsync_invite id="' + locId + '"]' : '[gmbsync_invite]';
+      refreshBuilderPreview({ layout: layout });
       return;
     }
 
+    var isFullLayout = layout === 'carousel' || layout === 'grid';
+    if (renderRow) renderRow.style.display = '';
     if (themeRow) themeRow.style.display = '';
+    if (cardStyleRow) cardStyleRow.style.display = isFullLayout ? '' : 'none';
+    if (langRow) langRow.style.display = '';
     if (starsRow) starsRow.style.display = layout === 'badge' ? 'none' : '';
+    if (gridRow) gridRow.style.display = layout === 'grid' ? '' : 'none';
+    if (writeRow) writeRow.style.display = isFullLayout ? '' : 'none';
 
-    if (layout === 'strip') {
+    if (layout === 'strip' && renderMode !== 'ssr') {
       var stripParts = ['gmbsync_strip'];
       if (theme !== 'light') stripParts.push('theme="' + theme + '"');
       if (stars !== '4') stripParts.push('min_stars="' + stars + '"');
+      if (language !== 'auto') stripParts.push('lang="' + language + '"');
       outEl.textContent = '[' + stripParts.join(' ') + ']';
-      return;
-    }
-
-    if (layout === 'badge') {
+    } else if (layout === 'badge' && renderMode !== 'ssr') {
       var badgeParts = ['gmbsync_badge'];
       if (theme !== 'light') badgeParts.push('theme="' + theme + '"');
+      if (language !== 'auto') badgeParts.push('lang="' + language + '"');
       outEl.textContent = '[' + badgeParts.join(' ') + ']';
-      return;
+    } else {
+      var parts = ['gmbsync'];
+      if (renderMode === 'ssr') parts.push('render="ssr"');
+      if (layout !== 'carousel') parts.push('layout="' + layout + '"');
+      if (theme !== 'light') parts.push('theme="' + theme + '"');
+      if (isFullLayout && cardStyle !== 'default') parts.push('card_style="' + cardStyle + '"');
+      if (language !== 'auto') parts.push('lang="' + language + '"');
+      if (stars !== '4') parts.push('min_stars="' + stars + '"');
+      if (layout === 'grid' && gridInitial !== '6') parts.push('initial_reviews="' + gridInitial + '"');
+      if (isFullLayout && !showWriteReview) parts.push('show_write_review="false"');
+      outEl.textContent = '[' + parts.join(' ') + ']';
     }
 
-    var parts = ['gmbsync'];
-    if (layout !== 'carousel') parts.push('layout="' + layout + '"');
-    if (theme !== 'light') parts.push('theme="' + theme + '"');
-    if (stars !== '4') parts.push('min_stars="' + stars + '"');
-    outEl.textContent = '[' + parts.join(' ') + ']';
+    refreshBuilderPreview({
+      layout: layout,
+      renderMode: renderMode,
+      theme: theme,
+      cardStyle: cardStyle,
+      language: language,
+      stars: stars,
+      gridInitial: gridInitial,
+      showWriteReview: showWriteReview
+    });
   }
 
   function initCustomListboxes() {
@@ -186,7 +367,19 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initCustomListboxes();
-    ['gmbsyncBuilderLayout', 'gmbsyncBuilderTheme', 'gmbsyncBuilderStars', 'gmbsync_default_location_id'].forEach(function (id) {
+    [
+      'gmbsyncBuilderLayout',
+      'gmbsyncBuilderRender',
+      'gmbsyncBuilderTheme',
+      'gmbsyncBuilderCardStyle',
+      'gmbsyncBuilderLanguage',
+      'gmbsyncBuilderStars',
+      'gmbsyncBuilderGridInitial',
+      'gmbsyncBuilderShowWriteReview',
+      'gmbsync_default_location_id',
+      'gmbsync_default_widget_id',
+      'gmbsync_default_accent_color'
+    ].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {
         el.addEventListener('change', updateShortcodeBuilder);

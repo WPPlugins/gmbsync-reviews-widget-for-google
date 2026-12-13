@@ -1,12 +1,12 @@
 /**
- * GMBSync Embeddable Storefront Review Widget v4.6.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
- * Zero external dependencies | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
+ * GMBSync Embeddable Storefront Review Widget v4.7.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
+ * Zero external dependencies | Shadow DOM isolated | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
  * Features: Editorial & Standard Card Styles, Exact/Relative Dates, Desktop Click-Drag Swipe, Touch Momentum Snap,
  *           Container-Responsive Cards, Responsive Grid Load More, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
  */
 (function () {
   'use strict';
-  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.6.0') {
+  if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function' && window.GMBSyncWidget.version === '4.7.0') {
     window.GMBSyncWidget.init(document);
     return;
   }
@@ -140,14 +140,64 @@
     loadMoreReviews: 'Load more reviews'
   };
 
+  function normalizeLangTag(val) {
+    if (!val || typeof val !== 'string') return '';
+    const trimmed = val.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'auto') return '';
+    return trimmed;
+  }
+
+  function sanitizeCustomCss(rawCss) {
+    if (!rawCss || typeof rawCss !== 'string') return '';
+    return rawCss
+      .slice(0, 10240)
+      .replace(/<\s*\/?\s*style[^>]*>/gi, '')
+      .replace(/<\s*\/?\s*script[^>]*>/gi, '')
+      .replace(/<\s*\//g, '')
+      .replace(/@import\b[^;]*(;|$)/gi, '')
+      .replace(/javascript\s*:/gi, '')
+      .replace(/expression\s*\(/gi, '')
+      .replace(/behavior\s*:/gi, '')
+      .replace(/-moz-binding\s*:/gi, '')
+      .trim();
+  }
+
+  let scopeSeq = 0;
+  function scopeCustomCss(css, scopeAttr) {
+    if (!css || !scopeAttr) return '';
+    const prefix = '[data-gmb-scope="' + scopeAttr + '"] ';
+    return css.replace(/([^{}@]+)\{/g, function (_, sel) {
+      const scoped = sel.split(',').map(function (part) {
+        const s = part.trim();
+        if (!s || /^from$|^to$|^\d+%$/i.test(s)) return s;
+        return prefix + s;
+      }).join(', ');
+      return scoped + '{';
+    });
+  }
+
+  function getShadowMount(container) {
+    if (!container) return null;
+    if (container.shadowRoot) return container.shadowRoot;
+    if (typeof container.attachShadow === 'function') {
+      try {
+        return container.attachShadow({ mode: 'open' });
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   function resolveLocale(container, w) {
-    const raw = (container && container.getAttribute('data-lang'))
-      || (w && w.language)
-      || (document.documentElement && document.documentElement.lang)
-      || (navigator && navigator.language)
+    const raw = normalizeLangTag(container && container.getAttribute('data-lang'))
+      || normalizeLangTag(w && w.language)
+      || normalizeLangTag(document.documentElement && document.documentElement.lang)
+      || normalizeLangTag(navigator && navigator.language)
       || 'en';
     const clean = String(raw || 'en').trim().replace('_', '-');
-    const base = (clean.split('-')[0] || 'en').toLowerCase();
+    let base = (clean.split('-')[0] || 'en').toLowerCase();
+    if (base === 'no') base = 'nb';
     const apiI18n = (w && w.i18n && typeof w.i18n === 'object') ? w.i18n : {};
     const dict = Object.assign({}, EN_I18N, apiI18n);
     return { locale: clean || 'en', base: base || 'en', t: dict };
@@ -239,16 +289,8 @@
     return escapeHtml(clean.slice(0, 2).toUpperCase() || 'G');
   }
 
-  function injectStyles() {
-    let style = document.getElementById(STYLE_ID);
-    if (style && style.getAttribute('data-v') === '4.11') return;
-    if (!style) {
-      style = document.createElement('style');
-      style.id = STYLE_ID;
-      document.head.appendChild(style);
-    }
-    style.setAttribute('data-v', '4.11');
-    style.textContent = [
+  const WIDGET_CSS = [
+      ':host{display:block;}',
       '@property --gmb-fade-start{syntax:"<length>";inherits:false;initial-value:0px;}',
       '@property --gmb-fade-end{syntax:"<length>";inherits:false;initial-value:0px;}',
       '.gmb-root{--gmb-accent:#2563eb;--gmb-accent-fg:#ffffff;--gmb-accent-ink:#1d4ed8;--gmb-bg:#ffffff;--gmb-surface:#f8fafc;--gmb-surface-hover:#f1f5f9;--gmb-border:rgba(15,23,42,0.08);--gmb-text:#0f172a;--gmb-muted:#475569;--gmb-sub:#334155;--gmb-shadow:0 4px 16px rgba(15,23,42,0.06),0 1px 3px rgba(15,23,42,0.04);--gmb-radius-card:18px;--gmb-radius-btn:11px;--gmb-radius-badge:12px;--gmb-radius-reply:12px;font-family:inherit;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light;}',
@@ -386,6 +428,17 @@
       '@container (max-width:560px){.gmb-root.gmb-editorial .gmb-carousel{padding:8px 12px 20px;margin:-4px 0 -12px;}.gmb-root.gmb-header-hidden .gmb-carousel{padding-top:4px;margin-top:0;}.gmb-root.gmb-editorial.gmb-header-hidden .gmb-carousel{padding-top:0;margin-top:0;}}',
       '.gmb-root.gmb-editorial .gmb-reply{background:transparent;border-left:2px solid var(--gmb-border);border-radius:0;padding:6px 0 6px 12px;}'
     ].join('\n');
+
+  function injectStyles() {
+    let style = document.getElementById(STYLE_ID);
+    if (style && style.getAttribute('data-v') === '4.12') return;
+    if (!style) {
+      style = document.createElement('style');
+      style.id = STYLE_ID;
+      document.head.appendChild(style);
+    }
+    style.setAttribute('data-v', '4.12');
+    style.textContent = WIDGET_CSS;
   }
 
   function toIsoDateOnly(rawVal) {
@@ -399,9 +452,32 @@
     return isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
   }
 
-  function injectJsonLd(key, loc, reviews, enabled) {
+  function hasMatchingSsrSchema(container, loc) {
+    const widgetId = container && container.getAttribute('data-widget-id');
+    const ssrNodes = [];
+    const byId = document.getElementById('gmbsync-ssr-schema');
+    if (byId) ssrNodes.push(byId);
+    document.querySelectorAll('script.gmbsync-ssr-schema').forEach(function (n) {
+      if (ssrNodes.indexOf(n) === -1) ssrNodes.push(n);
+    });
+    if (!ssrNodes.length) return false;
+    if (!widgetId) return true;
+    const bizName = String((loc && (loc.business_name || loc.name)) || '').trim().toLowerCase();
+    for (let i = 0; i < ssrNodes.length; i++) {
+      try {
+        const parsed = JSON.parse(ssrNodes[i].textContent || '{}');
+        const schemaName = String((parsed && parsed.name) || '').trim().toLowerCase();
+        if (!bizName || (schemaName && schemaName === bizName)) return true;
+      } catch (_) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function injectJsonLd(container, key, loc, reviews, enabled) {
     if (enabled === false || key === 'preview') return;
-    if (document.getElementById('gmbsync-ssr-schema') || document.querySelector('script.gmbsync-ssr-schema')) return;
+    if (hasMatchingSsrSchema(container, loc)) return;
     const total = Number(loc && (loc.total_reviews ?? loc.review_count));
     if (!loc || !total) return;
     const locKey = loc.id || loc.place_id || key;
@@ -428,11 +504,12 @@
     }
     if (Array.isArray(reviews) && reviews.length > 0) {
       schemaObj.review = reviews.slice(0, 5).map(function (r) {
+        const starVal = Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)));
         const revItem = {
           '@type': 'Review',
           author: { '@type': 'Person', name: String(r.reviewer_name || 'Google Reviewer') },
-          reviewRating: { '@type': 'Rating', ratingValue: String(Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)))), bestRating: '5', worstRating: '1' },
-          reviewBody: String(r.comment || '5-star rating on Google')
+          reviewRating: { '@type': 'Rating', ratingValue: String(starVal), bestRating: '5', worstRating: '1' },
+          reviewBody: String(r.comment || (starVal + '-star rating on Google'))
         };
         const isoDate = toIsoDateOnly(r.published_at || r.review_created_at);
         if (isoDate) revItem.datePublished = isoDate;
@@ -1172,7 +1249,7 @@
             '<button type="button" class="gmb-filter-pill" data-drawer-star="5" aria-pressed="false">5 \u2605</button>' +
             '<button type="button" class="gmb-filter-pill" data-drawer-star="4" aria-pressed="false">4 \u2605</button>' +
           '</div>' +
-          (writeUrl ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>' : '') +
+          (cardOpts.showWriteReviewCta !== false && writeUrl ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>' : '') +
         '</div>' +
         '<div class="gmb-drawer-list" style="display:flex;flex-direction:column;gap:12px;">' +
           renderDrawerCards(0) +
@@ -1256,6 +1333,38 @@
     if (closeBtn) closeBtn.focus();
   }
 
+  function mountIntoContainer(container, root, customCss) {
+    container.innerHTML = '';
+    const shadow = getShadowMount(container);
+    if (shadow) {
+      shadow.innerHTML = '';
+      const baseStyle = document.createElement('style');
+      baseStyle.setAttribute('data-gmb-base', '1');
+      baseStyle.textContent = WIDGET_CSS;
+      shadow.appendChild(baseStyle);
+      if (customCss) {
+        const customStyle = document.createElement('style');
+        customStyle.setAttribute('data-gmb-custom-css', '1');
+        customStyle.textContent = customCss;
+        shadow.appendChild(customStyle);
+      }
+      shadow.appendChild(root);
+      return;
+    }
+    if (customCss) {
+      let scopeAttr = container.getAttribute('data-gmb-scope');
+      if (!scopeAttr) {
+        scopeAttr = 'gmb-s-' + (++scopeSeq);
+        container.setAttribute('data-gmb-scope', scopeAttr);
+      }
+      const fallbackStyle = document.createElement('style');
+      fallbackStyle.setAttribute('data-gmb-custom-css', '1');
+      fallbackStyle.textContent = scopeCustomCss(customCss, scopeAttr);
+      container.appendChild(fallbackStyle);
+    }
+    container.appendChild(root);
+  }
+
   function renderThemeEditorPlaceholder(container) {
     injectStyles();
     const root = document.createElement('div');
@@ -1270,8 +1379,7 @@
           '</div>' +
         '</div>' +
       '</div>';
-    container.innerHTML = '';
-    container.appendChild(root);
+    mountIntoContainer(container, root, '');
   }
 
   function parseReviewTs(r) {
@@ -1287,29 +1395,29 @@
     return Number.isFinite(ts) ? ts : 0;
   }
 
-  function filterAndSortReviews(rawList, container, w) {
+  function filterAndSortReviews(rawList, container, w, isWatermarked) {
     let list = Array.isArray(rawList) ? rawList.slice() : [];
     const minAttr = container.getAttribute('data-min-stars');
-    if (minAttr !== null && minAttr !== '') {
+    if (!isWatermarked && minAttr !== null && minAttr !== '') {
       const minVal = Number(minAttr);
       if (Number.isFinite(minVal) && minVal >= 1 && minVal <= 5) {
         list = list.filter(function (r) { return Number(r.star_rating || 5) >= minVal; });
       }
     }
-    const hideTextless = parseBoolAttr(container.getAttribute('data-hide-textless'), w.hide_textless === true);
+    const hideTextless = parseBoolAttr(container.getAttribute('data-hide-textless'), w.hide_textless === true || w.hide_textless === 1);
     if (hideTextless) {
       list = list.filter(function (r) { return String(r.comment || '').trim().length > 0; });
     }
-    const incRaw = container.getAttribute('data-include-keywords') || container.getAttribute('data-keyword') || '';
-    const incTerms = incRaw.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    const incRaw = container.getAttribute('data-include-keywords') || container.getAttribute('data-keyword') || w.include_keywords || '';
+    const incTerms = String(incRaw).split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
     if (incTerms.length) {
       list = list.filter(function (r) {
         const hay = (String(r.comment || '') + ' ' + String(r.reviewer_name || '')).toLowerCase();
         return incTerms.some(function (term) { return hay.indexOf(term) !== -1; });
       });
     }
-    const excRaw = container.getAttribute('data-exclude-keywords') || '';
-    const excTerms = excRaw.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    const excRaw = container.getAttribute('data-exclude-keywords') || w.exclude_keywords || '';
+    const excTerms = String(excRaw).split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
     if (excTerms.length) {
       list = list.filter(function (r) {
         const hay = String(r.comment || '').toLowerCase();
@@ -1351,13 +1459,16 @@
     injectStyles();
     const w = data.widget || {};
     const loc = data.location || {};
+    const isWatermarked = Boolean(w.is_watermarked === true || data.watermark === true);
     const rawReviews = Array.isArray(data.reviews) ? data.reviews : [];
-    const reviews = filterAndSortReviews(rawReviews, container, w);
+    const reviews = filterAndSortReviews(rawReviews, container, w, isWatermarked);
     const filteredData = Object.assign({}, data, { reviews: reviews });
 
     const layout = (container.getAttribute('data-layout') || w.layout_type || w.type || 'carousel').toLowerCase();
     const theme = (container.getAttribute('data-theme') || w.theme || 'light').toLowerCase();
-    const accent = sanitizeHex(container.getAttribute('data-accent') || w.accent_color, '#2563eb');
+    const accent = isWatermarked
+      ? sanitizeHex(w.accent_color, '#2563eb')
+      : sanitizeHex(container.getAttribute('data-accent') || w.accent_color, '#2563eb');
     const position = (container.getAttribute('data-position') || '').toLowerCase();
     const cornerStyle = (container.getAttribute('data-radius') || w.corner_style || 'rounded').toLowerCase();
     const headerStyle = (container.getAttribute('data-header') || w.header_style || 'full').toLowerCase();
@@ -1380,12 +1491,18 @@
     const writeUrl = safeUrl(loc.write_review_url);
 
     const showGoogleIcon = parseBoolAttr(container.getAttribute('data-show-google-icon'), w.show_google_icon !== false);
+    const showWriteReviewCta = parseBoolAttr(
+      container.getAttribute('data-show-write-review'),
+      w.show_write_review_cta !== false && w.show_write_review_cta !== 0 && w.show_write_review_cta !== '0'
+    );
+    const customCss = sanitizeCustomCss(w.custom_css || data.custom_css || '');
     const cardOpts = {
       showPhoto: parseBoolAttr(container.getAttribute('data-show-reviewer-photo'), w.show_reviewer_photo !== false),
       showDate: parseBoolAttr(container.getAttribute('data-show-date'), w.show_date !== false),
       showGoogleIcon: showGoogleIcon,
       showVerified: parseBoolAttr(container.getAttribute('data-show-verified-badge'), w.show_verified_badge !== false),
       showOwnerReplies: parseBoolAttr(container.getAttribute('data-show-owner-replies'), w.show_owner_replies !== false),
+      showWriteReviewCta: showWriteReviewCta,
       cardStyle: cardStyle,
       dateFormat: dateFormat,
       t: t,
@@ -1399,7 +1516,7 @@
       t: t
     };
 
-    injectJsonLd(key, loc, rawReviews, w.enable_rich_snippet !== false);
+    injectJsonLd(container, key, loc, rawReviews, w.enable_rich_snippet !== false);
 
     const root = document.createElement('div');
     let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : '');
@@ -1417,6 +1534,10 @@
     root.style.setProperty('--gmb-accent-ink', accentTokens.ink);
 
     const countStr = totalCount.toLocaleString(locale);
+    const showWatermark = isWatermarked && (key !== 'preview' || w.is_watermarked === true || data.watermark === true);
+    const watermarkHtml = showWatermark
+      ? '<div class="gmb-watermark"' + (layout === 'badge' ? ' style="text-align:center;margin-top:4px;"' : '') + '><a href="https://gmbsync.com/" target="_blank" rel="noopener">' + escapeHtml(t.verifiedBy) + '</a></div>'
+      : '';
 
     if (layout === 'badge') {
       root.innerHTML =
@@ -1431,7 +1552,8 @@
               escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) +
             '</div>' +
           '</div>' +
-        '</button>';
+        '</button>' +
+        watermarkHtml;
     } else if (layout === 'strip') {
       root.innerHTML =
         '<div class="gmb-strip">' +
@@ -1445,12 +1567,16 @@
             (cardOpts.showVerified ? '<span class="gmb-verified">&#10003; ' + escapeHtml(t.verified) + '</span>' : '') +
           '</div>' +
           '<button type="button" class="gmb-more-btn" data-gmb-open-drawer style="margin:0;">' + escapeHtml(t.readReviews) + ' &rarr;</button>' +
-        '</div>';
+        '</div>' +
+        watermarkHtml;
     } else {
       const isCarousel = layout !== 'grid';
-      const writeBtn = writeUrl
-        ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>'
-        : '<button type="button" class="gmb-cta-btn" data-gmb-open-drawer>' + escapeHtml(t.viewReviews) + '</button>';
+      const writeBtn = showWriteReviewCta
+        ? (writeUrl
+            ? '<a class="gmb-cta-btn" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t.writeReview) + '</a>'
+            : '<button type="button" class="gmb-cta-btn" data-gmb-open-drawer>' + escapeHtml(t.viewReviews) + '</button>')
+        : '';
+      const actionsHtml = writeBtn ? '<div class="gmb-header-actions">' + writeBtn + '</div>' : '';
 
       const countLabel = totalCount > 0
         ? '<button type="button" class="gmb-count-btn" data-gmb-open-drawer>' + escapeHtml(countStr + ' ' + t.googleReviews) + '</button>'
@@ -1471,7 +1597,7 @@
                 countLabel +
               '</div>' +
             '</div>' +
-            '<div class="gmb-header-actions">' + writeBtn + '</div>' +
+            actionsHtml +
           '</div>';
       } else {
         headerHtml =
@@ -1491,7 +1617,7 @@
                 '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="gmb-header-actions">' + writeBtn + '</div>' +
+            actionsHtml +
           '</div>';
       }
 
@@ -1575,15 +1701,10 @@
           '<p class="gmb-sr-only gmb-grid-status" role="status" aria-live="polite"></p>';
       }
 
-      const watermarkHtml = (w.is_watermarked === true && key !== 'preview')
-        ? '<div class="gmb-watermark"><a href="https://gmbsync.com/" target="_blank" rel="noopener">' + escapeHtml(t.verifiedBy) + '</a></div>'
-        : '';
-
       root.innerHTML = headerHtml + bodyHtml + watermarkHtml;
     }
 
-    container.innerHTML = '';
-    container.appendChild(root);
+    mountIntoContainer(container, root, customCss);
     const engine = wireInteractions(root, container, filteredData, cardOpts, carouselOpts, typeof gridOpts !== 'undefined' ? gridOpts : null);
     if (engine) CLEANUPS.set(container, engine);
   }
@@ -1607,6 +1728,10 @@
     if (!widgetId && !shopDomain) return;
 
     container.setAttribute('data-gmb-loaded', '1');
+    if (!container.style.minHeight) {
+      const hintLayout = (container.getAttribute('data-layout') || '').toLowerCase();
+      container.style.minHeight = hintLayout === 'strip' ? '54px' : (hintLayout === 'badge' ? 'auto' : '240px');
+    }
 
     const qs = new URLSearchParams();
     const minStars = container.getAttribute('data-min-stars');
@@ -1618,14 +1743,19 @@
       container.getAttribute('data-exclude-keywords') ||
       container.getAttribute('data-sort')
     );
-    const lang = (container.getAttribute('data-lang') || (document.documentElement && document.documentElement.lang) || '').trim();
+    const attrLang = normalizeLangTag(container.getAttribute('data-lang'));
+    const docLang = normalizeLangTag(document.documentElement && document.documentElement.lang);
     if (minStars) qs.set('min_stars', minStars);
     if (hasClientFilters) {
       qs.set('max_reviews', '50');
     } else if (maxReviews) {
       qs.set('max_reviews', maxReviews);
     }
-    if (lang && !/^en(-|$)/i.test(lang)) qs.set('lang', lang.slice(0, 12));
+    if (attrLang) {
+      qs.set('lang', attrLang.slice(0, 12));
+    } else if (docLang && !/^en(-|$)/i.test(docLang)) {
+      qs.set('lang', docLang.slice(0, 12));
+    }
     const suffix = qs.toString() ? '?' + qs.toString() : '';
 
     const endpoint = widgetId
@@ -1659,7 +1789,7 @@
     nodes.forEach(loadContainer);
   }
 
-  window.GMBSyncWidget = { version: '4.6.0', init: initWidgets, render: renderWidget };
+  window.GMBSyncWidget = { version: '4.7.0', init: initWidgets, render: renderWidget };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initWidgets(document); });
@@ -1668,7 +1798,7 @@
   }
 
   // Shopify Online Store 2.0 Theme Editor live reload & block preview events
-  document.addEventListener('shopify:section:load', function (e) {
+  function handleShopifyThemeEvent(e) {
     if (e && e.target && e.target.querySelectorAll) {
       e.target.querySelectorAll('[data-gmb-loaded]').forEach(function (el) {
         el.removeAttribute('data-gmb-loaded');
@@ -1677,5 +1807,7 @@
     } else {
       initWidgets(document);
     }
-  });
+  }
+  document.addEventListener('shopify:section:load', handleShopifyThemeEvent);
+  document.addEventListener('shopify:block:select', handleShopifyThemeEvent);
 })();

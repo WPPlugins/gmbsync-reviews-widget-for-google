@@ -38,6 +38,45 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 		 */
 		private function __construct() {
 			add_action( 'init', array( $this, 'register_block' ) );
+			add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_preview_assets' ) );
+		}
+
+		/**
+		 * Enqueues local widget and SSR preview assets inside the Gutenberg editor
+		 * so ServerSideRender displays live reviews for both JS and SSR modes.
+		 */
+		public function enqueue_editor_preview_assets() {
+			if ( ! wp_script_is( 'gmbsync-widget', 'registered' ) ) {
+				wp_register_script(
+					'gmbsync-widget',
+					GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+					array(),
+					GMBSYNC_VERSION,
+					true
+				);
+			}
+			wp_enqueue_script( 'gmbsync-widget' );
+
+			if ( ! wp_style_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
+				wp_register_style(
+					'gmbsync-ssr-reviews',
+					GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews.css',
+					array(),
+					GMBSYNC_VERSION
+				);
+			}
+			wp_enqueue_style( 'gmbsync-ssr-reviews' );
+
+			if ( ! wp_script_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
+				wp_register_script(
+					'gmbsync-ssr-reviews',
+					GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews.js',
+					array(),
+					GMBSYNC_VERSION,
+					true
+				);
+			}
+			wp_enqueue_script( 'gmbsync-ssr-reviews' );
 		}
 
 		/**
@@ -51,7 +90,7 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 			wp_register_script(
 				'gmbsync-gutenberg-block',
 				GMBSYNC_PLUGIN_URL . 'assets/js/block.js',
-				array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ),
+				array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-server-side-render' ),
 				GMBSYNC_VERSION,
 				true
 			);
@@ -65,12 +104,18 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 				'gmbsync-gutenberg-block',
 				'gmbsyncBlockConfig',
 				array(
-					'defaultWidgetId' => $settings['default_widget_id'],
-					'defaultLayout'   => $settings['default_layout'],
-					'defaultTheme'    => $settings['default_theme'],
-					'defaultMinStars' => $settings['default_min_stars'],
-					'defaultAccent'   => $settings['default_accent_color'],
-					'settingsUrl'     => admin_url( 'options-general.php?page=gmbsync-reviews-widget-for-google' ),
+					'defaultWidgetId'        => $settings['default_widget_id'],
+					'defaultRender'          => $settings['default_render'],
+					'defaultLayout'          => $settings['default_layout'],
+					'defaultTheme'           => $settings['default_theme'],
+					'defaultCardStyle'       => $settings['default_card_style'],
+					'defaultLanguage'        => $settings['default_language'],
+					'defaultMinStars'        => $settings['default_min_stars'],
+					'defaultGridInitial'     => $settings['default_grid_initial'],
+					'defaultShowWriteReview' => ! empty( $settings['default_show_write_review'] ),
+					'defaultAccent'          => $settings['default_accent_color'],
+					'languages'              => GMBSync_Plugin::get_supported_languages(),
+					'settingsUrl'            => admin_url( 'options-general.php?page=gmbsync-reviews-widget-for-google' ),
 				)
 			);
 
@@ -81,27 +126,59 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 					'editor_script'   => 'gmbsync-gutenberg-block',
 					'render_callback' => array( $this, 'render_block' ),
 					'attributes'      => array(
-						'widgetId' => array(
+						'widgetId'         => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'layout'   => array(
+						'render'           => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'theme'    => array(
+						'layout'           => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'minStars'       => array(
+						'theme'            => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'initialReviews' => array(
+						'cardStyle'        => array(
 							'type'    => 'string',
 							'default' => '',
 						),
-						'accent'         => array(
+						'radius'           => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'header'           => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'dateFormat'       => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'language'         => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'minStars'         => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'gridInitialCount' => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'initialReviews'   => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'showWriteReview'  => array(
+							'type'    => 'boolean',
+							'default' => true,
+						),
+						'accent'           => array(
 							'type'    => 'string',
 							'default' => '',
 						),
@@ -118,14 +195,32 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 		 */
 		public function render_block( $attributes ) {
 			$settings = GMBSync_Plugin::get_settings();
-			$args     = array(
-				'id'              => ! empty( $attributes['widgetId'] ) ? $attributes['widgetId'] : $settings['default_widget_id'],
-				'layout'          => ! empty( $attributes['layout'] ) ? $attributes['layout'] : $settings['default_layout'],
-				'theme'           => ! empty( $attributes['theme'] ) ? $attributes['theme'] : $settings['default_theme'],
-				'min_stars'       => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : $settings['default_min_stars'],
-				'initial_reviews' => isset( $attributes['initialReviews'] ) ? $attributes['initialReviews'] : '',
-				'accent'          => ! empty( $attributes['accent'] ) ? $attributes['accent'] : $settings['default_accent_color'],
+			$initial  = '';
+			if ( isset( $attributes['gridInitialCount'] ) && '' !== (string) $attributes['gridInitialCount'] ) {
+				$initial = (string) $attributes['gridInitialCount'];
+			} elseif ( isset( $attributes['initialReviews'] ) && '' !== (string) $attributes['initialReviews'] ) {
+				$initial = (string) $attributes['initialReviews'];
+			}
+
+			$args = array(
+				'id'                => ! empty( $attributes['widgetId'] ) ? $attributes['widgetId'] : $settings['default_widget_id'],
+				'render'            => ! empty( $attributes['render'] ) ? $attributes['render'] : $settings['default_render'],
+				'layout'            => ! empty( $attributes['layout'] ) ? $attributes['layout'] : $settings['default_layout'],
+				'theme'             => ! empty( $attributes['theme'] ) ? $attributes['theme'] : $settings['default_theme'],
+				'card_style'        => ! empty( $attributes['cardStyle'] ) ? $attributes['cardStyle'] : $settings['default_card_style'],
+				'radius'            => ! empty( $attributes['radius'] ) ? $attributes['radius'] : '',
+				'header'            => ! empty( $attributes['header'] ) ? $attributes['header'] : '',
+				'date_format'       => ! empty( $attributes['dateFormat'] ) ? $attributes['dateFormat'] : '',
+				'lang'              => ! empty( $attributes['language'] ) ? $attributes['language'] : $settings['default_language'],
+				'min_stars'         => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : $settings['default_min_stars'],
+				'initial_reviews'   => $initial,
+				'show_write_review' => isset( $attributes['showWriteReview'] ) ? ( $attributes['showWriteReview'] ? 'true' : 'false' ) : '',
+				'accent'            => ! empty( $attributes['accent'] ) ? $attributes['accent'] : $settings['default_accent_color'],
 			);
+
+			if ( class_exists( 'GMBSync_Shortcodes' ) ) {
+				return GMBSync_Shortcodes::get_instance()->render_widget_shortcode( $args );
+			}
 
 			return GMBSync_Plugin::render_widget_container( $args );
 		}

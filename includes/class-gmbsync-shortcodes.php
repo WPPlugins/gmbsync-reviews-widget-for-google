@@ -60,27 +60,35 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$settings = GMBSync_Plugin::get_settings();
 			$a        = shortcode_atts(
 				array(
-					'id'               => $settings['default_widget_id'],
-					'widget_id'        => '',
-					'render'           => 'widget',
-					'layout'           => $settings['default_layout'],
-					'theme'            => $settings['default_theme'],
-					'style'            => '',
-					'card_style'       => '',
-					'date_format'      => '',
-					'show_google_icon' => '',
+					'id'                     => $settings['default_widget_id'],
+					'widget_id'              => '',
+					'render'                 => $settings['default_render'],
+					'layout'                 => $settings['default_layout'],
+					'theme'                  => $settings['default_theme'],
+					'style'                  => '',
+					'card_style'             => '',
+					'date_format'            => '',
+					'show_google_icon'       => '',
+					'show_write_review'      => '',
 					'min_stars'              => $settings['default_min_stars'],
 					'max_reviews'            => '',
 					'initial_reviews'        => '',
+					'grid_initial_count'     => '',
 					'mobile_initial_reviews' => '',
 					'accent'                 => $settings['default_accent_color'],
-					'autoplay'         => '',
-					'controls'         => '',
-					'radius'           => '',
-					'header'           => '',
-					'lang'             => '',
-					'show_credit'      => '',
-					'class'            => '',
+					'autoplay'               => '',
+					'controls'               => '',
+					'radius'                 => '',
+					'header'                 => '',
+					'lang'                   => '',
+					'language'               => '',
+					'show_credit'            => '',
+					'hide_textless'          => '',
+					'sort'                   => '',
+					'sort_by'                => '',
+					'include_keywords'       => '',
+					'exclude_keywords'       => '',
+					'class'                  => '',
 				),
 				$raw_atts,
 				'gmbsync'
@@ -88,6 +96,15 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 
 			if ( ! empty( $a['widget_id'] ) ) {
 				$a['id'] = $a['widget_id'];
+			}
+			if ( empty( $a['lang'] ) && ! empty( $a['language'] ) ) {
+				$a['lang'] = $a['language'];
+			}
+			if ( empty( $a['sort'] ) && ! empty( $a['sort_by'] ) ) {
+				$a['sort'] = $a['sort_by'];
+			}
+			if ( '' === trim( (string) $a['initial_reviews'] ) && '' !== trim( (string) $a['grid_initial_count'] ) ) {
+				$a['initial_reviews'] = $a['grid_initial_count'];
 			}
 
 			$render_mode = strtolower( sanitize_text_field( (string) $a['render'] ) );
@@ -109,6 +126,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 		 * @return string
 		 */
 		private function render_ssr_reviews( $a, $raw_atts ) {
+			$settings  = GMBSync_Plugin::get_settings();
 			$widget_id = GMBSync_Plugin::sanitize_identifier( isset( $a['id'] ) ? $a['id'] : '' );
 			if ( empty( $widget_id ) ) {
 				if ( current_user_can( 'manage_options' ) ) {
@@ -131,8 +149,9 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			if ( isset( $raw_atts['max_reviews'] ) && '' !== (string) $raw_atts['max_reviews'] ) {
 				$fetch_args['max_reviews'] = absint( $a['max_reviews'] );
 			}
-			if ( ! empty( $a['lang'] ) ) {
-				$fetch_args['lang'] = sanitize_text_field( (string) $a['lang'] );
+			$resolved_lang = ! empty( $a['lang'] ) ? (string) $a['lang'] : (string) $settings['default_language'];
+			if ( '' !== $resolved_lang && 'auto' !== strtolower( trim( $resolved_lang ) ) ) {
+				$fetch_args['lang'] = sanitize_text_field( $resolved_lang );
 			}
 
 			$data = function_exists( 'gmbsync_get_reviews' ) ? gmbsync_get_reviews( $widget_id, $fetch_args ) : array();
@@ -150,6 +169,93 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$location    = isset( $data['location'] ) && is_array( $data['location'] ) ? $data['location'] : array();
 			$reviews     = isset( $data['reviews'] ) && is_array( $data['reviews'] ) ? $data['reviews'] : array();
 			$attribution = isset( $data['attribution'] ) && is_array( $data['attribution'] ) ? $data['attribution'] : array();
+
+			$hide_textless = isset( $widget['hide_textless'] ) ? (bool) $widget['hide_textless'] : false;
+			if ( isset( $raw_atts['hide_textless'] ) && '' !== (string) $raw_atts['hide_textless'] ) {
+				$hide_textless = filter_var( $a['hide_textless'], FILTER_VALIDATE_BOOLEAN );
+			}
+			if ( $hide_textless ) {
+				$reviews = array_values(
+					array_filter(
+						$reviews,
+						function ( $rev ) {
+							return '' !== trim( (string) ( isset( $rev['comment'] ) ? $rev['comment'] : '' ) );
+						}
+					)
+				);
+			}
+
+			$inc_kw_raw = isset( $raw_atts['include_keywords'] ) && '' !== trim( (string) $raw_atts['include_keywords'] )
+				? (string) $a['include_keywords']
+				: ( isset( $widget['include_keywords'] ) ? (string) $widget['include_keywords'] : '' );
+			$inc_terms = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( $inc_kw_raw ) ) ) ) );
+			if ( ! empty( $inc_terms ) ) {
+				$reviews = array_values(
+					array_filter(
+						$reviews,
+						function ( $rev ) use ( $inc_terms ) {
+							$hay = strtolower( ( isset( $rev['comment'] ) ? $rev['comment'] : '' ) . ' ' . ( isset( $rev['reviewer_name'] ) ? $rev['reviewer_name'] : '' ) );
+							foreach ( $inc_terms as $term ) {
+								if ( false !== strpos( $hay, $term ) ) {
+									return true;
+								}
+							}
+							return false;
+						}
+					)
+				);
+			}
+
+			$exc_kw_raw = isset( $raw_atts['exclude_keywords'] ) && '' !== trim( (string) $raw_atts['exclude_keywords'] )
+				? (string) $a['exclude_keywords']
+				: ( isset( $widget['exclude_keywords'] ) ? (string) $widget['exclude_keywords'] : '' );
+			$exc_terms = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( $exc_kw_raw ) ) ) ) );
+			if ( ! empty( $exc_terms ) ) {
+				$reviews = array_values(
+					array_filter(
+						$reviews,
+						function ( $rev ) use ( $exc_terms ) {
+							$hay = strtolower( isset( $rev['comment'] ) ? $rev['comment'] : '' );
+							foreach ( $exc_terms as $term ) {
+								if ( false !== strpos( $hay, $term ) ) {
+									return false;
+								}
+							}
+							return true;
+						}
+					)
+				);
+			}
+
+			$sort_mode = isset( $raw_atts['sort'] ) && '' !== (string) $raw_atts['sort']
+				? strtolower( sanitize_text_field( (string) $a['sort'] ) )
+				: ( isset( $raw_atts['sort_by'] ) && '' !== (string) $raw_atts['sort_by']
+					? strtolower( sanitize_text_field( (string) $a['sort_by'] ) )
+					: strtolower( isset( $widget['sort_by'] ) ? (string) $widget['sort_by'] : '' ) );
+			if ( in_array( $sort_mode, array( 'newest', 'highest', 'pinned_newest' ), true ) && count( $reviews ) > 1 ) {
+				usort(
+					$reviews,
+					function ( $ra, $rb ) use ( $sort_mode ) {
+						if ( 'pinned_newest' === $sort_mode ) {
+							$pa = ! empty( $ra['is_pinned'] ) ? 1 : 0;
+							$pb = ! empty( $rb['is_pinned'] ) ? 1 : 0;
+							if ( $pb !== $pa ) {
+								return $pb - $pa;
+							}
+						}
+						if ( 'highest' === $sort_mode ) {
+							$sa = isset( $ra['star_rating'] ) ? (int) $ra['star_rating'] : 0;
+							$sb = isset( $rb['star_rating'] ) ? (int) $rb['star_rating'] : 0;
+							if ( $sb !== $sa ) {
+								return $sb - $sa;
+							}
+						}
+						$ta = isset( $ra['review_created_at'] ) ? (int) $ra['review_created_at'] : 0;
+						$tb = isset( $rb['review_created_at'] ) ? (int) $rb['review_created_at'] : 0;
+						return $tb - $ta;
+					}
+				);
+			}
 
 			// Enqueue lightweight SSR stylesheet and progressive enhancement script ONLY when rendered.
 			if ( ! wp_style_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
@@ -193,11 +299,13 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$theme = 'light';
 			}
 
-			$style = isset( $widget['card_style'] ) ? strtolower( (string) $widget['card_style'] ) : 'default';
+			$style = isset( $widget['card_style'] ) ? strtolower( (string) $widget['card_style'] ) : strtolower( (string) $settings['default_card_style'] );
 			if ( isset( $raw_atts['card_style'] ) && '' !== (string) $raw_atts['card_style'] ) {
 				$style = strtolower( sanitize_text_field( (string) $a['card_style'] ) );
 			} elseif ( isset( $raw_atts['style'] ) && '' !== (string) $raw_atts['style'] ) {
 				$style = strtolower( sanitize_text_field( (string) $a['style'] ) );
+			} elseif ( ! empty( $a['card_style'] ) ) {
+				$style = strtolower( sanitize_text_field( (string) $a['card_style'] ) );
 			}
 			if ( ! in_array( $style, array( 'default', 'editorial' ), true ) ) {
 				$style = 'default';
@@ -249,7 +357,14 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				}
 			}
 
-			$settings      = GMBSync_Plugin::get_settings();
+			$show_write_review = ! isset( $widget['show_write_review_cta'] ) || (bool) $widget['show_write_review_cta'];
+			if ( isset( $settings['default_show_write_review'] ) && empty( $settings['default_show_write_review'] ) ) {
+				$show_write_review = false;
+			}
+			if ( isset( $raw_atts['show_write_review'] ) && '' !== (string) $raw_atts['show_write_review'] ) {
+				$show_write_review = filter_var( $a['show_write_review'], FILTER_VALIDATE_BOOLEAN );
+			}
+
 			$opt_in_credit = ! empty( $settings['show_credit_link'] );
 			if ( isset( $raw_atts['show_credit'] ) && '' !== (string) $raw_atts['show_credit'] ) {
 				$opt_in_credit = filter_var( $a['show_credit'], FILTER_VALIDATE_BOOLEAN );
@@ -292,9 +407,17 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$read_more_lbl  = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
 			$show_less_lbl  = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
 			$load_more_lbl  = ! empty( $i18n['loadMoreReviews'] ) ? $i18n['loadMoreReviews'] : __( 'Load more reviews', 'gmbsync-reviews-widget-for-google' );
-			$grid_initial   = isset( $widget['grid_initial_count'] ) ? min( 50, absint( $widget['grid_initial_count'] ) ) : 6;
+			$grid_initial = isset( $widget['grid_initial_count'] )
+				? min( 50, absint( $widget['grid_initial_count'] ) )
+				: min( 50, absint( $settings['default_grid_initial'] ) );
+			$raw_init_val = '';
 			if ( isset( $raw_atts['initial_reviews'] ) && '' !== trim( (string) $raw_atts['initial_reviews'] ) ) {
-				$raw_init     = strtolower( trim( (string) $a['initial_reviews'] ) );
+				$raw_init_val = (string) $a['initial_reviews'];
+			} elseif ( isset( $raw_atts['grid_initial_count'] ) && '' !== trim( (string) $raw_atts['grid_initial_count'] ) ) {
+				$raw_init_val = (string) $a['grid_initial_count'];
+			}
+			if ( '' !== trim( $raw_init_val ) ) {
+				$raw_init     = strtolower( trim( $raw_init_val ) );
 				$grid_initial = ( 'all' === $raw_init ) ? 0 : min( 50, absint( $raw_init ) );
 			}
 			$mobile_initial = null;
@@ -377,7 +500,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$html .= '</div>';
 				$html .= '</div>';
 
-				if ( 'full' === $header_style && '' !== $write_review_url ) {
+				if ( 'full' === $header_style && '' !== $write_review_url && $show_write_review ) {
 					$write_lbl = ! empty( $i18n['writeReview'] ) ? $i18n['writeReview'] : __( 'Write a review', 'gmbsync-reviews-widget-for-google' );
 					$html     .= '<a class="gmbsync-ssr-cta" href="' . esc_url( $write_review_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $write_lbl ) . '</a>';
 				}

@@ -1,15 +1,51 @@
-(function (blocks, element, blockEditor, components, i18n) {
+(function (blocks, element, blockEditor, components, i18n, serverSideRender) {
   'use strict';
 
   var el = element.createElement;
+  var useRef = element.useRef;
+  var useEffect = element.useEffect;
   var __ = i18n.__;
   var InspectorControls = blockEditor.InspectorControls;
   var useBlockProps = blockEditor.useBlockProps;
   var PanelBody = components.PanelBody;
   var TextControl = components.TextControl;
   var SelectControl = components.SelectControl;
+  var ToggleControl = components.ToggleControl;
+  var ServerSideRender = typeof serverSideRender === 'function'
+    ? serverSideRender
+    : (serverSideRender && serverSideRender.default ? serverSideRender.default : null);
 
   var cfg = window.gmbsyncBlockConfig || {};
+
+  function buildLanguageOptions() {
+    var opts = [{ label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' }];
+    var langs = cfg.languages || {
+      auto: __('Auto-Detect (Browser / Site)', 'gmbsync-reviews-widget-for-google'),
+      en: 'English (en)',
+      de: 'Deutsch (de)',
+      fr: 'Français (fr)',
+      es: 'Español (es)',
+      pt: 'Português (pt)',
+      it: 'Italiano (it)',
+      nl: 'Nederlands (nl)',
+      pl: 'Polski (pl)',
+      lt: 'Lietuvių (lt)',
+      lv: 'Latviešu (lv)',
+      et: 'Eesti (et)',
+      sv: 'Svenska (sv)',
+      nb: 'Norsk Bokmål (nb)',
+      da: 'Dansk (da)',
+      fi: 'Suomi (fi)',
+      cs: 'Čeština (cs)',
+      ro: 'Română (ro)',
+      uk: 'Українська (uk)',
+      af: 'Afrikaans (af)'
+    };
+    Object.keys(langs).forEach(function (code) {
+      opts.push({ label: langs[code], value: code });
+    });
+    return opts;
+  }
 
   blocks.registerBlockType('gmbsync/reviews-widget', {
     apiVersion: 3,
@@ -20,29 +56,80 @@
     keywords: ['reviews', 'gmbsync', 'rating', 'testimonials', 'google'],
     attributes: {
       widgetId: { type: 'string', default: '' },
+      render: { type: 'string', default: '' },
       layout: { type: 'string', default: '' },
       theme: { type: 'string', default: '' },
+      cardStyle: { type: 'string', default: '' },
+      radius: { type: 'string', default: '' },
+      header: { type: 'string', default: '' },
+      dateFormat: { type: 'string', default: '' },
+      language: { type: 'string', default: '' },
       minStars: { type: 'string', default: '' },
+      gridInitialCount: { type: 'string', default: '' },
       initialReviews: { type: 'string', default: '' },
+      showWriteReview: { type: 'boolean', default: true },
       accent: { type: 'string', default: '' }
     },
     edit: function (props) {
       var attrs = props.attributes;
       var setAttributes = props.setAttributes;
-      var blockProps = useBlockProps({
-        style: {
-          padding: '20px 24px',
-          borderRadius: '14px',
-          border: '1px solid #cbd5e1',
-          background: attrs.theme === 'dark' ? '#0f172a' : '#f8fafc',
-          color: attrs.theme === 'dark' ? '#f8fafc' : '#0f172a'
-        }
-      });
+      var previewWrapRef = useRef(null);
 
-      var activeId = attrs.widgetId || cfg.defaultWidgetId || '';
+      var activeId = (attrs.widgetId || cfg.defaultWidgetId || '').trim();
+      var activeRender = attrs.render || cfg.defaultRender || 'js';
       var activeLayout = attrs.layout || cfg.defaultLayout || 'carousel';
       var activeTheme = attrs.theme || cfg.defaultTheme || 'light';
       var activeStars = attrs.minStars || cfg.defaultMinStars || '4';
+      var gridCountVal = attrs.gridInitialCount !== '' ? attrs.gridInitialCount : (attrs.initialReviews || '');
+      var showWriteVal = attrs.showWriteReview !== false;
+
+      var blockProps = useBlockProps({
+        style: {
+          padding: activeId ? '12px' : '20px 24px',
+          borderRadius: '14px',
+          border: '1px solid #cbd5e1',
+          background: activeTheme === 'dark' ? '#0f172a' : '#f8fafc',
+          color: activeTheme === 'dark' ? '#f8fafc' : '#0f172a'
+        }
+      });
+
+      useEffect(function () {
+        var root = previewWrapRef.current;
+        if (!root || !activeId) return;
+
+        function hydrateWidgets() {
+          if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function') {
+            var nodes = root.querySelectorAll('.gmbsync-widget[data-gmb-loaded]');
+            nodes.forEach(function (n) { n.removeAttribute('data-gmb-loaded'); });
+            window.GMBSyncWidget.init(root);
+          }
+        }
+
+        hydrateWidgets();
+
+        if (typeof MutationObserver === 'function') {
+          var obs = new MutationObserver(function () {
+            hydrateWidgets();
+          });
+          obs.observe(root, { childList: true, subtree: true });
+          return function () { obs.disconnect(); };
+        }
+      }, [
+        activeId,
+        attrs.render,
+        attrs.layout,
+        attrs.theme,
+        attrs.cardStyle,
+        attrs.radius,
+        attrs.header,
+        attrs.dateFormat,
+        attrs.language,
+        attrs.minStars,
+        attrs.gridInitialCount,
+        attrs.initialReviews,
+        attrs.showWriteReview,
+        attrs.accent
+      ]);
 
       return el(
         element.Fragment,
@@ -59,6 +146,16 @@
               value: attrs.widgetId,
               placeholder: cfg.defaultWidgetId || 'wdg_...',
               onChange: function (val) { setAttributes({ widgetId: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Render Mode', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.render,
+              options: [
+                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google'), value: 'js' },
+                { label: __('Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google'), value: 'ssr' }
+              ],
+              onChange: function (val) { setAttributes({ render: val }); }
             }),
             el(SelectControl, {
               label: __('Layout', 'gmbsync-reviews-widget-for-google'),
@@ -83,6 +180,54 @@
               onChange: function (val) { setAttributes({ theme: val }); }
             }),
             el(SelectControl, {
+              label: __('Card Style', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.cardStyle,
+              options: [
+                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Standard Card', 'gmbsync-reviews-widget-for-google'), value: 'default' },
+                { label: __('Editorial / Minimal', 'gmbsync-reviews-widget-for-google'), value: 'editorial' }
+              ],
+              onChange: function (val) { setAttributes({ cardStyle: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Corner Style', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.radius,
+              options: [
+                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Rounded', 'gmbsync-reviews-widget-for-google'), value: 'rounded' },
+                { label: __('Soft', 'gmbsync-reviews-widget-for-google'), value: 'soft' },
+                { label: __('Sharp', 'gmbsync-reviews-widget-for-google'), value: 'sharp' }
+              ],
+              onChange: function (val) { setAttributes({ radius: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Summary Header', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.header,
+              options: [
+                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Full Card', 'gmbsync-reviews-widget-for-google'), value: 'full' },
+                { label: __('Minimal', 'gmbsync-reviews-widget-for-google'), value: 'compact' },
+                { label: __('Hidden', 'gmbsync-reviews-widget-for-google'), value: 'hidden' }
+              ],
+              onChange: function (val) { setAttributes({ header: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Review Date Format', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.dateFormat,
+              options: [
+                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Relative (e.g. 2 weeks ago)', 'gmbsync-reviews-widget-for-google'), value: 'relative' },
+                { label: __('Exact Date', 'gmbsync-reviews-widget-for-google'), value: 'exact' }
+              ],
+              onChange: function (val) { setAttributes({ dateFormat: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Widget Language', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.language,
+              options: buildLanguageOptions(),
+              onChange: function (val) { setAttributes({ language: val }); }
+            }),
+            el(SelectControl, {
               label: __('Minimum Star Rating', 'gmbsync-reviews-widget-for-google'),
               value: attrs.minStars,
               options: [
@@ -96,7 +241,7 @@
             }),
             el(SelectControl, {
               label: __('Initial Grid Reviews (Before Load More)', 'gmbsync-reviews-widget-for-google'),
-              value: attrs.initialReviews,
+              value: gridCountVal,
               options: [
                 { label: __('Use Studio Default (6 desktop / 3 mobile)', 'gmbsync-reviews-widget-for-google'), value: '' },
                 { label: __('3 Reviews', 'gmbsync-reviews-widget-for-google'), value: '3' },
@@ -104,7 +249,12 @@
                 { label: __('9 Reviews (3 on mobile)', 'gmbsync-reviews-widget-for-google'), value: '9' },
                 { label: __('Show All (No Load More)', 'gmbsync-reviews-widget-for-google'), value: '0' }
               ],
-              onChange: function (val) { setAttributes({ initialReviews: val }); }
+              onChange: function (val) { setAttributes({ gridInitialCount: val, initialReviews: val }); }
+            }),
+            el(ToggleControl, {
+              label: __('Show "Write a Review" Button', 'gmbsync-reviews-widget-for-google'),
+              checked: showWriteVal,
+              onChange: function (val) { setAttributes({ showWriteReview: Boolean(val) }); }
             }),
             el(TextControl, {
               label: __('Brand Accent Hex', 'gmbsync-reviews-widget-for-google'),
@@ -117,36 +267,57 @@
         el(
           'div',
           blockProps,
-          el(
-            'div',
-            { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } },
-            el(
-              'div',
-              null,
-              el('strong', { style: { fontSize: '15px', display: 'block' } }, __('GMBSync Reviews for Google', 'gmbsync-reviews-widget-for-google')),
-              el(
-                'span',
-                { style: { fontSize: '12px', opacity: 0.78 } },
-                activeId
-                  ? __('Widget: ', 'gmbsync-reviews-widget-for-google') + activeId + ' | ' + activeLayout + ' | ' + activeTheme + ' | ' + activeStars + '+ stars'
-                  : __('No Widget ID configured yet. Open Settings -> GMBSync Reviews or set one in the Block Inspector.', 'gmbsync-reviews-widget-for-google')
+          activeId && ServerSideRender
+            ? el(
+                'div',
+                { ref: previewWrapRef },
+                el(ServerSideRender, {
+                  block: 'gmbsync/reviews-widget',
+                  attributes: attrs
+                })
               )
-            ),
-            el(
-              'span',
-              {
-                style: {
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  background: '#2563eb',
-                  color: '#ffffff'
-                }
-              },
-              __('Local Bundle (<15KB)', 'gmbsync-reviews-widget-for-google')
-            )
-          )
+            : el(
+                'div',
+                { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } },
+                el(
+                  'div',
+                  null,
+                  el('strong', { style: { fontSize: '15px', display: 'block', marginBottom: '4px' } }, __('GMBSync Reviews for Google', 'gmbsync-reviews-widget-for-google')),
+                  el(
+                    'span',
+                    { style: { fontSize: '12px', opacity: 0.85, display: 'block' } },
+                    activeId
+                      ? __('Widget: ', 'gmbsync-reviews-widget-for-google') + activeId + ' | ' + activeRender.toUpperCase() + ' | ' + activeLayout + ' | ' + activeTheme + ' | ' + activeStars + '+ stars'
+                      : __('Enter a Widget ID in the Block Inspector or configure your default Widget ID in Settings -> GMBSync Reviews to preview live reviews.', 'gmbsync-reviews-widget-for-google')
+                  ),
+                  !activeId && cfg.settingsUrl
+                    ? el(
+                        'a',
+                        {
+                          href: cfg.settingsUrl,
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                          style: { display: 'inline-block', marginTop: '8px', fontSize: '12px', fontWeight: 700, color: '#2563eb' }
+                        },
+                        __('Open Settings -> GMBSync Reviews', 'gmbsync-reviews-widget-for-google')
+                      )
+                    : null
+                ),
+                el(
+                  'span',
+                  {
+                    style: {
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      background: '#2563eb',
+                      color: '#ffffff'
+                    }
+                  },
+                  __('Local Bundle (<15KB)', 'gmbsync-reviews-widget-for-google')
+                )
+              )
         )
       );
     },
@@ -154,4 +325,11 @@
       return null;
     }
   });
-})(window.wp.blocks, window.wp.element, window.wp.blockEditor, window.wp.components, window.wp.i18n);
+})(
+  window.wp.blocks,
+  window.wp.element,
+  window.wp.blockEditor,
+  window.wp.components,
+  window.wp.i18n,
+  window.wp.serverSideRender
+);
