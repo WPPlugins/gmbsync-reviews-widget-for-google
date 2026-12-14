@@ -2,8 +2,8 @@
 /**
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
- * Description: Unlimited Google Business Profile reviews (<20KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.6.0
+ * Description: Unlimited Google Business Profile reviews (<25KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
+ * Version: 2.7.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.6.0' );
+	define( 'GMBSYNC_VERSION', '2.7.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

@@ -50,7 +50,7 @@
   blocks.registerBlockType('gmbsync/reviews-widget', {
     apiVersion: 3,
     title: __('GMBSync Reviews for Google', 'gmbsync-reviews-widget-for-google'),
-    description: __('Embed live verified Google Business Profile reviews (<15KB local bundle, 0.000 CLS) with Rich Snippet JSON-LD.', 'gmbsync-reviews-widget-for-google'),
+    description: __('Embed live verified Google Business Profile reviews (<25KB local bundle, 0.000 CLS) with Rich Snippet JSON-LD.', 'gmbsync-reviews-widget-for-google'),
     icon: 'star-filled',
     category: 'widgets',
     keywords: ['reviews', 'gmbsync', 'rating', 'testimonials', 'google'],
@@ -152,7 +152,7 @@
               value: attrs.render,
               options: [
                 { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
-                { label: __('Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google'), value: 'js' },
+                { label: __('Client JS (<25KB, Live Interactive)', 'gmbsync-reviews-widget-for-google'), value: 'js' },
                 { label: __('Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google'), value: 'ssr' }
               ],
               onChange: function (val) { setAttributes({ render: val }); }
@@ -315,7 +315,7 @@
                       color: '#ffffff'
                     }
                   },
-                  __('Local Bundle (<15KB)', 'gmbsync-reviews-widget-for-google')
+                  __('Local Bundle (<25KB)', 'gmbsync-reviews-widget-for-google')
                 )
               )
         )

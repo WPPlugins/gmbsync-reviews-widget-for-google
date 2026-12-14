@@ -401,7 +401,11 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$classes[] = 'gmbsync-ssr--few';
 			}
 
-			$inline_style = '' !== $accent ? ' style="--gmbsync-accent:' . esc_attr( $accent ) . ';"' : '';
+			$surface_hex  = ( 'dark' === $theme ) ? '#0f172a' : '#ffffff';
+			$inline_style = '';
+			if ( '' !== $accent && self::hex_contrast_ratio( $accent, $surface_hex ) >= 4.5 ) {
+				$inline_style = ' style="--gmbsync-accent:' . esc_attr( $accent ) . ';"';
+			}
 
 			$i18n           = isset( $widget['i18n'] ) && is_array( $widget['i18n'] ) ? $widget['i18n'] : array();
 			$read_more_lbl  = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
@@ -698,6 +702,50 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				'<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>' .
 				'</svg>' .
 				'</span>';
+		}
+
+		/**
+		 * Computes WCAG 2.2 relative luminance for a 3- or 6-digit hex color.
+		 *
+		 * @param string $hex Sanitized hex color.
+		 * @return float|null Relative luminance in [0, 1], or null if invalid.
+		 */
+		private static function hex_relative_luminance( $hex ) {
+			$h = ltrim( trim( (string) $hex ), '#' );
+			if ( 3 === strlen( $h ) ) {
+				$h = $h[0] . $h[0] . $h[1] . $h[1] . $h[2] . $h[2];
+			}
+			if ( 6 !== strlen( $h ) || ! ctype_xdigit( $h ) ) {
+				return null;
+			}
+			$channels = array(
+				hexdec( substr( $h, 0, 2 ) ) / 255.0,
+				hexdec( substr( $h, 2, 2 ) ) / 255.0,
+				hexdec( substr( $h, 4, 2 ) ) / 255.0,
+			);
+			$lin      = array();
+			foreach ( $channels as $s ) {
+				$lin[] = ( $s <= 0.04045 ) ? ( $s / 12.92 ) : pow( ( $s + 0.055 ) / 1.055, 2.4 );
+			}
+			return 0.2126 * $lin[0] + 0.7152 * $lin[1] + 0.0722 * $lin[2];
+		}
+
+		/**
+		 * Computes WCAG 2.2 contrast ratio between two hex colors.
+		 *
+		 * @param string $hex_a First hex color.
+		 * @param string $hex_b Second hex color.
+		 * @return float Contrast ratio >= 1.0.
+		 */
+		private static function hex_contrast_ratio( $hex_a, $hex_b ) {
+			$la = self::hex_relative_luminance( $hex_a );
+			$lb = self::hex_relative_luminance( $hex_b );
+			if ( null === $la || null === $lb ) {
+				return 1.0;
+			}
+			$lighter = max( $la, $lb );
+			$darker  = min( $la, $lb );
+			return ( $lighter + 0.05 ) / ( $darker + 0.05 );
 		}
 
 		/**

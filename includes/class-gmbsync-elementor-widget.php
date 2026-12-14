@@ -89,7 +89,7 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 					'default' => '',
 					'options' => array(
 						''    => esc_html__( 'Use Default', 'gmbsync-reviews-widget-for-google' ),
-						'js'  => esc_html__( 'Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
+						'js'  => esc_html__( 'Client JS (<25KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
 						'ssr' => esc_html__( 'Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google' ),
 					),
 				)

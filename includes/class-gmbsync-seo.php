@@ -2,9 +2,9 @@
 /**
  * Server-Rendered (Wave-1) Schema.org LocalBusiness & AggregateRating JSON-LD.
  *
- * Fetches the public GMBSync widget summary via wp_remote_get() and caches it in a
- * WordPress transient for 6 hours so search engines and AI crawlers see verified
- * star ratings directly in initial HTML without executing client JavaScript.
+ * Fetches the public GMBSync widget summary via wp_remote_get() and caches it with
+ * Stale-While-Revalidate (6-hour fresh window inside a 7-day WordPress transient)
+ * plus a 60-second stampede lock and non-blocking WP-Cron background refresh.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -64,6 +64,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 		private function __construct() {
 			add_action( 'wp_head', array( $this, 'maybe_output_head_schema' ), 30 );
 			add_action( 'wp_footer', array( $this, 'maybe_output_footer_schema' ), 5 );
+			add_action( 'gmbsync_refresh_widget_cache', array( $this, 'handle_cron_refresh' ), 10, 3 );
 		}
 
 		/**
@@ -178,7 +179,20 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 		}
 
 		/**
-		 * Clears cached SEO & SSR review payload for a specific widget ID.
+		 * Returns the 60-second stampede lock transient key matching a widget cache key.
+		 *
+		 * @param string $widget_id          Public GMBSync Widget ID.
+		 * @param string $lang               Optional BCP-47 language code.
+		 * @param int    $min_stars_override Optional lower min_stars override (0 for default).
+		 * @return string
+		 */
+		public static function get_lock_key( $widget_id, $lang = '', $min_stars_override = 0 ) {
+			$cache_key = self::get_transient_key( $widget_id, $lang, $min_stars_override );
+			return 'gmbsync_lock_' . substr( $cache_key, strlen( 'gmbsync_seo_' ) );
+		}
+
+		/**
+		 * Clears cached SEO & SSR review payload and any active stampede lock for a widget ID.
 		 *
 		 * @param string $widget_id Public GMBSync Widget ID.
 		 * @param string $lang      Optional language code to clear alongside the base cache.
@@ -189,36 +203,120 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				return;
 			}
 
-			$base_key = self::get_transient_key( $clean );
-			delete_transient( $base_key );
-			if ( null !== self::$instance ) {
-				unset( self::$instance->runtime_cache[ $base_key ] );
+			$langs_to_clear = array( '' );
+			$clean_lang     = self::sanitize_lang( $lang );
+			if ( '' !== $clean_lang ) {
+				$langs_to_clear[] = $clean_lang;
 			}
 
-			$clean_lang = self::sanitize_lang( $lang );
-			if ( '' !== $clean_lang ) {
-				$lang_key = self::get_transient_key( $clean, $clean_lang );
-				delete_transient( $lang_key );
-				if ( null !== self::$instance ) {
-					unset( self::$instance->runtime_cache[ $lang_key ] );
+			$star_variants = array( 0, 1, 2, 3, 4, 5 );
+			foreach ( $langs_to_clear as $target_lang ) {
+				foreach ( $star_variants as $stars ) {
+					$key      = self::get_transient_key( $clean, $target_lang, $stars );
+					$lock_key = self::get_lock_key( $clean, $target_lang, $stars );
+					delete_transient( $key );
+					delete_transient( $lock_key );
+					if ( null !== self::$instance ) {
+						unset( self::$instance->runtime_cache[ $key ] );
+					}
 				}
 			}
 		}
 
 		/**
-		 * Fetches (and caches for 6 hours) the full normalized widget record shared by
-		 * GMBSync_SEO JSON-LD, gmbsync_get_reviews(), and [gmbsync render="ssr"].
+		 * Acquires a 60-second stampede lock and schedules a single non-blocking WP-Cron refresh.
+		 *
+		 * @param string $widget_id Public GMBSync Widget ID.
+		 * @param string $lang      Optional sanitized language code.
+		 * @param int    $min_stars Explicit min_stars override (0 for default).
+		 * @return bool True if scheduled, false if locked or invalid.
+		 */
+		private function schedule_background_refresh( $widget_id, $lang = '', $min_stars = 0 ) {
+			$clean      = GMBSync_Plugin::sanitize_identifier( $widget_id );
+			$clean_lang = self::sanitize_lang( $lang );
+			$min_stars  = ( $min_stars >= 1 && $min_stars <= 5 ) ? (int) $min_stars : 0;
+			if ( empty( $clean ) ) {
+				return false;
+			}
+
+			$lock_key = self::get_lock_key( $clean, $clean_lang, $min_stars );
+			if ( false !== get_transient( $lock_key ) ) {
+				return false;
+			}
+
+			set_transient( $lock_key, time(), 60 );
+
+			if ( ! wp_next_scheduled( 'gmbsync_refresh_widget_cache', array( $clean, $clean_lang, $min_stars ) ) ) {
+				wp_schedule_single_event( time(), 'gmbsync_refresh_widget_cache', array( $clean, $clean_lang, $min_stars ) );
+			}
+
+			return true;
+		}
+
+		/**
+		 * WP-Cron callback that refreshes stale or cold widget cache asynchronously.
+		 *
+		 * @param string $widget_id Public GMBSync Widget ID.
+		 * @param string $lang      Optional language code.
+		 * @param int    $min_stars Explicit min_stars override (0 for default).
+		 */
+		public function handle_cron_refresh( $widget_id, $lang = '', $min_stars = 0 ) {
+			$clean      = GMBSync_Plugin::sanitize_identifier( $widget_id );
+			$clean_lang = self::sanitize_lang( $lang );
+			$min_stars  = ( $min_stars >= 1 && $min_stars <= 5 ) ? (int) $min_stars : 0;
+			if ( empty( $clean ) ) {
+				return;
+			}
+
+			$cache_key   = self::get_transient_key( $clean, $clean_lang, $min_stars );
+			$existing    = get_transient( $cache_key );
+			$max_reviews = ( is_array( $existing ) && isset( $existing['fetched_max_reviews'] ) && (int) $existing['fetched_max_reviews'] > 12 ) ? 50 : 12;
+
+			$this->fetch_and_cache_record( $clean, $clean_lang, $min_stars, true, true, $max_reviews );
+		}
+
+		/**
+		 * Returns true when an existing cached record only fetched a 12-review summary
+		 * but the caller needs a full 50-review SSR payload and more reviews exist.
+		 *
+		 * @param array $cached  Cached record array.
+		 * @param int   $req_max Desired max_reviews (12 or 50).
+		 * @return bool
+		 */
+		private function record_needs_more_reviews( $cached, $req_max ) {
+			if ( $req_max <= 12 ) {
+				return false;
+			}
+			if ( isset( $cached['fetched_max_reviews'] ) && (int) $cached['fetched_max_reviews'] > 12 ) {
+				return false;
+			}
+			$cached_reviews = isset( $cached['payload']['reviews'] ) && is_array( $cached['payload']['reviews'] ) ? $cached['payload']['reviews'] : array();
+			if ( count( $cached_reviews ) < 12 ) {
+				return false;
+			}
+			if ( isset( $cached['total_reviews'] ) && (int) $cached['total_reviews'] <= count( $cached_reviews ) ) {
+				return false;
+			}
+			return true;
+		}
+
+		/**
+		 * Fetches and caches (SWR: 6-hour fresh window inside 7-day transient) the normalized widget record
+		 * shared by GMBSync_SEO JSON-LD, gmbsync_get_reviews(), and [gmbsync render="ssr"].
 		 *
 		 * @param string $widget_id          Sanitized GMBSync Widget ID.
 		 * @param string $lang               Optional sanitized language code.
-		 * @param int    $min_stars_override Optional explicit lower min_stars query param (0 to omit).
+		 * @param int    $min_stars_override Optional explicit min_stars query param (0 to omit).
 		 * @param bool   $force_refresh      Bypass transient cache when true.
+		 * @param bool   $allow_sync         Allow blocking HTTP fetch on cold cache; false schedules WP-Cron.
+		 * @param int    $max_reviews        Number of reviews to request (12 for JSON-LD summary, 50 for full SSR).
 		 * @return array|WP_Error
 		 */
-		private function fetch_and_cache_record( $widget_id, $lang = '', $min_stars_override = 0, $force_refresh = false ) {
+		private function fetch_and_cache_record( $widget_id, $lang = '', $min_stars_override = 0, $force_refresh = false, $allow_sync = true, $max_reviews = 50 ) {
 			$clean      = GMBSync_Plugin::sanitize_identifier( $widget_id );
 			$clean_lang = self::sanitize_lang( $lang );
 			$min_stars  = ( $min_stars_override >= 1 && $min_stars_override <= 5 ) ? (int) $min_stars_override : 0;
+			$req_max    = ( (int) $max_reviews > 0 && (int) $max_reviews <= 12 ) ? 12 : 50;
 
 			if ( empty( $clean ) ) {
 				return new WP_Error(
@@ -228,17 +326,25 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			}
 
 			$cache_key = self::get_transient_key( $clean, $clean_lang, $min_stars );
+			$lock_key  = self::get_lock_key( $clean, $clean_lang, $min_stars );
 
 			if ( ! $force_refresh && isset( $this->runtime_cache[ $cache_key ] ) ) {
 				$mem = $this->runtime_cache[ $cache_key ];
-				if ( is_array( $mem ) && empty( $mem['empty'] ) && isset( $mem['payload'] ) ) {
-					return $mem;
-				}
 				if ( is_array( $mem ) && ! empty( $mem['empty'] ) ) {
 					return new WP_Error(
 						'gmbsync_cached_empty',
 						__( 'GMBSync widget data is temporarily unavailable.', 'gmbsync-reviews-widget-for-google' )
 					);
+				}
+				if ( is_array( $mem ) && isset( $mem['payload'] ) && is_array( $mem['payload'] ) ) {
+					$needs_upgrade = $this->record_needs_more_reviews( $mem, $req_max );
+					if ( ! $needs_upgrade || ! $allow_sync || false !== get_transient( $lock_key ) ) {
+						$fresh_until = isset( $mem['fresh_until'] ) ? (int) $mem['fresh_until'] : 0;
+						if ( time() >= $fresh_until ) {
+							$this->schedule_background_refresh( $clean, $clean_lang, $min_stars );
+						}
+						return $mem;
+					}
 				}
 			}
 
@@ -254,12 +360,36 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 					}
 					if ( isset( $cached['payload'] ) && is_array( $cached['payload'] ) ) {
 						$this->runtime_cache[ $cache_key ] = $cached;
-						return $cached;
+						$needs_upgrade                     = $this->record_needs_more_reviews( $cached, $req_max );
+						if ( ! $needs_upgrade || ! $allow_sync || false !== get_transient( $lock_key ) ) {
+							$fresh_until = isset( $cached['fresh_until'] ) ? (int) $cached['fresh_until'] : 0;
+							if ( time() >= $fresh_until ) {
+								$this->schedule_background_refresh( $clean, $clean_lang, $min_stars );
+							}
+							return $cached;
+						}
 					}
 				}
 			}
 
-			$query_args = array( 'max_reviews' => 50 );
+			if ( ! $force_refresh && ! $allow_sync ) {
+				$this->schedule_background_refresh( $clean, $clean_lang, $min_stars );
+				return new WP_Error(
+					'gmbsync_deferred_refresh',
+					__( 'GMBSync widget cache refresh scheduled in background.', 'gmbsync-reviews-widget-for-google' )
+				);
+			}
+
+			if ( ! $force_refresh && false !== get_transient( $lock_key ) ) {
+				return new WP_Error(
+					'gmbsync_refresh_in_progress',
+					__( 'GMBSync widget cache refresh already in progress.', 'gmbsync-reviews-widget-for-google' )
+				);
+			}
+
+			set_transient( $lock_key, time(), 60 );
+
+			$query_args = array( 'max_reviews' => $req_max );
 			if ( '' !== $clean_lang ) {
 				$query_args['lang'] = $clean_lang;
 			}
@@ -267,11 +397,14 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				$query_args['min_stars'] = $min_stars;
 			}
 
+			$is_background_or_admin = is_admin() || ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) || $force_refresh;
+			$timeout                = $is_background_or_admin ? 5 : 2;
+
 			$url      = add_query_arg( $query_args, GMBSYNC_API_BASE . rawurlencode( $clean ) );
 			$response = wp_remote_get(
 				$url,
 				array(
-					'timeout' => 5,
+					'timeout' => $timeout,
 					'headers' => array(
 						'Accept' => 'application/json',
 					),
@@ -279,6 +412,11 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			);
 
 			if ( is_wp_error( $response ) ) {
+				$existing_valid = get_transient( $cache_key );
+				if ( is_array( $existing_valid ) && empty( $existing_valid['empty'] ) && isset( $existing_valid['payload'] ) ) {
+					$this->runtime_cache[ $cache_key ] = $existing_valid;
+					return $existing_valid;
+				}
 				$empty_marker                      = array( 'empty' => true );
 				$this->runtime_cache[ $cache_key ] = $empty_marker;
 				set_transient( $cache_key, $empty_marker, 15 * MINUTE_IN_SECONDS );
@@ -287,6 +425,11 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 
 			$status_code = (int) wp_remote_retrieve_response_code( $response );
 			if ( 200 !== $status_code ) {
+				$existing_valid = get_transient( $cache_key );
+				if ( is_array( $existing_valid ) && empty( $existing_valid['empty'] ) && isset( $existing_valid['payload'] ) ) {
+					$this->runtime_cache[ $cache_key ] = $existing_valid;
+					return $existing_valid;
+				}
 				$empty_marker                      = array( 'empty' => true );
 				$this->runtime_cache[ $cache_key ] = $empty_marker;
 				set_transient( $cache_key, $empty_marker, 15 * MINUTE_IN_SECONDS );
@@ -303,6 +446,11 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 
 			$data = json_decode( wp_remote_retrieve_body( $response ), true );
 			if ( ! is_array( $data ) || empty( $data['location'] ) || ! is_array( $data['location'] ) ) {
+				$existing_valid = get_transient( $cache_key );
+				if ( is_array( $existing_valid ) && empty( $existing_valid['empty'] ) && isset( $existing_valid['payload'] ) ) {
+					$this->runtime_cache[ $cache_key ] = $existing_valid;
+					return $existing_valid;
+				}
 				$empty_marker                      = array( 'empty' => true );
 				$this->runtime_cache[ $cache_key ] = $empty_marker;
 				set_transient( $cache_key, $empty_marker, 15 * MINUTE_IN_SECONDS );
@@ -515,6 +663,8 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				'enable_rich_snippet' => $rich_on,
 				'reviews'             => $sample_reviews,
 				'cached_at'           => $cached_at,
+				'fresh_until'         => time() + ( 6 * HOUR_IN_SECONDS ),
+				'fetched_max_reviews' => $req_max,
 				'payload'             => array(
 					'widget'      => $normalized_widget,
 					'location'    => $normalized_location,
@@ -525,16 +675,17 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			);
 
 			$this->runtime_cache[ $cache_key ] = $record;
-			set_transient( $cache_key, $record, 6 * HOUR_IN_SECONDS );
+			set_transient( $cache_key, $record, 7 * DAY_IN_SECONDS );
+			delete_transient( $lock_key );
 			return $record;
 		}
 
 		/**
 		 * Returns structured reviews payload (`widget`, `location`, `reviews`, `attribution`)
-		 * backed by the shared 6-hour transient cache.
+		 * backed by the shared SWR WordPress transient cache.
 		 *
 		 * @param string $widget_id Public GMBSync Widget ID.
-		 * @param array  $args      Optional args: min_stars, max_reviews, lang, force_refresh, return_wp_error.
+		 * @param array  $args      Optional args: min_stars, max_reviews, lang, force_refresh, allow_sync, return_wp_error.
 		 * @return array|WP_Error
 		 */
 		public function get_widget_payload( $widget_id, $args = array() ) {
@@ -543,6 +694,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				'max_reviews'     => null,
 				'lang'            => '',
 				'force_refresh'   => false,
+				'allow_sync'      => true,
 				'return_wp_error' => false,
 			);
 			$opts     = wp_parse_args( is_array( $args ) ? $args : array(), $defaults );
@@ -550,6 +702,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			$clean           = GMBSync_Plugin::sanitize_identifier( $widget_id );
 			$clean_lang      = self::sanitize_lang( $opts['lang'] );
 			$force_refresh   = (bool) $opts['force_refresh'];
+			$allow_sync      = (bool) $opts['allow_sync'];
 			$return_wp_error = (bool) $opts['return_wp_error'];
 
 			$req_min_stars = null;
@@ -568,22 +721,15 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				}
 			}
 
-			$record = $this->fetch_and_cache_record( $clean, $clean_lang, 0, $force_refresh );
+			$target_min_stars   = ( null !== $req_min_stars ) ? $req_min_stars : 0;
+			$target_max_reviews = ( null !== $req_max_reviews && $req_max_reviews <= 12 ) ? 12 : 50;
+
+			$record = $this->fetch_and_cache_record( $clean, $clean_lang, $target_min_stars, $force_refresh, $allow_sync, $target_max_reviews );
 			if ( is_wp_error( $record ) ) {
 				return $return_wp_error ? $record : array();
 			}
 
-			$payload          = $record['payload'];
-			$widget_min_stars = isset( $payload['widget']['min_stars'] ) ? (int) $payload['widget']['min_stars'] : 4;
-
-			// If the caller explicitly asks for fewer stars than the widget default, fetch the lower-threshold transient.
-			if ( null !== $req_min_stars && $req_min_stars < $widget_min_stars ) {
-				$lower_record = $this->fetch_and_cache_record( $clean, $clean_lang, $req_min_stars, $force_refresh );
-				if ( ! is_wp_error( $lower_record ) && isset( $lower_record['payload'] ) ) {
-					$payload = $lower_record['payload'];
-				}
-			}
-
+			$payload = $record['payload'];
 			$reviews = isset( $payload['reviews'] ) && is_array( $payload['reviews'] ) ? $payload['reviews'] : array();
 
 			if ( null !== $req_min_stars ) {
@@ -606,16 +752,17 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 		}
 
 		/**
-		 * Fetches (and caches for 6 hours) the public widget summary payload for JSON-LD and Settings.
+		 * Fetches (and caches via SWR) the public widget summary payload for JSON-LD and Settings.
 		 *
-		 * Shares the exact same 6-hour transient cache with gmbsync_get_reviews().
+		 * Shares the exact same transient cache with gmbsync_get_reviews().
 		 *
 		 * @param string $widget_id     Public GMBSync Widget ID.
 		 * @param bool   $force_refresh Bypass transient cache when true.
+		 * @param bool   $allow_sync    Allow blocking HTTP fetch on cold cache; false schedules WP-Cron.
 		 * @return array|null
 		 */
-		public function get_widget_summary( $widget_id, $force_refresh = false ) {
-			$record = $this->fetch_and_cache_record( $widget_id, '', 0, (bool) $force_refresh );
+		public function get_widget_summary( $widget_id, $force_refresh = false, $allow_sync = true ) {
+			$record = $this->fetch_and_cache_record( $widget_id, '', 0, (bool) $force_refresh, (bool) $allow_sync, 12 );
 			if ( is_wp_error( $record ) || ! is_array( $record ) ) {
 				return null;
 			}
@@ -685,7 +832,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 		 * @param string $widget_id Public GMBSync Widget ID.
 		 */
 		private function print_schema_for_widget( $widget_id ) {
-			$summary = $this->get_widget_summary( $widget_id );
+			$summary = $this->get_widget_summary( $widget_id, false, false );
 			if ( ! is_array( $summary ) || empty( $summary['enable_rich_snippet'] ) ) {
 				return;
 			}

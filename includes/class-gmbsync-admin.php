@@ -398,7 +398,7 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 								<?php esc_html_e( 'GMBSync - Reviews Widget for Google', 'gmbsync-reviews-widget-for-google' ); ?>
 								<span class="gmbsync-badge-ver"><?php echo esc_html( 'v' . GMBSYNC_VERSION ); ?></span>
 							</h1>
-							<p class="gmbsync-subtitle"><?php esc_html_e( 'Sub-15KB local zero-CLS widgets, Wave-1 SSR AggregateRating JSON-LD, Gutenberg, Elementor & WooCommerce.', 'gmbsync-reviews-widget-for-google' ); ?></p>
+							<p class="gmbsync-subtitle"><?php esc_html_e( 'Sub-25KB local zero-CLS widgets, Wave-1 SSR AggregateRating JSON-LD, Gutenberg, Elementor & WooCommerce.', 'gmbsync-reviews-widget-for-google' ); ?></p>
 						</div>
 					</div>
 					<div>
@@ -554,7 +554,7 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 											'gmbsync_settings[default_render]',
 											$s['default_render'],
 											array(
-												'js'  => __( 'Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
+												'js'  => __( 'Client JS (<25KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
 												'ssr' => __( 'Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google' ),
 											)
 										);
@@ -748,7 +748,7 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 									'',
 									'js',
 									array(
-										'js'  => __( 'Client JS (<15KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
+										'js'  => __( 'Client JS (<25KB, Live Interactive)', 'gmbsync-reviews-widget-for-google' ),
 										'ssr' => __( 'Wave-1 SSR HTML (Zero-JS SEO)', 'gmbsync-reviews-widget-for-google' ),
 									)
 								);

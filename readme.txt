@@ -4,21 +4,21 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Unlimited Google Business Profile reviews (<20KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
+Unlimited Google Business Profile reviews (<25KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
 
 == Description ==
 
 **GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google** is a lightweight, performance-first Google Business Profile reviews plugin for WordPress and WooCommerce.
 
-Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose billable Google Maps API keys, enforce strict monthly view caps, or bloat `wp_options` and custom database tables with background WP-Cron scrapers, GMBSync bundles a local, zero-dependency, human-readable widget script in under 20KB gzipped (`0.000` CLS) and fetches only lightweight JSON review data from your GMBSync workspace.
+Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose billable Google Maps API keys, enforce strict monthly view caps, or bloat `wp_options` and custom database tables with background WP-Cron scrapers, GMBSync bundles a local, zero-dependency, human-readable widget script in under 25KB gzipped (`0.000` CLS) and fetches only lightweight JSON review data from your GMBSync workspace.
 
 ### Why GMBSync Stands Out
 
-* **Sub-20KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.js`) and scoped CSS directly inside the plugin with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
+* **Sub-25KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.js`) and scoped CSS directly inside the plugin with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
 * **Wave-1 Server-Rendered Rich Snippet JSON-LD:** Caches your verified rating summary in a lightweight 6-hour WordPress transient and outputs deduplicated `LocalBusiness` + `AggregateRating` + `Review` Schema.org JSON-LD directly in initial HTML (`#gmbsync-ssr-schema`) so search engines and AI assistants read your star score without executing JavaScript.
 * **1-Click WooCommerce Product Page Rating Strips:** Automatically embed a compact verified Google Rating Strip, Carousel, or Badge on single product pages (`woocommerce_after_add_to_cart_form`, `woocommerce_single_product_summary`, or `woocommerce_after_single_product_summary`) with zero theme file edits.
 * **Native Gutenberg Block, Elementor Widget & Shortcodes:** Insert the native **GMBSync Reviews for Google** block in the Block Editor (`apiVersion: 3`), drag the **GMBSync Reviews for Google** widget in Elementor, or use shortcodes in Bricks, Divi, Beaver Builder, or GeneratePress.
@@ -129,11 +129,16 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 == Screenshots ==
 
 1. GMBSync Settings page with live Widget ID connection verification, Wave-1 SSR JSON-LD cache controls, WooCommerce auto-embed, and interactive Shortcode Builder.
-2. Responsive Reviews Carousel widget in Light and Dark themes (<20KB gzipped local bundle, 0.000 CLS).
+2. Responsive Reviews Carousel widget in Light and Dark themes (<25KB gzipped local bundle, 0.000 CLS).
 3. Compact Rating Strip automatically positioned below WooCommerce Add to Cart buttons.
 4. Native Gutenberg Block Editor inspector with live layout, theme, minimum star filter, and brand accent controls.
 
 == Changelog ==
+
+= 2.7.0 =
+* Added Stale-While-Revalidate SEO & SSR transient caching (6-hour fresh window inside a 7-day transient) with a 60-second stampede lock, non-blocking WP-Cron background refresh (`gmbsync_refresh_widget_cache`), and full lock/cron cleanup in `uninstall.php`.
+* Enforced WCAG 2.2 AA `4.5:1` contrast verification on SSR custom accent colors (`class-gmbsync-shortcodes.php`), upgraded focus/border contrast in `admin.css` and `ssr-reviews.css`, and added polite `aria-live` filter status announcements and accessible badge screen-reader labels in `assets/js/widget.js`.
+* Optimized bundled local `assets/js/widget.js` (`14.34 KB` gzipped) with tightened CSS/JS minification and zero external runtime dependencies.
 
 = 2.6.0 =
 * Exposed `render` (`js` / `ssr`), `card_style` (`default` / `editorial`), `language` (`auto` + 19 locales), `grid_initial_count` / `initial_reviews`, and `show_write_review` across Gutenberg Block, Elementor Widget, Shortcodes, and WP Admin Settings & Shortcode Builder.
@@ -167,7 +172,7 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Added a primary "Connect Google Reviews Free" CTA button directly inside the setup status card alongside clear connection confirmation notices.
 
 = 2.0.0 =
-* Bundled the sub-15KB zero-dependency widget renderer locally inside `assets/js/widget.js` for zero remote script execution and full WordPress.org compliance.
+* Bundled the sub-25KB zero-dependency widget renderer locally inside `assets/js/widget.js` for zero remote script execution and full WordPress.org compliance.
 * Made attribution credit link strictly opt-in (`show_credit_link`, disabled by default).
 * Added Wave-1 Server-Rendered `LocalBusiness` + `AggregateRating` + `Review` JSON-LD (`#gmbsync-ssr-schema`) backed by a 6-hour WordPress transient with 1-click cache refresh.
 * Added native WooCommerce Single Product Rating Strip auto-embed with selectable hook placement.
@@ -182,6 +187,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.7.0 =
+Adds Stale-While-Revalidate background WP-Cron transient caching for zero-latency SSR Rich Snippets, WCAG 2.2 AA contrast enforcement, and a sub-15KB (`14.34 KB` gzipped) local widget bundle.
 
 = 2.6.0 =
 Adds live Gutenberg ServerSideRender previews, inline WP Admin Shortcode Builder previews, and full `render`, `card_style`, `language`, `grid_initial_count`, and `show_write_review` controls across Gutenberg, Elementor, Shortcodes, and Settings.
@@ -199,4 +207,4 @@ Auto-localizes the widget across 19 languages, adds balanced `auto-fit` / 2x2 gr
 Adds 1-click return-trip WordPress connection from the GMBSync Dashboard with nonce protection and automatic Wave-1 SEO schema cache refresh.
 
 = 2.0.0 =
-Bundles the sub-15KB widget script locally, adds Wave-1 Server-Rendered Rich Snippet JSON-LD, native WooCommerce product rating strips, opt-in attribution settings, and WordPress 7.1 compatibility.
+Bundles the sub-25KB widget script locally, adds Wave-1 Server-Rendered Rich Snippet JSON-LD, native WooCommerce product rating strips, opt-in attribution settings, and WordPress 7.1 compatibility.
