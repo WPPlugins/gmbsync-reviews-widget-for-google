@@ -10,7 +10,6 @@
   var PanelBody = components.PanelBody;
   var TextControl = components.TextControl;
   var SelectControl = components.SelectControl;
-  var ToggleControl = components.ToggleControl;
   var ServerSideRender = typeof serverSideRender === 'function'
     ? serverSideRender
     : (serverSideRender && serverSideRender.default ? serverSideRender.default : null);
@@ -68,6 +67,14 @@
       gridInitialCount: { type: 'string', default: '' },
       initialReviews: { type: 'string', default: '' },
       showWriteReview: { type: 'boolean', default: true },
+      showWriteReviewMode: { type: 'string', default: '' },
+      hideTextless: { type: 'string', default: '' },
+      sortBy: { type: 'string', default: '' },
+      includeKeywords: { type: 'string', default: '' },
+      excludeKeywords: { type: 'string', default: '' },
+      floatingPosition: { type: 'string', default: '' },
+      badgeClick: { type: 'string', default: '' },
+      hideMobile: { type: 'string', default: '' },
       accent: { type: 'string', default: '' }
     },
     edit: function (props) {
@@ -77,11 +84,13 @@
 
       var activeId = (attrs.widgetId || cfg.defaultWidgetId || '').trim();
       var activeRender = attrs.render || cfg.defaultRender || 'js';
-      var activeLayout = attrs.layout || cfg.defaultLayout || 'carousel';
+      var activeLayout = attrs.layout || cfg.defaultLayout || 'studio';
       var activeTheme = attrs.theme || cfg.defaultTheme || 'light';
-      var activeStars = attrs.minStars || cfg.defaultMinStars || '4';
+      var activeStars = attrs.minStars || cfg.defaultMinStars || 'studio';
       var gridCountVal = attrs.gridInitialCount !== '' ? attrs.gridInitialCount : (attrs.initialReviews || '');
-      var showWriteVal = attrs.showWriteReview !== false;
+      var showWriteModeVal = attrs.showWriteReviewMode !== ''
+        ? attrs.showWriteReviewMode
+        : (attrs.showWriteReview === false ? 'false' : '');
 
       var blockProps = useBlockProps({
         style: {
@@ -131,6 +140,14 @@
         attrs.gridInitialCount,
         attrs.initialReviews,
         attrs.showWriteReview,
+        attrs.showWriteReviewMode,
+        attrs.hideTextless,
+        attrs.sortBy,
+        attrs.includeKeywords,
+        attrs.excludeKeywords,
+        attrs.floatingPosition,
+        attrs.badgeClick,
+        attrs.hideMobile,
         attrs.accent
       ]);
 
@@ -164,11 +181,12 @@
               label: __('Layout', 'gmbsync-reviews-widget-for-google'),
               value: attrs.layout,
               options: [
-                { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
                 { label: __('Carousel Slider', 'gmbsync-reviews-widget-for-google'), value: 'carousel' },
                 { label: __('Responsive Review Grid', 'gmbsync-reviews-widget-for-google'), value: 'grid' },
                 { label: __('Masonry Wall', 'gmbsync-reviews-widget-for-google'), value: 'masonry' },
                 { label: __('Vertical List', 'gmbsync-reviews-widget-for-google'), value: 'list' },
+                { label: __('Scrolling Ticker', 'gmbsync-reviews-widget-for-google'), value: 'ticker' },
                 { label: __('Compact Rating Strip', 'gmbsync-reviews-widget-for-google'), value: 'strip' },
                 { label: __('Inline Trust Badge', 'gmbsync-reviews-widget-for-google'), value: 'badge' }
               ],
@@ -257,10 +275,79 @@
               ],
               onChange: function (val) { setAttributes({ gridInitialCount: val, initialReviews: val }); }
             }),
-            el(ToggleControl, {
+            el(SelectControl, {
               label: __('Show "Write a Review" Button', 'gmbsync-reviews-widget-for-google'),
-              checked: showWriteVal,
-              onChange: function (val) { setAttributes({ showWriteReview: Boolean(val) }); }
+              value: showWriteModeVal,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Show', 'gmbsync-reviews-widget-for-google'), value: 'true' },
+                { label: __('Hide', 'gmbsync-reviews-widget-for-google'), value: 'false' }
+              ],
+              onChange: function (val) { setAttributes({ showWriteReviewMode: val, showWriteReview: val !== 'false' }); }
+            }),
+            el(SelectControl, {
+              label: __('Sort Reviews', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.sortBy,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Pinned + Newest', 'gmbsync-reviews-widget-for-google'), value: 'pinned_newest' },
+                { label: __('Newest First', 'gmbsync-reviews-widget-for-google'), value: 'newest' },
+                { label: __('Highest Rated First', 'gmbsync-reviews-widget-for-google'), value: 'highest' }
+              ],
+              onChange: function (val) { setAttributes({ sortBy: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Hide Star-Only Reviews (No Text)', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.hideTextless,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Hide Empty Reviews', 'gmbsync-reviews-widget-for-google'), value: 'true' },
+                { label: __('Show All Reviews', 'gmbsync-reviews-widget-for-google'), value: 'false' }
+              ],
+              onChange: function (val) { setAttributes({ hideTextless: val }); }
+            }),
+            el(TextControl, {
+              label: __('Include Keywords (comma-separated)', 'gmbsync-reviews-widget-for-google'),
+              help: __('Leave blank to inherit Widget Studio setting.', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.includeKeywords,
+              onChange: function (val) { setAttributes({ includeKeywords: val }); }
+            }),
+            el(TextControl, {
+              label: __('Exclude Keywords (comma-separated)', 'gmbsync-reviews-widget-for-google'),
+              help: __('Leave blank to inherit Widget Studio setting.', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.excludeKeywords,
+              onChange: function (val) { setAttributes({ excludeKeywords: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Badge Placement', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.floatingPosition,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Inline in Content', 'gmbsync-reviews-widget-for-google'), value: 'inline' },
+                { label: __('Floating Bottom Left', 'gmbsync-reviews-widget-for-google'), value: 'bottom-left' },
+                { label: __('Floating Bottom Right', 'gmbsync-reviews-widget-for-google'), value: 'bottom-right' }
+              ],
+              onChange: function (val) { setAttributes({ floatingPosition: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Badge Click Action', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.badgeClick,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Open Reviews Drawer', 'gmbsync-reviews-widget-for-google'), value: 'drawer' },
+                { label: __('Open Google Review Link', 'gmbsync-reviews-widget-for-google'), value: 'google' }
+              ],
+              onChange: function (val) { setAttributes({ badgeClick: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Hide Badge on Mobile', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.hideMobile,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Hide on Mobile', 'gmbsync-reviews-widget-for-google'), value: 'true' },
+                { label: __('Show on Mobile', 'gmbsync-reviews-widget-for-google'), value: 'false' }
+              ],
+              onChange: function (val) { setAttributes({ hideMobile: val }); }
             }),
             el(TextControl, {
               label: __('Brand Accent Hex', 'gmbsync-reviews-widget-for-google'),
@@ -303,7 +390,7 @@
                           href: cfg.settingsUrl,
                           target: '_blank',
                           rel: 'noopener noreferrer',
-                          style: { display: 'inline-block', marginTop: '8px', fontSize: '12px', fontWeight: 700, color: '#2563eb' }
+                          style: { display: 'inline-block', marginTop: '8px', fontSize: '12px', fontWeight: 700, color: activeTheme === 'dark' ? '#93c5fd' : '#2563eb' }
                         },
                         __('Open Settings -> GMBSync Reviews', 'gmbsync-reviews-widget-for-google')
                       )

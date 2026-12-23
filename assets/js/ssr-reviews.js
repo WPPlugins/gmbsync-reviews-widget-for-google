@@ -100,9 +100,31 @@
     }
 
     // 1. Collect all candidate clamp items (no DOM reads or writes yet)
+    function bindTranslateToggle(btn, scopeCard) {
+      btn.addEventListener('click', function () {
+        var showingOrig = btn.getAttribute('aria-pressed') === 'true';
+        var nextShowOrig = !showingOrig;
+        btn.setAttribute('aria-pressed', nextShowOrig ? 'true' : 'false');
+        var trLang = btn.getAttribute('data-tr-lang') || '';
+        var nodes = scopeCard.querySelectorAll('[data-tr][data-orig]');
+        for (var ni = 0; ni < nodes.length; ni++) {
+          var n = nodes[ni];
+          n.textContent = nextShowOrig ? n.getAttribute('data-orig') : n.getAttribute('data-tr');
+          if (nextShowOrig) {
+            n.setAttribute('lang', '');
+          } else if (trLang) {
+            n.setAttribute('lang', trLang);
+          }
+        }
+      });
+    }
     var clampItems = [];
     for (var ci = 0; ci < cards.length; ci++) {
       var card = cards[ci];
+      var trBtn = card.querySelector('.gmbsync-ssr-tr-btn');
+      if (trBtn) {
+        bindTranslateToggle(trBtn, card);
+      }
       var quoteText = card.querySelector('.gmbsync-ssr-quote-text');
       var quoteParent = card.querySelector('.gmbsync-ssr-quote');
       if (quoteText && quoteParent) {

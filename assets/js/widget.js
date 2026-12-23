@@ -25,6 +25,7 @@
   let CSS_TEXT = '';
   let CSS_SHEET = null;
   let CSS_PROMISE = null;
+  let CSS_FAILED = false;
   let CSS_URL_CACHE = '';
   let LAZY_IO = null;
 
@@ -40,12 +41,12 @@
   }
 
   function ensureCss(url) {
-    if (CSS_SHEET || CSS_TEXT) return Promise.resolve();
+    if (CSS_SHEET || CSS_TEXT || CSS_FAILED) return Promise.resolve();
     if (CSS_PROMISE) return CSS_PROMISE;
     CSS_PROMISE = fetch(url)
       .then((r) => (r.ok ? r.text() : ''))
       .then((txt) => {
-        if (!txt) return;
+        if (!txt) { CSS_FAILED = true; return; }
         CSS_TEXT = txt;
         if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in D && 'adoptedStyleSheets' in ShadowRoot.prototype) {
           try {
@@ -55,7 +56,7 @@
           } catch (_) {}
         }
       })
-      .catch(() => { CSS_PROMISE = null; });
+      .catch(() => { CSS_FAILED = true; });
     return CSS_PROMISE;
   }
 
@@ -370,13 +371,14 @@
 
   const truncText = (str, lim) => (lim > 0 && str.length > lim ? str.slice(0, Math.max(1, lim - 3)).trim() + '\u2026' : str);
 
-  function buildExpandable(tag, cls, textCls, field, raw, limit, t, tr) {
+  function buildExpandable(tag, cls, textCls, field, raw, limit, t, tr, lang) {
     const disp = tr || raw;
     const isLong = limit > 0 && disp.length > limit;
     const shortVal = isLong ? truncText(disp, limit) : disp;
     const rfAttr = (isLong || tr) ? ' data-rf="' + field + '"' : '';
+    const langAttr = tr !== undefined ? ' lang="' + escapeHtml(lang || '') + '"' : '';
     return '<' + tag + ' class="' + cls + '"' + rfAttr + '>' +
-      '<span class="' + textCls + '">' + escapeHtml(shortVal) + '</span>' +
+      '<span class="' + textCls + '"' + langAttr + '>' + escapeHtml(shortVal) + '</span>' +
       (isLong ? btnHtml('gmb-more-btn', 'aria-expanded="false" data-expanded="0"', escapeHtml(t.readMore)) : '') +
       '</' + tag + '>';
   }
@@ -396,9 +398,10 @@
     const trComment = at ? String(rev.translated_comment || '').trim() : '';
     const hasTrC = Boolean(rawComment && trComment && trComment !== rawComment);
     const activeComment = trComment || rawComment;
+    const srcLang = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(String(rev.source_lang || '')) ? String(rev.source_lang) : '';
     const starsVal = Math.max(1, Math.min(5, Math.round(Number(rev.star_rating) || 5)));
     const commentHtml = activeComment
-      ? buildExpandable('p', 'gmb-comment', 'gmb-comment-text', 'c', rawComment || trComment, tl, t, hasTrC ? trComment : '')
+      ? buildExpandable('p', 'gmb-comment', 'gmb-comment-text', 'c', rawComment || trComment, tl, t, hasTrC ? trComment : '', hasTrC ? locale : srcLang)
       : '<p class="gmb-comment gmb-mu" style="font-style:italic">' + escapeHtml(t.starRating.replace('{s}', starsVal)) + '</p>';
 
     const rawReply = String(rev.reply_text || '').trim();
@@ -406,10 +409,10 @@
     const hasTrR = Boolean(rawReply && trReply && trReply !== rawReply);
     const activeReply = trReply || rawReply;
     const replyHtml = showOwnerReplies && activeReply
-      ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div>' + buildExpandable('div', 'gmb-reply-body', 'gmb-reply-text', 'r', rawReply || trReply, tl ? 150 : 0, t, hasTrR ? trReply : '') + '</div>'
+      ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div>' + buildExpandable('div', 'gmb-reply-body', 'gmb-reply-text', 'r', rawReply || trReply, tl ? 150 : 0, t, hasTrR ? trReply : '', hasTrR ? locale : srcLang) + '</div>'
       : '';
     const trToggleHtml = (hasTrC || (showOwnerReplies && hasTrR))
-      ? btnHtml('gmb-tr-btn', 'aria-pressed="false" data-orig-on="0"', escapeHtml(t.showOriginal))
+      ? btnHtml('gmb-tr-btn', 'data-orig-on="0"', escapeHtml(t.showOriginal))
       : '';
 
     const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">' + escapeHtml(t.featured) + '</span>' : '';
@@ -463,7 +466,8 @@
     const tr = cardOpts && cardOpts.at ? String((isReply ? rev.translated_reply : rev.translated_comment) || '').trim() : '';
     const lim = cardOpts ? (isReply ? (cardOpts.tl ? 150 : 0) : (cardOpts.tl || 0)) : 0;
     const useTr = Boolean(tr && tr !== raw);
-    m = { orig: raw || tr, tr: useTr ? tr : '', lim };
+    const srcLang = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(String(rev.source_lang || '')) ? String(rev.source_lang) : '';
+    m = { orig: raw || tr, tr: useTr ? tr : '', lim, sl: srcLang, tl: (cardOpts && cardOpts.l) || 'en' };
     EXP_META.set(el, m);
     return m;
   }
@@ -530,9 +534,9 @@
           if (more) more.style.display = isLong ? '' : 'none';
           const expanded = Boolean(more && isLong && ga(more, 'data-expanded') === '1');
           span.textContent = expanded ? full : shortVal;
+          sa(span, 'lang', nextOrig ? meta.sl : meta.tl);
         });
         sa(btn, 'data-orig-on', nextOrig ? '1' : '0');
-        sa(btn, 'aria-pressed', String(nextOrig));
         btn.textContent = nextOrig ? dict.showTranslation : dict.showOriginal;
         if (cardOpts && cardOpts.ev) emitEv('translate_toggle', cardOpts.ev);
       });
@@ -575,7 +579,7 @@
     function updateAutoplayButton() {
       if (!autoplayBtn) return;
       sa(autoplayBtn, 'aria-pressed', String(userPaused));
-      sa(autoplayBtn, 'aria-label', userPaused ? t.resumeAutoplay : t.pauseAutoplay);
+      sa(autoplayBtn, 'aria-label', t.pauseAutoplay);
       autoplayBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' +
         (userPaused ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/></svg>';
     }
@@ -842,6 +846,19 @@
       if (engine) engine.setHasExpanded(Boolean(qs(root, '.gmb-more-btn[data-expanded="1"]')));
     }, cardOpts.t, data.reviews || [], cardOpts);
 
+    qsa(root, '[data-gmb-mq-toggle]').forEach((btn) => {
+      if (ga(btn, 'data-gmb-bound') === '1') return;
+      sa(btn, 'data-gmb-bound', '1');
+      on(btn, 'click', () => {
+        const wrap = btn.closest('.gmb-mq-wrap');
+        if (!wrap) return;
+        const paused = wrap.classList.toggle('gmb-mq-paused');
+        sa(btn, 'aria-pressed', String(paused));
+        btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' +
+          (paused ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/></svg>';
+      });
+    });
+
     qsa(root, 'a.gmb-cta-btn,a.gmb-badge').forEach((lnk) => {
       if (ga(lnk, 'data-gmb-bound') === '1') return;
       sa(lnk, 'data-gmb-bound', '1');
@@ -890,7 +907,7 @@
     backdrop = ce('div');
     backdrop.id = 'gmb-dr';
     backdrop.className = 'gmb-root gmb-drawer-backdrop ' +
-      ['gmb-dark', 'gmb-editorial', 'gmb-radius-soft', 'gmb-radius-sharp'].filter((c) => root.classList.contains(c)).join(' ');
+      [...root.classList].filter((c) => /^gmb-(dark|auto|editorial|radius-|f-|ts-|bs-)/.test(c)).join(' ');
     backdrop.style.cssText = root.style.cssText;
 
     const renderList = (list) => (list.length
@@ -1060,12 +1077,8 @@
     const prevCleanup = CLEANUPS.get(container);
     if (prevCleanup && typeof prevCleanup.destroy === 'function') prevCleanup.destroy();
 
-    if (!CSS_SHEET && !CSS_TEXT && !CSS_PROMISE) {
+    if (!CSS_SHEET && !CSS_TEXT && !CSS_FAILED) {
       ensureCss(resolveCssUrl(container)).then(() => renderWidget(container, key, data));
-      return;
-    }
-    if (!CSS_SHEET && !CSS_TEXT && CSS_PROMISE) {
-      CSS_PROMISE.then(() => renderWidget(container, key, data));
       return;
     }
     const w = data.widget || {};
@@ -1189,8 +1202,9 @@
           btnHtml('gmb-more-btn', 'data-gmb-open-drawer style="margin:0"', escapeHtml(t.readReviews) + ' &rarr;') +
         '</div>' + watermarkHtml;
     } else {
+      const isTicker = layout === 'ticker';
       const isMulti = layout === 'grid' || layout === 'masonry' || layout === 'list';
-      const isCarousel = !isMulti;
+      const isCarousel = !isMulti && !isTicker;
       const writeBtn = showWriteReviewCta
         ? (writeUrl ? writeLink(writeUrl, t.writeReview) : btnHtml('gmb-cta-btn', 'data-gmb-open-drawer', escapeHtml(t.viewReviews)))
         : '';
@@ -1213,6 +1227,14 @@
       let bodyHtml = '';
       if (!reviews.length) {
         bodyHtml = rawReviews.length ? '<p class="gmb-comment gmb-tc gmb-mu" style="padding:18px 0">' + escapeHtml(t.noMatches) + '</p>' : '';
+      } else if (isTicker) {
+        const mqHtml = cardsHtml(reviews, cardOpts);
+        bodyHtml = '<section class="gmb-mq-wrap" aria-label="' + escapeHtml(bizName) + '">' +
+          btnHtml('gmb-autoplay-btn gmb-mq-btn', 'data-gmb-mq-toggle aria-pressed="false" aria-label="' + escapeHtml(t.pauseAutoplay) + '"', '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>') +
+          '<div class="gmb-mq" style="--gmb-mq-dur:' + Math.max(20, reviews.length * 6) + 's">' +
+            '<div class="gmb-mq-track">' + mqHtml + '</div>' +
+            '<div class="gmb-mq-track" aria-hidden="true" inert>' + mqHtml + '</div>' +
+          '</div></section>';
       } else if (isCarousel) {
         const includeEndCard = reviews.length >= 3 && (totalCount > reviews.length || reviews.length >= 6);
         const totalSlides = reviews.length + (includeEndCard ? 1 : 0);

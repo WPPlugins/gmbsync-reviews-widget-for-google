@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<25KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.8.0
+ * Version: 2.9.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.8.0' );
+	define( 'GMBSYNC_VERSION', '2.9.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -69,16 +69,22 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				'default_widget_id'         => '',
 				'default_location_id'       => '',
 				'default_render'            => 'js',
-				'default_layout'            => 'carousel',
-				'default_theme'             => 'light',
-				'default_card_style'        => 'default',
-				'default_language'          => 'auto',
-				'default_min_stars'         => '4',
-				'default_grid_initial'      => '6',
-				'default_show_write_review' => 1,
-				'default_accent_color'      => '#2563eb',
+				'default_layout'            => '',
+				'default_theme'             => '',
+				'default_card_style'        => '',
+				'default_language'          => '',
+				'default_min_stars'         => '',
+				'default_grid_initial'      => '',
+				'default_show_write_review' => '',
+				'default_accent_color'      => '',
+				'default_hide_textless'     => '',
+				'default_sort_by'           => '',
+				'default_include_keywords'  => '',
+				'default_exclude_keywords'  => '',
+				'default_badge_click'       => '',
+				'default_hide_mobile'       => '',
 				'enable_floating_badge'     => 0,
-				'floating_position'         => 'bottom-left',
+				'floating_position'         => '',
 				'enable_ssr_schema'         => 1,
 				'show_credit_link'          => 0,
 				'enable_woo_strip'          => 0,
@@ -164,6 +170,9 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					'data-sort'             => true,
 					'data-include-keywords' => true,
 					'data-exclude-keywords' => true,
+					'data-css-src'          => true,
+					'data-badge-click'      => true,
+					'data-hide-mobile'      => true,
 				),
 				'strong' => array(),
 			);
@@ -211,22 +220,20 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				return '';
 			}
 
-			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'strip', 'badge' );
-			$layout          = isset( $args['layout'] ) ? strtolower( sanitize_text_field( (string) $args['layout'] ) ) : $settings['default_layout'];
-			if ( ! in_array( $layout, $allowed_layouts, true ) ) {
-				$layout = 'carousel';
-			}
+			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'ticker', 'strip', 'badge' );
+			$raw_layout      = isset( $args['layout'] ) ? strtolower( sanitize_text_field( (string) $args['layout'] ) ) : '';
+			$layout          = in_array( $raw_layout, $allowed_layouts, true ) ? $raw_layout : '';
 
 			$allowed_themes = array( 'light', 'dark', 'auto' );
-			$theme          = isset( $args['theme'] ) ? strtolower( sanitize_text_field( (string) $args['theme'] ) ) : $settings['default_theme'];
-			if ( ! in_array( $theme, $allowed_themes, true ) ) {
-				$theme = 'light';
-			}
+			$raw_theme      = isset( $args['theme'] ) ? strtolower( sanitize_text_field( (string) $args['theme'] ) ) : '';
+			$theme          = in_array( $raw_theme, $allowed_themes, true ) ? $raw_theme : '';
 
-			$min_stars_raw = isset( $args['min_stars'] ) && '' !== (string) $args['min_stars'] ? (string) $args['min_stars'] : (string) $settings['default_min_stars'];
-			$min_stars     = absint( $min_stars_raw );
-			if ( $min_stars < 1 || $min_stars > 5 ) {
-				$min_stars = 4;
+			$min_stars = 0;
+			if ( isset( $args['min_stars'] ) && '' !== trim( (string) $args['min_stars'] ) ) {
+				$parsed_min = absint( $args['min_stars'] );
+				if ( $parsed_min >= 1 && $parsed_min <= 5 ) {
+					$min_stars = $parsed_min;
+				}
 			}
 
 			$max_reviews = isset( $args['max_reviews'] ) && '' !== (string) $args['max_reviews'] ? absint( $args['max_reviews'] ) : 0;
@@ -234,13 +241,18 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				$max_reviews = 50;
 			}
 
-			$accent = isset( $args['accent'] ) && '' !== (string) $args['accent']
+			$accent = ( isset( $args['accent'] ) && '' !== trim( (string) $args['accent'] ) )
 				? self::sanitize_hex( $args['accent'] )
-				: self::sanitize_hex( $settings['default_accent_color'] );
+				: '';
 
 			$position = isset( $args['position'] ) ? strtolower( sanitize_text_field( (string) $args['position'] ) ) : '';
 			if ( ! in_array( $position, array( 'bottom-left', 'bottom-right', 'inline' ), true ) ) {
 				$position = '';
+			}
+
+			$badge_click = isset( $args['badge_click'] ) ? strtolower( sanitize_text_field( (string) $args['badge_click'] ) ) : '';
+			if ( ! in_array( $badge_click, array( 'drawer', 'google' ), true ) ) {
+				$badge_click = '';
 			}
 
 			$show_credit = ! empty( $settings['show_credit_link'] );
@@ -249,6 +261,7 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			}
 
 			$extra_class = isset( $args['class'] ) ? sanitize_html_class( (string) $args['class'] ) : '';
+			$css_url     = GMBSYNC_PLUGIN_URL . 'assets/css/widget' . self::get_asset_suffix() . '.css?ver=' . rawurlencode( GMBSYNC_VERSION );
 
 			wp_enqueue_script( 'gmbsync-widget' );
 
@@ -258,11 +271,18 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 
 			$attrs = array(
 				'data-widget-id="' . esc_attr( $widget_id ) . '"',
-				'data-layout="' . esc_attr( $layout ) . '"',
-				'data-theme="' . esc_attr( $theme ) . '"',
-				'data-min-stars="' . esc_attr( (string) $min_stars ) . '"',
+				'data-css-src="' . esc_url( $css_url ) . '"',
 				'data-show-credit="' . ( $show_credit ? '1' : '0' ) . '"',
 			);
+			if ( '' !== $layout ) {
+				$attrs[] = 'data-layout="' . esc_attr( $layout ) . '"';
+			}
+			if ( '' !== $theme ) {
+				$attrs[] = 'data-theme="' . esc_attr( $theme ) . '"';
+			}
+			if ( $min_stars >= 1 && $min_stars <= 5 ) {
+				$attrs[] = 'data-min-stars="' . esc_attr( (string) $min_stars ) . '"';
+			}
 
 			if ( $max_reviews > 0 ) {
 				$attrs[] = 'data-max-reviews="' . esc_attr( (string) $max_reviews ) . '"';
@@ -272,8 +292,6 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				$raw_initial = (string) $args['initial_reviews'];
 			} elseif ( isset( $args['grid_initial_count'] ) && '' !== trim( (string) $args['grid_initial_count'] ) ) {
 				$raw_initial = (string) $args['grid_initial_count'];
-			} elseif ( 'grid' === $layout && isset( $settings['default_grid_initial'] ) && '' !== trim( (string) $settings['default_grid_initial'] ) ) {
-				$raw_initial = (string) $settings['default_grid_initial'];
 			}
 			if ( '' !== trim( $raw_initial ) ) {
 				$raw_init = strtolower( trim( $raw_initial ) );
@@ -288,8 +306,14 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			if ( ! empty( $accent ) ) {
 				$attrs[] = 'data-accent="' . esc_attr( $accent ) . '"';
 			}
-			if ( ! empty( $position ) && 'inline' !== $position ) {
+			if ( ! empty( $position ) ) {
 				$attrs[] = 'data-position="' . esc_attr( $position ) . '"';
+			}
+			if ( ! empty( $badge_click ) ) {
+				$attrs[] = 'data-badge-click="' . esc_attr( $badge_click ) . '"';
+			}
+			if ( isset( $args['hide_mobile'] ) && '' !== trim( (string) $args['hide_mobile'] ) ) {
+				$attrs[] = 'data-hide-mobile="' . ( filter_var( $args['hide_mobile'], FILTER_VALIDATE_BOOLEAN ) ? '1' : '0' ) . '"';
 			}
 			if ( isset( $args['autoplay'] ) && '' !== (string) $args['autoplay'] ) {
 				$attrs[] = 'data-autoplay="' . esc_attr( filter_var( $args['autoplay'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
@@ -314,8 +338,6 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				$raw_lang = (string) $args['lang'];
 			} elseif ( isset( $args['language'] ) && '' !== (string) $args['language'] ) {
 				$raw_lang = (string) $args['language'];
-			} elseif ( ! empty( $settings['default_language'] ) && 'auto' !== $settings['default_language'] ) {
-				$raw_lang = (string) $settings['default_language'];
 			}
 			if ( '' !== $raw_lang && 'auto' !== strtolower( trim( $raw_lang ) ) ) {
 				$lang = sanitize_text_field( $raw_lang );
@@ -328,8 +350,6 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				$raw_card_style = (string) $args['card_style'];
 			} elseif ( isset( $args['style'] ) && '' !== (string) $args['style'] ) {
 				$raw_card_style = (string) $args['style'];
-			} elseif ( ! empty( $settings['default_card_style'] ) && 'default' !== $settings['default_card_style'] ) {
-				$raw_card_style = (string) $settings['default_card_style'];
 			}
 			if ( '' !== $raw_card_style ) {
 				$card_style = strtolower( sanitize_text_field( $raw_card_style ) );
@@ -346,12 +366,10 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			if ( isset( $args['show_google_icon'] ) && '' !== (string) $args['show_google_icon'] ) {
 				$attrs[] = 'data-show-google-icon="' . esc_attr( filter_var( $args['show_google_icon'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
 			}
-			if ( isset( $args['show_write_review'] ) && '' !== (string) $args['show_write_review'] ) {
+			if ( isset( $args['show_write_review'] ) && '' !== trim( (string) $args['show_write_review'] ) ) {
 				$attrs[] = 'data-show-write-review="' . esc_attr( filter_var( $args['show_write_review'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
-			} elseif ( isset( $settings['default_show_write_review'] ) && empty( $settings['default_show_write_review'] ) ) {
-				$attrs[] = 'data-show-write-review="false"';
 			}
-			if ( isset( $args['hide_textless'] ) && '' !== (string) $args['hide_textless'] ) {
+			if ( isset( $args['hide_textless'] ) && '' !== trim( (string) $args['hide_textless'] ) ) {
 				$attrs[] = 'data-hide-textless="' . esc_attr( filter_var( $args['hide_textless'], FILTER_VALIDATE_BOOLEAN ) ? 'true' : 'false' ) . '"';
 			}
 			$raw_sort = '';
@@ -417,6 +435,7 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 		 */
 		private function init_hooks() {
 			add_action( 'wp_enqueue_scripts', array( $this, 'register_frontend_assets' ) );
+			add_action( 'wp_head', array( $this, 'preload_widget_css' ), 5 );
 			add_filter( 'script_loader_tag', array( $this, 'add_defer_attribute' ), 10, 3 );
 			add_action( 'wp_footer', array( $this, 'render_sitewide_floating_badge' ) );
 			add_filter( 'plugin_action_links_' . GMBSYNC_PLUGIN_BASENAME, array( $this, 'add_plugin_action_links' ) );
@@ -492,6 +511,35 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			if ( ! empty( $settings['enable_floating_badge'] ) && ! empty( $settings['default_widget_id'] ) ) {
 				wp_enqueue_script( 'gmbsync-widget' );
 			}
+		}
+
+		/**
+		 * Emits <link rel="preload" as="style"> for widget CSS when the widget script
+		 * is enqueued or expected on the current request (Perf 9fbe4de1).
+		 */
+		public function preload_widget_css() {
+			if ( is_admin() ) {
+				return;
+			}
+			$should_preload = wp_script_is( 'gmbsync-widget', 'enqueued' ) || wp_script_is( 'gmbsync-widget', 'to_do' );
+			if ( ! $should_preload ) {
+				$settings = self::get_settings();
+				if ( ! empty( $settings['enable_floating_badge'] ) && ! empty( $settings['default_widget_id'] ) ) {
+					$should_preload = true;
+				} elseif ( ! empty( $settings['enable_woo_strip'] ) && ! empty( $settings['default_widget_id'] ) && function_exists( 'is_product' ) && is_product() ) {
+					$should_preload = true;
+				} else {
+					$post = get_post();
+					if ( $post instanceof WP_Post && ( false !== strpos( $post->post_content, '[gmbsync' ) || ( function_exists( 'has_block' ) && has_block( 'gmbsync/reviews-widget', $post ) ) ) ) {
+						$should_preload = true;
+					}
+				}
+			}
+			if ( ! $should_preload ) {
+				return;
+			}
+			$css_url = GMBSYNC_PLUGIN_URL . 'assets/css/widget' . self::get_asset_suffix() . '.css?ver=' . rawurlencode( GMBSYNC_VERSION );
+			echo '<link rel="preload" as="style" href="' . esc_url( $css_url ) . '">' . "\n";
 		}
 
 		/**

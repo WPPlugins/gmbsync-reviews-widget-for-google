@@ -469,10 +469,10 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 
 								<div class="gmbsync-field-group">
 									<label for="gmbsync_default_widget_id">
-										<?php esc_html_e( 'Default Widget ID', 'gmbsync-reviews-widget-for-google' ); ?> <span class="gmbsync-required">*</span>
+										<?php esc_html_e( 'Default Widget ID', 'gmbsync-reviews-widget-for-google' ); ?> <span class="gmbsync-required" aria-hidden="true">*</span>
 									</label>
 									<div class="gmbsync-input-wrap">
-										<input type="text" id="gmbsync_default_widget_id" name="gmbsync_settings[default_widget_id]" value="<?php echo esc_attr( $s['default_widget_id'] ); ?>" placeholder="wdg_..." autocomplete="off">
+										<input type="text" id="gmbsync_default_widget_id" name="gmbsync_settings[default_widget_id]" value="<?php echo esc_attr( $s['default_widget_id'] ); ?>" placeholder="wdg_..." autocomplete="off" aria-required="true">
 										<button type="button" id="gmbsync-verify-btn" class="gmbsync-btn gmbsync-btn-secondary">
 											<?php esc_html_e( 'Verify Connection', 'gmbsync-reviews-widget-for-google' ); ?>
 										</button>

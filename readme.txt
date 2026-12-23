@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,6 +135,13 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.9.0 =
+* Aligned Gutenberg block, Elementor widget, and shortcodes with GMBSync Widget Studio defaults (empty controls now inherit live Studio settings instead of overriding them).
+* Added filtering, sorting (`pinned_newest`/`newest`/`highest`), keyword include/exclude, `ticker` scrolling marquee, floating badge placement, badge click action, and mobile visibility controls across Gutenberg and Elementor.
+* Upgraded Wave-1 SSR (`[gmbsync render="ssr"]`) to render AI Review Summary, custom title & caption, WCAG-checked custom colors/fonts/sizes, translated review text with `"Show original"` toggle, Masonry/List/Ticker CSS layouts, Auto system theme, and floating badge placement.
+* Performance & reliability: added `<link rel="preload" as="style">` for local widget CSS when active and emitted `data-css-src` on widget containers as a fallback when optimizers strip inline scripts.
+* Accessibility: improved dark-theme Gutenberg preview link contrast (`#93c5fd`, `>=7.5:1`) and removed `tabindex="0"` from static non-carousel SSR tracks.
+
 = 2.8.0 =
 * Added dual-file minified storefront assets (`assets/js/widget.min.js` `14,382 B` gzipped, `assets/css/widget.min.css` `3,824 B` gzipped, `assets/js/ssr-reviews.min.js`, and `assets/css/ssr-reviews.min.css`) enqueued automatically unless `SCRIPT_DEBUG` is enabled, while preserving full human-readable source files (`widget.js`, `widget.css`, `ssr-reviews.js`, `ssr-reviews.css`) for WordPress.org Guideline 4 compliance.
 * Extracted stylesheet architecture with shared constructable `CSSStyleSheet` (`adoptedStyleSheets`) across Shadow DOM mounts, canonical multi-widget request deduplication, and `IntersectionObserver` lazy hydration for below-the-fold widgets.
@@ -193,6 +200,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.9.0 =
+Syncs Gutenberg, Elementor, and Wave-1 SSR with full Widget Studio parity (filtering, sorting, ticker layout, AI Review Summary, custom colors/fonts, translations, floating badges), preloads widget CSS, and fixes dark-theme preview contrast and static track focus.
 
 = 2.8.0 =
 Ships dual-file minified production assets (`17.78 KB` combined gzipped JS+CSS, human-readable sources kept), pure-CSS Masonry & List layouts, inline badge + mobile visibility, `auto` system theme, zero-PII GA4/GTM events, and WCAG 2.2 AA keyboard/target-size fixes.

@@ -118,9 +118,16 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 					'defaultLanguage'        => $settings['default_language'],
 					'defaultMinStars'        => $settings['default_min_stars'],
 					'defaultGridInitial'     => $settings['default_grid_initial'],
-					'defaultShowWriteReview' => ! empty( $settings['default_show_write_review'] ),
-					'defaultAccent'          => $settings['default_accent_color'],
-					'languages'              => GMBSync_Plugin::get_supported_languages(),
+					'defaultShowWriteReview'  => isset( $settings['default_show_write_review'] ) ? (string) $settings['default_show_write_review'] : '',
+					'defaultAccent'           => $settings['default_accent_color'],
+					'defaultHideTextless'     => isset( $settings['default_hide_textless'] ) ? (string) $settings['default_hide_textless'] : '',
+					'defaultSortBy'           => isset( $settings['default_sort_by'] ) ? (string) $settings['default_sort_by'] : '',
+					'defaultIncludeKeywords'  => isset( $settings['default_include_keywords'] ) ? (string) $settings['default_include_keywords'] : '',
+					'defaultExcludeKeywords'  => isset( $settings['default_exclude_keywords'] ) ? (string) $settings['default_exclude_keywords'] : '',
+					'defaultFloatingPosition' => isset( $settings['floating_position'] ) ? (string) $settings['floating_position'] : '',
+					'defaultBadgeClick'       => isset( $settings['default_badge_click'] ) ? (string) $settings['default_badge_click'] : '',
+					'defaultHideMobile'       => isset( $settings['default_hide_mobile'] ) ? (string) $settings['default_hide_mobile'] : '',
+					'languages'               => GMBSync_Plugin::get_supported_languages(),
 					'settingsUrl'            => admin_url( 'options-general.php?page=gmbsync-reviews-widget-for-google' ),
 				)
 			);
@@ -180,11 +187,43 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 							'type'    => 'string',
 							'default' => '',
 						),
-						'showWriteReview'  => array(
+						'showWriteReview'     => array(
 							'type'    => 'boolean',
 							'default' => true,
 						),
-						'accent'           => array(
+						'showWriteReviewMode' => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'hideTextless'        => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'sortBy'              => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'includeKeywords'     => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'excludeKeywords'     => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'floatingPosition'    => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'badgeClick'          => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'hideMobile'          => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'accent'              => array(
 							'type'    => 'string',
 							'default' => '',
 						),
@@ -208,20 +247,36 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 				$initial = (string) $attributes['initialReviews'];
 			}
 
+			$show_write_mode = '';
+			if ( isset( $attributes['showWriteReviewMode'] ) && '' !== trim( (string) $attributes['showWriteReviewMode'] ) ) {
+				$show_write_mode = (string) $attributes['showWriteReviewMode'];
+			} elseif ( isset( $attributes['showWriteReview'] ) && false === $attributes['showWriteReview'] ) {
+				$show_write_mode = 'false';
+			} elseif ( isset( $settings['default_show_write_review'] ) && '' !== trim( (string) $settings['default_show_write_review'] ) ) {
+				$show_write_mode = (string) $settings['default_show_write_review'];
+			}
+
 			$args = array(
 				'id'                => ! empty( $attributes['widgetId'] ) ? $attributes['widgetId'] : $settings['default_widget_id'],
 				'render'            => ! empty( $attributes['render'] ) ? $attributes['render'] : $settings['default_render'],
-				'layout'            => ! empty( $attributes['layout'] ) ? $attributes['layout'] : $settings['default_layout'],
-				'theme'             => ! empty( $attributes['theme'] ) ? $attributes['theme'] : $settings['default_theme'],
-				'card_style'        => ! empty( $attributes['cardStyle'] ) ? $attributes['cardStyle'] : $settings['default_card_style'],
+				'layout'            => ! empty( $attributes['layout'] ) ? $attributes['layout'] : '',
+				'theme'             => ! empty( $attributes['theme'] ) ? $attributes['theme'] : '',
+				'card_style'        => ! empty( $attributes['cardStyle'] ) ? $attributes['cardStyle'] : '',
 				'radius'            => ! empty( $attributes['radius'] ) ? $attributes['radius'] : '',
 				'header'            => ! empty( $attributes['header'] ) ? $attributes['header'] : '',
 				'date_format'       => ! empty( $attributes['dateFormat'] ) ? $attributes['dateFormat'] : '',
-				'lang'              => ! empty( $attributes['language'] ) ? $attributes['language'] : $settings['default_language'],
-				'min_stars'         => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : $settings['default_min_stars'],
+				'lang'              => ! empty( $attributes['language'] ) ? $attributes['language'] : '',
+				'min_stars'         => ! empty( $attributes['minStars'] ) ? $attributes['minStars'] : '',
 				'initial_reviews'   => $initial,
-				'show_write_review' => isset( $attributes['showWriteReview'] ) ? ( $attributes['showWriteReview'] ? 'true' : 'false' ) : '',
-				'accent'            => ! empty( $attributes['accent'] ) ? $attributes['accent'] : $settings['default_accent_color'],
+				'show_write_review' => $show_write_mode,
+				'hide_textless'     => isset( $attributes['hideTextless'] ) ? (string) $attributes['hideTextless'] : '',
+				'sort_by'           => ! empty( $attributes['sortBy'] ) ? (string) $attributes['sortBy'] : '',
+				'include_keywords'  => ! empty( $attributes['includeKeywords'] ) ? (string) $attributes['includeKeywords'] : '',
+				'exclude_keywords'  => ! empty( $attributes['excludeKeywords'] ) ? (string) $attributes['excludeKeywords'] : '',
+				'position'          => ! empty( $attributes['floatingPosition'] ) ? (string) $attributes['floatingPosition'] : '',
+				'badge_click'       => ! empty( $attributes['badgeClick'] ) ? (string) $attributes['badgeClick'] : '',
+				'hide_mobile'       => isset( $attributes['hideMobile'] ) ? (string) $attributes['hideMobile'] : '',
+				'accent'            => ! empty( $attributes['accent'] ) ? $attributes['accent'] : '',
 			);
 
 			if ( class_exists( 'GMBSync_Shortcodes' ) ) {

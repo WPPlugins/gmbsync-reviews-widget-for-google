@@ -35,7 +35,7 @@
 .gmb-bs-sm .gmb-comment { font-size: 12.5px; }
 .gmb-bs-lg .gmb-comment { font-size: 15px; }
 @media (max-width: 640px) { .gmb-hide-m { display: none !important; } }
-.gmb-root button { font-family: inherit; color: inherit; }
+.gmb-root :where(button) { font-family: inherit; color: inherit; }
 .gmb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .gmb-flex { display: flex; align-items: center; }
 .gmb-sb { justify-content: space-between; }
@@ -136,6 +136,20 @@
 .gmb-masonry { column-width: 280px; column-gap: 16px; }
 .gmb-masonry > .gmb-card { break-inside: avoid; margin-bottom: 16px; display: inline-flex; width: 100%; }
 .gmb-list { display: flex; flex-direction: column; gap: 12px; }
+.gmb-mq-wrap { position: relative; overflow: hidden; }
+.gmb-mq { display: flex; gap: 16px; width: max-content; }
+.gmb-mq-track { display: flex; gap: 16px; flex-shrink: 0; align-items: stretch; }
+.gmb-mq-track > .gmb-card { width: 320px; max-width: 82vw; flex-shrink: 0; }
+.gmb-mq-btn { position: absolute; top: 8px; right: 8px; z-index: 2; }
+@keyframes gmb-mq { to { transform: translateX(calc(-50% - 8px)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .gmb-mq { animation: gmb-mq var(--gmb-mq-dur, 48s) linear infinite; }
+  .gmb-mq-wrap:hover .gmb-mq, .gmb-mq-wrap:focus-within .gmb-mq, .gmb-mq-paused .gmb-mq { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gmb-mq { width: 100%; overflow-x: auto; }
+  .gmb-mq-track[aria-hidden="true"], .gmb-mq-btn { display: none; }
+}
 .gmb-grid-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .gmb-load-more-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 9px 20px; border-radius: var(--gmb-radius-btn); background: var(--gmb-bg); color: var(--gmb-text); box-shadow: var(--gmb-shadow); font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: .15s; }
 .gmb-load-more-btn:hover { border-color: var(--gmb-accent-ink); color: var(--gmb-accent-ink); background: var(--gmb-surface); }

@@ -88,6 +88,9 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 					'sort_by'                => '',
 					'include_keywords'       => '',
 					'exclude_keywords'       => '',
+					'position'               => '',
+					'badge_click'            => '',
+					'hide_mobile'            => '',
 					'class'                  => '',
 				),
 				$raw_atts,
@@ -283,7 +286,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 			wp_enqueue_script( 'gmbsync-ssr-reviews' );
 
-			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'strip', 'badge' );
+			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'ticker', 'strip', 'badge' );
 			$layout          = isset( $widget['layout_type'] ) ? strtolower( (string) $widget['layout_type'] ) : 'carousel';
 			if ( isset( $raw_atts['layout'] ) && '' !== (string) $raw_atts['layout'] ) {
 				$layout = strtolower( sanitize_text_field( (string) $a['layout'] ) );
@@ -296,7 +299,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			if ( isset( $raw_atts['theme'] ) && '' !== (string) $raw_atts['theme'] ) {
 				$theme = strtolower( sanitize_text_field( (string) $a['theme'] ) );
 			}
-			if ( ! in_array( $theme, array( 'light', 'dark' ), true ) ) {
+			if ( ! in_array( $theme, array( 'light', 'dark', 'auto' ), true ) ) {
 				$theme = 'light';
 			}
 
@@ -388,13 +391,52 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 
 			$extra_class = isset( $a['class'] ) ? sanitize_html_class( (string) $a['class'] ) : '';
-			$classes     = array(
+			$font_family = isset( $widget['font_family'] ) ? strtolower( (string) $widget['font_family'] ) : 'inherit';
+			if ( ! in_array( $font_family, array( 'inherit', 'system', 'serif', 'mono' ), true ) ) {
+				$font_family = 'inherit';
+			}
+			$title_size = isset( $widget['title_size'] ) ? strtolower( (string) $widget['title_size'] ) : 'md';
+			if ( ! in_array( $title_size, array( 'sm', 'md', 'lg' ), true ) ) {
+				$title_size = 'md';
+			}
+			$body_size = isset( $widget['body_size'] ) ? strtolower( (string) $widget['body_size'] ) : 'md';
+			if ( ! in_array( $body_size, array( 'sm', 'md', 'lg' ), true ) ) {
+				$body_size = 'md';
+			}
+			$floating_pos = isset( $widget['floating_position'] ) ? strtolower( (string) $widget['floating_position'] ) : 'inline';
+			if ( isset( $raw_atts['position'] ) && '' !== trim( (string) $raw_atts['position'] ) ) {
+				$floating_pos = strtolower( sanitize_text_field( (string) $a['position'] ) );
+			}
+			if ( ! in_array( $floating_pos, array( 'inline', 'bottom-left', 'bottom-right' ), true ) ) {
+				$floating_pos = 'inline';
+			}
+			$hide_mobile = ! empty( $widget['hide_mobile'] );
+			if ( isset( $raw_atts['hide_mobile'] ) && '' !== trim( (string) $raw_atts['hide_mobile'] ) ) {
+				$hide_mobile = filter_var( $a['hide_mobile'], FILTER_VALIDATE_BOOLEAN );
+			}
+
+			$classes = array(
 				'gmbsync-ssr',
 				'gmbsync-ssr--' . $layout,
 				'gmbsync-ssr--' . $style,
 				'gmbsync-ssr--' . $theme,
 				'gmbsync-ssr--radius-' . $radius,
 			);
+			if ( 'inherit' !== $font_family ) {
+				$classes[] = 'gmbsync-ssr--font-' . $font_family;
+			}
+			if ( 'md' !== $title_size ) {
+				$classes[] = 'gmbsync-ssr--title-' . $title_size;
+			}
+			if ( 'md' !== $body_size ) {
+				$classes[] = 'gmbsync-ssr--body-' . $body_size;
+			}
+			if ( 'badge' === $layout && in_array( $floating_pos, array( 'bottom-left', 'bottom-right' ), true ) ) {
+				$classes[] = 'gmbsync-ssr--floating-' . $floating_pos;
+			}
+			if ( 'badge' === $layout && $hide_mobile ) {
+				$classes[] = 'gmbsync-ssr--hide-mobile';
+			}
 			if ( '' !== $extra_class ) {
 				$classes[] = $extra_class;
 			}
@@ -402,13 +444,37 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$classes[] = 'gmbsync-ssr--few';
 			}
 
-			$surface_hex  = ( 'dark' === $theme ) ? '#0f172a' : '#ffffff';
-			$inline_style = '';
-			if ( '' !== $accent && self::hex_contrast_ratio( $accent, $surface_hex ) >= 4.5 ) {
-				$inline_style = ' style="--gmbsync-accent:' . esc_attr( $accent ) . ';"';
+			$surface_hex = ( 'dark' === $theme ) ? '#0f172a' : '#ffffff';
+			$style_vars  = array();
+			$card_bg     = isset( $widget['card_bg_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['card_bg_color'] ) : '';
+			$text_col    = isset( $widget['text_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['text_color'] ) : '';
+			$star_col    = isset( $widget['star_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['star_color'] ) : '';
+			if ( '' !== $card_bg ) {
+				$surface_hex  = $card_bg;
+				$style_vars[] = '--gmbsync-surface:' . $card_bg;
+				$style_vars[] = '--gmbsync-bg:' . $card_bg;
 			}
+			if ( '' !== $text_col && self::hex_contrast_ratio( $text_col, $surface_hex ) >= 4.5 ) {
+				$style_vars[] = '--gmbsync-text:' . $text_col;
+			}
+			if ( '' !== $star_col && self::hex_contrast_ratio( $star_col, $surface_hex ) >= 3.0 ) {
+				$style_vars[] = '--gmbsync-star:' . $star_col;
+			}
+			if ( '' !== $accent && self::hex_contrast_ratio( $accent, $surface_hex ) >= 4.5 ) {
+				$style_vars[] = '--gmbsync-accent:' . $accent;
+			}
+			$inline_style = ! empty( $style_vars ) ? ' style="' . esc_attr( implode( ';', $style_vars ) . ';' ) . '"' : '';
 
-			$i18n           = isset( $widget['i18n'] ) && is_array( $widget['i18n'] ) ? $widget['i18n'] : array();
+			$i18n                = isset( $widget['i18n'] ) && is_array( $widget['i18n'] ) ? $widget['i18n'] : array();
+			$custom_title        = isset( $widget['custom_title'] ) ? trim( (string) $widget['custom_title'] ) : '';
+			$custom_caption      = isset( $widget['custom_caption'] ) ? trim( (string) $widget['custom_caption'] ) : '';
+			$display_title       = '' !== $custom_title ? $custom_title : $biz_name;
+			$ai_summary_text     = ( ! empty( $widget['show_ai_summary'] ) && isset( $data['ai_summary'] ) ) ? trim( (string) $data['ai_summary'] ) : '';
+			$auto_translate      = ! empty( $widget['auto_translate_reviews'] );
+			$target_lang         = isset( $widget['language'] ) ? sanitize_text_field( (string) $widget['language'] ) : '';
+			$show_original_lbl   = ! empty( $i18n['showOriginal'] ) ? $i18n['showOriginal'] : __( 'Show original', 'gmbsync-reviews-widget-for-google' );
+			$show_translate_lbl  = ! empty( $i18n['showTranslation'] ) ? $i18n['showTranslation'] : __( 'Show translation', 'gmbsync-reviews-widget-for-google' );
+			$ai_summary_lbl      = ! empty( $i18n['aiSummary'] ) ? $i18n['aiSummary'] : __( 'AI Review Summary', 'gmbsync-reviews-widget-for-google' );
 			$read_more_lbl  = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
 			$show_less_lbl  = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
 			$load_more_lbl  = ! empty( $i18n['loadMoreReviews'] ) ? $i18n['loadMoreReviews'] : __( 'Load more reviews', 'gmbsync-reviews-widget-for-google' );
@@ -482,8 +548,11 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			if ( 'hidden' !== $header_style ) {
 				$html .= '<header class="gmbsync-ssr-header gmbsync-ssr-header--' . esc_attr( $header_style ) . '">';
 				$html .= '<div class="gmbsync-ssr-header-main">';
-				if ( 'full' === $header_style && '' !== $biz_name ) {
-					$html .= '<h3 class="gmbsync-ssr-title">' . esc_html( $biz_name ) . '</h3>';
+				if ( 'full' === $header_style && '' !== $display_title ) {
+					$html .= '<h3 class="gmbsync-ssr-title">' . esc_html( $display_title ) . '</h3>';
+				}
+				if ( 'full' === $header_style && '' !== $custom_caption ) {
+					$html .= '<p class="gmbsync-ssr-caption">' . esc_html( $custom_caption ) . '</p>';
 				}
 				$html .= '<div class="gmbsync-ssr-rating-row">';
 				if ( $show_google_icon ) {
@@ -512,7 +581,18 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$html .= '</header>';
 			}
 
+			if ( '' !== $ai_summary_text ) {
+				$html .= '<aside class="gmbsync-ssr-ai-summary" aria-label="' . esc_attr( $ai_summary_lbl ) . '">';
+				$html .= '<div class="gmbsync-ssr-ai-title">';
+				$html .= '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>';
+				$html .= '<span>' . esc_html( $ai_summary_lbl ) . '</span>';
+				$html .= '</div>';
+				$html .= '<p class="gmbsync-ssr-ai-text">' . esc_html( $ai_summary_text ) . '</p>';
+				$html .= '</aside>';
+			}
+
 			$is_carousel = ( 'carousel' === $layout );
+			$is_ticker   = ( 'ticker' === $layout );
 			$has_nav     = ( $is_carousel && $show_controls && count( $reviews ) > 1 );
 
 			$html .= '<div class="gmbsync-ssr-viewport">';
@@ -524,68 +604,95 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 
 			$track_label = __( 'Customer reviews', 'gmbsync-reviews-widget-for-google' );
-			$html       .= '<div class="gmbsync-ssr-track" role="region" aria-label="' . esc_attr( $track_label ) . '" tabindex="0">';
+			$track_tab   = $is_carousel ? ' tabindex="0"' : '';
+			$ticker_sty  = $is_ticker ? ' style="--gmbsync-marquee-dur:' . esc_attr( (string) max( 14, count( $reviews ) * 6 ) ) . 's;"' : '';
+			$html       .= '<div class="gmbsync-ssr-track" role="region" aria-label="' . esc_attr( $track_label ) . '"' . $track_tab . $ticker_sty . '>';
 
+			$track_cards_html = '';
 			foreach ( $reviews as $review ) {
-				$star        = isset( $review['star_rating'] ) ? max( 1, min( 5, (int) $review['star_rating'] ) ) : 5;
-				$author_name = isset( $review['reviewer_name'] ) && '' !== $review['reviewer_name']
+				$star          = isset( $review['star_rating'] ) ? max( 1, min( 5, (int) $review['star_rating'] ) ) : 5;
+				$author_name   = isset( $review['reviewer_name'] ) && '' !== $review['reviewer_name']
 					? (string) $review['reviewer_name']
 					: __( 'Verified Customer', 'gmbsync-reviews-widget-for-google' );
-				$comment     = isset( $review['comment'] ) ? trim( (string) $review['comment'] ) : '';
-				$reply_text  = isset( $review['reply_text'] ) ? trim( (string) $review['reply_text'] ) : '';
-				$photo_url   = isset( $review['reviewer_photo_url'] ) ? (string) $review['reviewer_photo_url'] : '';
-				$date_iso    = isset( $review['date_iso'] ) ? (string) $review['date_iso'] : '';
-				$date_label  = $show_date ? $this->format_ssr_date( $review, $date_format ) : '';
+				$orig_comment  = isset( $review['comment'] ) ? trim( (string) $review['comment'] ) : '';
+				$tr_comment    = ( $auto_translate && isset( $review['translated_comment'] ) ) ? trim( (string) $review['translated_comment'] ) : '';
+				$has_tr_comm   = ( '' !== $tr_comment && $tr_comment !== $orig_comment );
+				$comment       = $has_tr_comm ? $tr_comment : $orig_comment;
+				$orig_reply    = isset( $review['reply_text'] ) ? trim( (string) $review['reply_text'] ) : '';
+				$tr_reply      = ( $auto_translate && isset( $review['translated_reply'] ) ) ? trim( (string) $review['translated_reply'] ) : '';
+				$has_tr_reply  = ( '' !== $tr_reply && $tr_reply !== $orig_reply );
+				$reply_text    = $has_tr_reply ? $tr_reply : $orig_reply;
+				$photo_url     = isset( $review['reviewer_photo_url'] ) ? (string) $review['reviewer_photo_url'] : '';
+				$date_iso      = isset( $review['date_iso'] ) ? (string) $review['date_iso'] : '';
+				$date_label    = $show_date ? $this->format_ssr_date( $review, $date_format ) : '';
+				$valid_tr_lang = ( '' !== $target_lang && preg_match( '/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/', $target_lang ) ) ? $target_lang : '';
 
-				$html .= '<figure class="gmbsync-ssr-card">';
+				$card_html  = '<figure class="gmbsync-ssr-card">';
 
-				$html .= '<div class="gmbsync-ssr-card-top">';
-				$html .= $this->render_ssr_stars( $star );
+				$card_html .= '<div class="gmbsync-ssr-card-top">';
+				$card_html .= $this->render_ssr_stars( $star );
 				if ( $show_google_icon ) {
-					$html .= $this->get_google_icon_svg();
+					$card_html .= $this->get_google_icon_svg();
 				} else {
-					$html .= '<span class="gmbsync-ssr-source-text">' . esc_html__( 'Google', 'gmbsync-reviews-widget-for-google' ) . '</span>';
+					$card_html .= '<span class="gmbsync-ssr-source-text">' . esc_html__( 'Google', 'gmbsync-reviews-widget-for-google' ) . '</span>';
 				}
-				$html .= '</div>';
+				$card_html .= '</div>';
 
 				if ( '' !== $comment ) {
-					$html .= '<blockquote class="gmbsync-ssr-quote">';
-					$html .= '<p class="gmbsync-ssr-quote-text">' . esc_html( $comment ) . '</p>';
-					$html .= '</blockquote>';
+					$comm_lang  = ( $has_tr_comm && '' !== $valid_tr_lang ) ? ' lang="' . esc_attr( $valid_tr_lang ) . '"' : '';
+					$card_html .= '<blockquote class="gmbsync-ssr-quote">';
+					$card_html .= '<p class="gmbsync-ssr-quote-text"' . $comm_lang . ( $has_tr_comm ? ' data-tr="' . esc_attr( $tr_comment ) . '" data-orig="' . esc_attr( $orig_comment ) . '"' : '' ) . '>' . esc_html( $comment ) . '</p>';
+					$card_html .= '</blockquote>';
 				}
 
 				if ( $show_owner_replies && '' !== $reply_text ) {
-					$owner_lbl = ! empty( $i18n['ownerResponse'] )
+					$owner_lbl  = ! empty( $i18n['ownerResponse'] )
 						? $i18n['ownerResponse']
 						: ( ! empty( $i18n['ownerReply'] ) ? $i18n['ownerReply'] : __( 'Response from the owner', 'gmbsync-reviews-widget-for-google' ) );
-					$html     .= '<div class="gmbsync-ssr-reply">';
-					$html     .= '<span class="gmbsync-ssr-reply-label">' . esc_html( $owner_lbl ) . '</span>';
-					$html     .= '<p class="gmbsync-ssr-reply-text">' . esc_html( $reply_text ) . '</p>';
-					$html     .= '</div>';
+					$rep_lang   = ( $has_tr_reply && '' !== $valid_tr_lang ) ? ' lang="' . esc_attr( $valid_tr_lang ) . '"' : '';
+					$card_html .= '<div class="gmbsync-ssr-reply">';
+					$card_html .= '<span class="gmbsync-ssr-reply-label">' . esc_html( $owner_lbl ) . '</span>';
+					$card_html .= '<p class="gmbsync-ssr-reply-text"' . $rep_lang . ( $has_tr_reply ? ' data-tr="' . esc_attr( $tr_reply ) . '" data-orig="' . esc_attr( $orig_reply ) . '"' : '' ) . '>' . esc_html( $reply_text ) . '</p>';
+					$card_html .= '</div>';
 				}
 
-				$html .= '<figcaption class="gmbsync-ssr-author">';
+				if ( $has_tr_comm || ( $show_owner_replies && $has_tr_reply ) ) {
+					$card_html .= '<button type="button" class="gmbsync-ssr-tr-btn" aria-pressed="false" data-tr-lang="' . esc_attr( $valid_tr_lang ) . '" data-lbl-orig="' . esc_attr( $show_original_lbl ) . '" data-lbl-tr="' . esc_attr( $show_translate_lbl ) . '">' . esc_html( $show_original_lbl ) . '</button>';
+				}
+
+				$card_html .= '<figcaption class="gmbsync-ssr-author">';
 				if ( $show_photo ) {
 					if ( '' !== $photo_url ) {
-						$html .= '<img class="gmbsync-ssr-avatar" src="' . esc_url( $photo_url ) . '" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+						$card_html .= '<img class="gmbsync-ssr-avatar" src="' . esc_url( $photo_url ) . '" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
 					} else {
-						$initial = function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $author_name, 0, 1 ) ) : strtoupper( substr( $author_name, 0, 1 ) );
-						$html   .= '<span class="gmbsync-ssr-initial" aria-hidden="true">' . esc_html( $initial ) . '</span>';
+						$initial    = function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $author_name, 0, 1 ) ) : strtoupper( substr( $author_name, 0, 1 ) );
+						$card_html .= '<span class="gmbsync-ssr-initial" aria-hidden="true">' . esc_html( $initial ) . '</span>';
 					}
 				}
-				$html .= '<div class="gmbsync-ssr-author-meta">';
-				$html .= '<span class="gmbsync-ssr-author-name">' . esc_html( $author_name ) . '</span>';
+				$card_html .= '<div class="gmbsync-ssr-author-meta">';
+				$card_html .= '<span class="gmbsync-ssr-author-name">' . esc_html( $author_name ) . '</span>';
 				if ( '' !== $date_label ) {
 					if ( '' !== $date_iso ) {
-						$html .= '<time class="gmbsync-ssr-date" datetime="' . esc_attr( $date_iso ) . '">' . esc_html( $date_label ) . '</time>';
+						$card_html .= '<time class="gmbsync-ssr-date" datetime="' . esc_attr( $date_iso ) . '">' . esc_html( $date_label ) . '</time>';
 					} else {
-						$html .= '<span class="gmbsync-ssr-date">' . esc_html( $date_label ) . '</span>';
+						$card_html .= '<span class="gmbsync-ssr-date">' . esc_html( $date_label ) . '</span>';
 					}
 				}
-				$html .= '</div>';
-				$html .= '</figcaption>';
+				$card_html .= '</div>';
+				$card_html .= '</figcaption>';
 
-				$html .= '</figure>';
+				$card_html        .= '</figure>';
+				$track_cards_html .= $card_html;
+			}
+
+			$html .= $track_cards_html;
+			if ( $is_ticker && count( $reviews ) > 1 ) {
+				$clone_html = str_replace(
+					array( '<figure class="gmbsync-ssr-card">', '<button type="button"' ),
+					array( '<figure class="gmbsync-ssr-card" aria-hidden="true" data-ticker-clone="1">', '<button type="button" tabindex="-1"' ),
+					$track_cards_html
+				);
+				$html      .= $clone_html;
 			}
 
 			$html .= '</div>'; // .gmbsync-ssr-track

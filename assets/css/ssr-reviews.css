@@ -617,3 +617,174 @@
   outline: 2px solid var(--gmbsync-accent);
   outline-offset: 2px;
 }
+
+/* Auto System Theme (matches prefers-color-scheme: dark) */
+@media (prefers-color-scheme: dark) {
+  .gmbsync-ssr--auto {
+    --gmbsync-accent: #93c5fd;
+    --gmbsync-bg: #0f172a;
+    --gmbsync-surface: #0f172a;
+    --gmbsync-surface-subtle: #1e293b;
+    --gmbsync-border: rgba(148, 163, 184, 0.18);
+    --gmbsync-control-border: #94a3b8;
+    --gmbsync-text: #f8fafc;
+    --gmbsync-muted: #cbd5e1;
+    --gmbsync-star: #f59e0b;
+    --gmbsync-star-empty: #94a3b8;
+    --gmbsync-dot: #94a3b8;
+    --gmbsync-shadow: none;
+    background-color: var(--gmbsync-bg);
+    padding: 20px;
+    border-radius: var(--gmbsync-radius);
+  }
+}
+
+/* Font Family & Size Variants (Widget Studio Parity) */
+.gmbsync-ssr--font-system { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.gmbsync-ssr--font-serif { font-family: Georgia, Cambria, "Times New Roman", serif; }
+.gmbsync-ssr--font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.gmbsync-ssr--title-sm .gmbsync-ssr-title { font-size: 0.9375rem; }
+.gmbsync-ssr--title-lg .gmbsync-ssr-title { font-size: 1.375rem; }
+.gmbsync-ssr--body-sm .gmbsync-ssr-quote-text { font-size: 0.8125rem; }
+.gmbsync-ssr--body-lg .gmbsync-ssr-quote-text { font-size: 1.0625rem; }
+
+.gmbsync-ssr-caption {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--gmbsync-muted);
+  line-height: 1.45;
+}
+
+/* AI Review Summary Card */
+.gmbsync-ssr-ai-summary {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--gmbsync-radius);
+  border: 1px solid var(--gmbsync-border);
+  background: var(--gmbsync-surface-subtle);
+}
+
+.gmbsync-ssr-ai-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gmbsync-accent);
+  margin-bottom: 6px;
+}
+
+.gmbsync-ssr-ai-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--gmbsync-text);
+}
+
+/* Translation Toggle Button */
+.gmbsync-ssr-tr-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gmbsync-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gmbsync-ssr-tr-btn:hover { text-decoration: underline; }
+.gmbsync-ssr-tr-btn:focus-visible { outline: 2px solid var(--gmbsync-accent); outline-offset: 2px; border-radius: 3px; }
+
+/* Masonry, List & Ticker Layouts */
+.gmbsync-ssr--masonry .gmbsync-ssr-track {
+  display: block;
+  column-width: 280px;
+  column-gap: 16px;
+  overflow-x: visible;
+  scroll-snap-type: none;
+  padding: 0;
+}
+
+.gmbsync-ssr--masonry .gmbsync-ssr-card {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  display: inline-flex;
+  width: 100%;
+}
+
+.gmbsync-ssr--list .gmbsync-ssr-track {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: visible;
+  scroll-snap-type: none;
+  padding: 0;
+}
+
+.gmbsync-ssr--ticker .gmbsync-ssr-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.gmbsync-ssr--ticker .gmbsync-ssr-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  overflow-x: visible;
+  scroll-snap-type: none;
+}
+
+.gmbsync-ssr--ticker .gmbsync-ssr-card {
+  flex: 0 0 300px;
+  width: 300px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gmbsync-ssr--ticker .gmbsync-ssr-track {
+    animation: gmbsync-ssr-marquee var(--gmbsync-marquee-dur, 36s) linear infinite;
+  }
+  .gmbsync-ssr--ticker .gmbsync-ssr-viewport:hover .gmbsync-ssr-track,
+  .gmbsync-ssr--ticker .gmbsync-ssr-viewport:focus-within .gmbsync-ssr-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gmbsync-ssr--ticker .gmbsync-ssr-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .gmbsync-ssr--ticker [data-ticker-clone="1"] {
+    display: none;
+  }
+}
+
+@keyframes gmbsync-ssr-marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* Floating Badge Placement & Mobile Hide */
+.gmbsync-ssr--floating-left,
+.gmbsync-ssr--floating-right {
+  position: fixed;
+  bottom: 18px;
+  z-index: 999990;
+  width: auto;
+  max-width: calc(100vw - 24px);
+}
+
+.gmbsync-ssr--floating-left { left: 18px; }
+.gmbsync-ssr--floating-right { right: 18px; }
+
+@media (max-width: 640px) {
+  .gmbsync-ssr--floating-left { left: 12px; bottom: 12px; }
+  .gmbsync-ssr--floating-right { right: 12px; bottom: 12px; }
+  .gmbsync-ssr--hide-mobile { display: none !important; }
+}

@@ -102,11 +102,12 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 					'type'    => \Elementor\Controls_Manager::SELECT,
 					'default' => '',
 					'options' => array(
-						''         => esc_html__( 'Use Default', 'gmbsync-reviews-widget-for-google' ),
+						''         => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
 						'carousel' => esc_html__( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ),
 						'grid'     => esc_html__( 'Responsive Grid', 'gmbsync-reviews-widget-for-google' ),
 						'masonry'  => esc_html__( 'Masonry Wall', 'gmbsync-reviews-widget-for-google' ),
 						'list'     => esc_html__( 'Vertical List', 'gmbsync-reviews-widget-for-google' ),
+						'ticker'   => esc_html__( 'Scrolling Ticker', 'gmbsync-reviews-widget-for-google' ),
 						'strip'    => esc_html__( 'Product Rating Strip', 'gmbsync-reviews-widget-for-google' ),
 						'badge'    => esc_html__( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ),
 					),
@@ -235,12 +236,106 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 			$this->add_control(
 				'show_write_review',
 				array(
-					'label'        => esc_html__( 'Show "Write a Review" Button', 'gmbsync-reviews-widget-for-google' ),
-					'type'         => \Elementor\Controls_Manager::SWITCHER,
-					'label_on'     => esc_html__( 'Show', 'gmbsync-reviews-widget-for-google' ),
-					'label_off'    => esc_html__( 'Hide', 'gmbsync-reviews-widget-for-google' ),
-					'return_value' => 'yes',
-					'default'      => 'yes',
+					'label'   => esc_html__( 'Show "Write a Review" Button', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''      => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'true'  => esc_html__( 'Show', 'gmbsync-reviews-widget-for-google' ),
+						'false' => esc_html__( 'Hide', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
+				'sort_by',
+				array(
+					'label'   => esc_html__( 'Sort Reviews', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''              => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'pinned_newest' => esc_html__( 'Pinned + Newest', 'gmbsync-reviews-widget-for-google' ),
+						'newest'        => esc_html__( 'Newest First', 'gmbsync-reviews-widget-for-google' ),
+						'highest'       => esc_html__( 'Highest Rated First', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
+				'hide_textless',
+				array(
+					'label'   => esc_html__( 'Hide Star-Only Reviews (No Text)', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''      => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'true'  => esc_html__( 'Hide Empty Reviews', 'gmbsync-reviews-widget-for-google' ),
+						'false' => esc_html__( 'Show All Reviews', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
+				'include_keywords',
+				array(
+					'label'       => esc_html__( 'Include Keywords', 'gmbsync-reviews-widget-for-google' ),
+					'type'        => \Elementor\Controls_Manager::TEXT,
+					'placeholder' => 'e.g. fast, friendly',
+					'description' => esc_html__( 'Comma-separated. Leave blank to inherit Widget Studio setting.', 'gmbsync-reviews-widget-for-google' ),
+				)
+			);
+
+			$this->add_control(
+				'exclude_keywords',
+				array(
+					'label'       => esc_html__( 'Exclude Keywords', 'gmbsync-reviews-widget-for-google' ),
+					'type'        => \Elementor\Controls_Manager::TEXT,
+					'placeholder' => 'e.g. parking',
+					'description' => esc_html__( 'Comma-separated. Leave blank to inherit Widget Studio setting.', 'gmbsync-reviews-widget-for-google' ),
+				)
+			);
+
+			$this->add_control(
+				'floating_position',
+				array(
+					'label'   => esc_html__( 'Badge Placement', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''             => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'inline'       => esc_html__( 'Inline in Section', 'gmbsync-reviews-widget-for-google' ),
+						'bottom-left'  => esc_html__( 'Floating Bottom Left', 'gmbsync-reviews-widget-for-google' ),
+						'bottom-right' => esc_html__( 'Floating Bottom Right', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
+				'badge_click',
+				array(
+					'label'   => esc_html__( 'Badge Click Action', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''       => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'drawer' => esc_html__( 'Open Reviews Drawer', 'gmbsync-reviews-widget-for-google' ),
+						'google' => esc_html__( 'Open Google Review Link', 'gmbsync-reviews-widget-for-google' ),
+					),
+				)
+			);
+
+			$this->add_control(
+				'hide_mobile',
+				array(
+					'label'   => esc_html__( 'Hide Badge on Mobile', 'gmbsync-reviews-widget-for-google' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => '',
+					'options' => array(
+						''      => esc_html__( 'Use Studio Default', 'gmbsync-reviews-widget-for-google' ),
+						'true'  => esc_html__( 'Hide on Mobile', 'gmbsync-reviews-widget-for-google' ),
+						'false' => esc_html__( 'Show on Mobile', 'gmbsync-reviews-widget-for-google' ),
+					),
 				)
 			);
 
@@ -270,21 +365,38 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 				$initial = (string) $vals['initial_reviews'];
 			}
 
+			$show_write_val = '';
+			if ( isset( $vals['show_write_review'] ) ) {
+				$raw_sw = strtolower( trim( (string) $vals['show_write_review'] ) );
+				if ( in_array( $raw_sw, array( 'true', 'false' ), true ) ) {
+					$show_write_val = $raw_sw;
+				} elseif ( 'yes' === $raw_sw ) {
+					$show_write_val = 'true';
+				}
+			}
+
 			$render_mode = ! empty( $vals['render'] ) ? strtolower( (string) $vals['render'] ) : strtolower( (string) $settings['default_render'] );
 			$args        = array(
 				'id'                => ! empty( $vals['widget_id'] ) ? $vals['widget_id'] : $settings['default_widget_id'],
 				'render'            => $render_mode,
-				'layout'            => ! empty( $vals['layout'] ) ? $vals['layout'] : $settings['default_layout'],
-				'theme'             => ! empty( $vals['theme'] ) ? $vals['theme'] : $settings['default_theme'],
-				'card_style'        => ! empty( $vals['card_style'] ) ? $vals['card_style'] : $settings['default_card_style'],
+				'layout'            => ! empty( $vals['layout'] ) ? $vals['layout'] : '',
+				'theme'             => ! empty( $vals['theme'] ) ? $vals['theme'] : '',
+				'card_style'        => ! empty( $vals['card_style'] ) ? $vals['card_style'] : '',
 				'radius'            => ! empty( $vals['radius'] ) ? $vals['radius'] : '',
 				'header'            => ! empty( $vals['header'] ) ? $vals['header'] : '',
 				'date_format'       => ! empty( $vals['date_format'] ) ? $vals['date_format'] : '',
-				'lang'              => ! empty( $vals['language'] ) ? $vals['language'] : $settings['default_language'],
-				'min_stars'         => ! empty( $vals['min_stars'] ) ? $vals['min_stars'] : $settings['default_min_stars'],
+				'lang'              => ! empty( $vals['language'] ) ? $vals['language'] : '',
+				'min_stars'         => ! empty( $vals['min_stars'] ) ? $vals['min_stars'] : '',
 				'initial_reviews'   => $initial,
-				'show_write_review' => ( isset( $vals['show_write_review'] ) && '' === (string) $vals['show_write_review'] ) ? 'false' : 'true',
-				'accent'            => ! empty( $vals['accent'] ) ? $vals['accent'] : $settings['default_accent_color'],
+				'show_write_review' => $show_write_val,
+				'sort_by'           => ! empty( $vals['sort_by'] ) ? (string) $vals['sort_by'] : '',
+				'hide_textless'     => isset( $vals['hide_textless'] ) ? (string) $vals['hide_textless'] : '',
+				'include_keywords'  => ! empty( $vals['include_keywords'] ) ? (string) $vals['include_keywords'] : '',
+				'exclude_keywords'  => ! empty( $vals['exclude_keywords'] ) ? (string) $vals['exclude_keywords'] : '',
+				'position'          => ! empty( $vals['floating_position'] ) ? (string) $vals['floating_position'] : '',
+				'badge_click'       => ! empty( $vals['badge_click'] ) ? (string) $vals['badge_click'] : '',
+				'hide_mobile'       => isset( $vals['hide_mobile'] ) ? (string) $vals['hide_mobile'] : '',
+				'accent'            => ! empty( $vals['accent'] ) ? $vals['accent'] : '',
 			);
 
 			if ( 'ssr' === $render_mode && class_exists( 'GMBSync_Shortcodes' ) ) {
