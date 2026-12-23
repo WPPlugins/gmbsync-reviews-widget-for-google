@@ -87,6 +87,7 @@
       if (noteEl) noteEl.textContent = getStr('livePreview', 'Live preview for your Widget ID');
       target.className = 'gmbsync-widget';
       target.removeAttribute('data-gmb-loaded');
+      target.removeAttribute('data-gl');
       target.setAttribute('data-widget-id', widgetId);
       target.setAttribute('data-layout', opts.layout);
       target.setAttribute('data-theme', opts.theme);
@@ -113,6 +114,7 @@
       target.className = '';
       target.removeAttribute('data-widget-id');
       target.removeAttribute('data-gmb-loaded');
+      target.removeAttribute('data-gl');
       target.setAttribute('data-layout', opts.layout);
       target.setAttribute('data-theme', opts.theme);
       target.setAttribute('data-card-style', opts.cardStyle);
@@ -353,7 +355,15 @@
             selectOption(opts[idx]);
           }
         } else if (e.key === 'Tab') {
-          closeAll(null);
+          if (e.shiftKey) {
+            e.preventDefault();
+            closeAll(null);
+            trig.focus();
+          } else {
+            // Move focus to trigger before hiding menu so native Tab advances sequentially instead of dropping to body
+            trig.focus();
+            closeAll(null);
+          }
         }
       });
 
@@ -388,6 +398,27 @@
     });
     updateShortcodeBuilder();
 
+    var adminLiveEl = null;
+    function getAdminLiveRegion() {
+      if (adminLiveEl && adminLiveEl.isConnected) return adminLiveEl;
+      adminLiveEl = document.getElementById('gmbsync-status-live');
+      if (!adminLiveEl) {
+        adminLiveEl = document.createElement('div');
+        adminLiveEl.id = 'gmbsync-status-live';
+        adminLiveEl.className = 'screen-reader-text';
+        adminLiveEl.setAttribute('role', 'status');
+        adminLiveEl.setAttribute('aria-live', 'polite');
+        adminLiveEl.setAttribute('aria-atomic', 'true');
+        (document.body || document.documentElement).appendChild(adminLiveEl);
+      }
+      return adminLiveEl;
+    }
+
+    function announceStatus(message) {
+      var liveEl = getAdminLiveRegion();
+      if (liveEl) liveEl.textContent = message || '';
+    }
+
     var copyBtn = document.getElementById('gmbsyncBuilderCopy');
     var outEl = document.getElementById('gmbsyncBuilderOutput');
     if (copyBtn && outEl) {
@@ -396,8 +427,15 @@
         if (!text || !navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(function () {
           var orig = copyBtn.textContent;
-          copyBtn.textContent = getStr('copied', 'Copied');
-          setTimeout(function () { copyBtn.textContent = orig; }, 1800);
+          var copiedMsg = getStr('copied', 'Copied');
+          copyBtn.textContent = copiedMsg;
+          announceStatus(copiedMsg);
+          setTimeout(function () {
+            copyBtn.textContent = orig;
+            if (adminLiveEl && adminLiveEl.textContent === copiedMsg) {
+              adminLiveEl.textContent = '';
+            }
+          }, 1800);
         });
       });
     }
@@ -452,17 +490,24 @@
         refreshBtn.textContent = getStr('refreshing', 'Refreshing...');
         postAjax('gmbsync_refresh_seo_cache', {})
           .then(function (res) {
-            refreshBtn.textContent = (res && res.success)
+            var statusMsg = (res && res.success)
               ? getStr('seoUpdated', 'SEO Cache Updated')
               : getStr('refreshFailed', 'Refresh Failed');
+            refreshBtn.textContent = statusMsg;
+            announceStatus(statusMsg);
             setTimeout(function () {
               refreshBtn.textContent = orig;
               refreshBtn.disabled = false;
+              if (adminLiveEl && adminLiveEl.textContent === statusMsg) {
+                adminLiveEl.textContent = '';
+              }
             }, 2200);
           })
           .catch(function () {
+            var failMsg = getStr('refreshFailed', 'Refresh Failed');
             refreshBtn.textContent = orig;
             refreshBtn.disabled = false;
+            announceStatus(failMsg);
           });
       });
     }

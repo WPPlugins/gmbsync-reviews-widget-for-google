@@ -258,10 +258,11 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 
 			// Enqueue lightweight SSR stylesheet and progressive enhancement script ONLY when rendered.
+			$suffix = class_exists( 'GMBSync_Plugin' ) ? GMBSync_Plugin::get_asset_suffix() : '.min';
 			if ( ! wp_style_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
 				wp_register_style(
 					'gmbsync-ssr-reviews',
-					GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews.css',
+					GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews' . $suffix . '.css',
 					array(),
 					GMBSYNC_VERSION
 				);
@@ -271,7 +272,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			if ( ! wp_script_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
 				wp_register_script(
 					'gmbsync-ssr-reviews',
-					GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews.js',
+					GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews' . $suffix . '.js',
 					array(),
 					GMBSYNC_VERSION,
 					array(
@@ -282,7 +283,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 			wp_enqueue_script( 'gmbsync-ssr-reviews' );
 
-			$allowed_layouts = array( 'carousel', 'grid', 'strip', 'badge' );
+			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'strip', 'badge' );
 			$layout          = isset( $widget['layout_type'] ) ? strtolower( (string) $widget['layout_type'] ) : 'carousel';
 			if ( isset( $raw_atts['layout'] ) && '' !== (string) $raw_atts['layout'] ) {
 				$layout = strtolower( sanitize_text_field( (string) $a['layout'] ) );
@@ -612,6 +613,8 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				}
 				$html .= '</nav>';
 			}
+
+			$html .= '<div class="gmbsync-ssr-status gmbsync-ssr-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>';
 
 			if ( $show_attribution ) {
 				$html .= $this->render_ssr_attribution( $attribution );

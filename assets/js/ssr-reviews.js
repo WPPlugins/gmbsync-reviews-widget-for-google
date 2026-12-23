@@ -8,6 +8,14 @@
 (function () {
   'use strict';
 
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function scrollBehavior() {
+    return prefersReducedMotion() ? 'auto' : 'smooth';
+  }
+
   function enhanceRoot(root) {
     if (!root || root.dataset.gmbsyncSsrReady === '1') {
       return;
@@ -17,23 +25,126 @@
     var readMoreLabel = root.getAttribute('data-read-more') || 'Read more';
     var showLessLabel = root.getAttribute('data-show-less') || 'Show less';
     var loadMoreLabel = root.getAttribute('data-load-more') || 'Load more reviews';
+    var layout = root.getAttribute('data-layout');
     var track = root.querySelector('.gmbsync-ssr-track');
     var cards = track ? Array.prototype.slice.call(track.querySelectorAll('.gmbsync-ssr-card')) : [];
+    var isGrid = layout === 'grid' && cards.length > 0;
+    var isCarousel = layout === 'carousel' && Boolean(track) && cards.length > 1;
 
-    function bindClampToggle(textEl, parentEl, clampedClass) {
-      if (!textEl || !parentEl) return;
-      var fullHeight = textEl.scrollHeight;
-      textEl.classList.add(clampedClass);
-      var clampedHeight = textEl.clientHeight;
-      if (fullHeight <= clampedHeight + 4) {
-        textEl.classList.remove(clampedClass);
-        return;
+    var statusEl = root.querySelector('.gmbsync-ssr-status');
+    function ensureStatusEl() {
+      if (statusEl) {
+        return statusEl;
       }
-      var toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'gmbsync-ssr-toggle';
-      toggleBtn.setAttribute('aria-expanded', 'false');
-      toggleBtn.textContent = readMoreLabel;
+      statusEl = document.createElement('div');
+      statusEl.className = 'gmbsync-ssr-status gmbsync-ssr-sr-only';
+      statusEl.setAttribute('role', 'status');
+      statusEl.setAttribute('aria-live', 'polite');
+      statusEl.setAttribute('aria-atomic', 'true');
+      root.appendChild(statusEl);
+      return statusEl;
+    }
+
+    function announce(message) {
+      if (!message) return;
+      var el = ensureStatusEl();
+      if (el.textContent !== message) {
+        el.textContent = message;
+      }
+    }
+
+    var prevBtn = isCarousel ? root.querySelector('.gmbsync-ssr-btn--prev') : null;
+    var nextBtn = isCarousel ? root.querySelector('.gmbsync-ssr-btn--next') : null;
+    var dotsWrap = isCarousel ? root.querySelector('.gmbsync-ssr-dots') : null;
+    var dots = dotsWrap ? Array.prototype.slice.call(dotsWrap.querySelectorAll('.gmbsync-ssr-dot')) : [];
+    var cachedStep = 0;
+    var cachedRootWidth = 0;
+    var lastActiveIdx = -1;
+
+    function getStepSize() {
+      if (cachedStep > 0) {
+        return cachedStep;
+      }
+      if (cards.length > 1) {
+        var delta = cards[1].offsetLeft - cards[0].offsetLeft;
+        if (delta > 0) {
+          cachedStep = delta;
+          return cachedStep;
+        }
+      }
+      cachedStep = cards[0] ? cards[0].offsetWidth + 20 : (track ? track.clientWidth : 0);
+      return cachedStep;
+    }
+
+    function readCarouselMetrics() {
+      var scrollWidth = track.scrollWidth;
+      var clientWidth = track.clientWidth;
+      var scrollLeft = track.scrollLeft;
+      var maxScroll = Math.max(0, scrollWidth - clientWidth);
+      var hasOverflow = maxScroll > 4;
+      var step = hasOverflow ? getStepSize() : cachedStep;
+      var activeIdx = 0;
+      if (hasOverflow && step > 0) {
+        if (scrollLeft >= maxScroll - 4) {
+          activeIdx = cards.length - 1;
+        } else {
+          activeIdx = Math.max(0, Math.min(cards.length - 1, Math.round(scrollLeft / step)));
+        }
+      }
+      return {
+        scrollLeft: scrollLeft,
+        maxScroll: maxScroll,
+        hasOverflow: hasOverflow,
+        activeIdx: activeIdx
+      };
+    }
+
+    // 1. Collect all candidate clamp items (no DOM reads or writes yet)
+    var clampItems = [];
+    for (var ci = 0; ci < cards.length; ci++) {
+      var card = cards[ci];
+      var quoteText = card.querySelector('.gmbsync-ssr-quote-text');
+      var quoteParent = card.querySelector('.gmbsync-ssr-quote');
+      if (quoteText && quoteParent) {
+        clampItems.push({
+          textEl: quoteText,
+          parentEl: quoteParent,
+          clampedClass: 'gmbsync-ssr-quote--clamped',
+          fullHeight: 0,
+          clampedHeight: 0
+        });
+      }
+      var replyText = card.querySelector('.gmbsync-ssr-reply-text');
+      var replyParent = card.querySelector('.gmbsync-ssr-reply');
+      if (replyText && replyParent) {
+        clampItems.push({
+          textEl: replyText,
+          parentEl: replyParent,
+          clampedClass: 'gmbsync-ssr-reply--clamped',
+          fullHeight: 0,
+          clampedHeight: 0
+        });
+      }
+    }
+
+    // Write pass 1: apply clamped class to all candidate quote/reply nodes
+    for (var wi = 0; wi < clampItems.length; wi++) {
+      clampItems[wi].textEl.classList.add(clampItems[wi].clampedClass);
+    }
+
+    // Read pass 1: measure ALL heights and initial container/track geometry in ONE pass
+    for (var ri = 0; ri < clampItems.length; ri++) {
+      var item = clampItems[ri];
+      item.fullHeight = item.textEl.scrollHeight;
+      item.clampedHeight = item.textEl.clientHeight;
+    }
+    if (isGrid) {
+      cachedRootWidth = root.clientWidth || window.innerWidth || 1024;
+    }
+    var initCarouselMetrics = isCarousel ? readCarouselMetrics() : null;
+
+    // Write pass 2: remove clamped class for non-overflowing items or append toggle buttons
+    function bindToggleClick(toggleBtn, textEl, clampedClass) {
       toggleBtn.addEventListener('click', function () {
         var expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
         if (expanded) {
@@ -46,25 +157,25 @@
           toggleBtn.textContent = showLessLabel;
         }
       });
-      parentEl.appendChild(toggleBtn);
     }
 
-    // 1. Progressive "Read more / Show less" clamping for long quotes and owner replies
-    cards.forEach(function (card) {
-      bindClampToggle(
-        card.querySelector('.gmbsync-ssr-quote-text'),
-        card.querySelector('.gmbsync-ssr-quote'),
-        'gmbsync-ssr-quote--clamped'
-      );
-      bindClampToggle(
-        card.querySelector('.gmbsync-ssr-reply-text'),
-        card.querySelector('.gmbsync-ssr-reply'),
-        'gmbsync-ssr-reply--clamped'
-      );
-    });
+    for (var bi = 0; bi < clampItems.length; bi++) {
+      var entry = clampItems[bi];
+      if (entry.fullHeight <= entry.clampedHeight + 4) {
+        entry.textEl.classList.remove(entry.clampedClass);
+      } else {
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'gmbsync-ssr-toggle';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.textContent = readMoreLabel;
+        bindToggleClick(toggleBtn, entry.textEl, entry.clampedClass);
+        entry.parentEl.appendChild(toggleBtn);
+      }
+    }
 
     // 1b. Responsive Grid "Load more reviews" pagination (desktop default 6, mobile default 3)
-    if (root.getAttribute('data-layout') === 'grid' && cards.length > 0) {
+    if (isGrid) {
       var rawInit = root.getAttribute('data-initial-reviews');
       var parsedInit = rawInit !== null && rawInit !== '' ? parseInt(rawInit, 10) : 6;
       var desktopInitial = Number.isFinite(parsedInit) ? Math.min(50, Math.max(0, parsedInit)) : 6;
@@ -76,7 +187,7 @@
 
       if (desktopInitial > 0 || mobileInitial > 0) {
         var getInitialGridCount = function () {
-          var cw = root.clientWidth || window.innerWidth || 1024;
+          var cw = cachedRootWidth || window.innerWidth || 1024;
           return cw < 640 ? mobileInitial : desktopInitial;
         };
 
@@ -85,9 +196,15 @@
           return (init > 0 && cards.length > init) ? init : cards.length;
         })();
         var userExpanded = false;
+        var actionMode = 'none';
 
         var actionsWrap = document.createElement('div');
         actionsWrap.className = 'gmbsync-ssr-actions';
+        var actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = 'gmbsync-ssr-load-more';
+        actionsWrap.appendChild(actionBtn);
+
         var attrEl = root.querySelector('.gmbsync-ssr-attribution');
         if (attrEl) {
           root.insertBefore(actionsWrap, attrEl);
@@ -95,59 +212,79 @@
           root.appendChild(actionsWrap);
         }
 
-        var syncGridCards = function () {
+        var syncGridCards = function (shouldAnnounce, restoreFocus) {
           for (var idx = 0; idx < cards.length; idx++) {
-            cards[idx].classList.toggle('gmbsync-ssr-card--collapsed', idx >= visibleCount);
+            var shouldCollapse = idx >= visibleCount;
+            if (cards[idx].classList.contains('gmbsync-ssr-card--collapsed') !== shouldCollapse) {
+              cards[idx].classList.toggle('gmbsync-ssr-card--collapsed', shouldCollapse);
+            }
           }
 
           var curInit = getInitialGridCount();
           var remaining = Math.max(0, cards.length - visibleCount);
-          actionsWrap.innerHTML = '';
 
           if (remaining > 0) {
+            actionMode = 'more';
             actionsWrap.hidden = false;
-            var moreBtn = document.createElement('button');
-            moreBtn.type = 'button';
-            moreBtn.className = 'gmbsync-ssr-load-more';
-            moreBtn.textContent = loadMoreLabel + ' (' + remaining + ')';
-            moreBtn.addEventListener('click', function () {
-              userExpanded = true;
-              var step = Math.max(1, getInitialGridCount() || 6);
-              visibleCount = Math.min(cards.length, visibleCount + step);
-              syncGridCards();
-            });
-            actionsWrap.appendChild(moreBtn);
+            actionBtn.hidden = false;
+            actionBtn.className = 'gmbsync-ssr-load-more';
+            actionBtn.textContent = loadMoreLabel + ' (' + remaining + ')';
+            if (restoreFocus && document.activeElement !== actionBtn) {
+              actionBtn.focus();
+            }
           } else if (userExpanded && curInit > 0 && cards.length > curInit) {
+            actionMode = 'less';
             actionsWrap.hidden = false;
-            var lessBtn = document.createElement('button');
-            lessBtn.type = 'button';
-            lessBtn.className = 'gmbsync-ssr-load-more gmbsync-ssr-load-less';
-            lessBtn.textContent = showLessLabel;
-            lessBtn.addEventListener('click', function () {
-              userExpanded = false;
-              var targetInit = getInitialGridCount();
-              visibleCount = (targetInit > 0 && cards.length > targetInit) ? targetInit : cards.length;
-              syncGridCards();
-              if (root.getBoundingClientRect().top < 0) {
-                root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              }
-            });
-            actionsWrap.appendChild(lessBtn);
+            actionBtn.hidden = false;
+            actionBtn.className = 'gmbsync-ssr-load-more gmbsync-ssr-load-less';
+            actionBtn.textContent = showLessLabel;
+            if (restoreFocus && document.activeElement !== actionBtn) {
+              actionBtn.focus();
+            }
           } else {
+            actionMode = 'none';
+            actionBtn.hidden = true;
             actionsWrap.hidden = true;
+          }
+
+          if (shouldAnnounce) {
+            announce('Showing ' + visibleCount + ' of ' + cards.length + ' reviews');
           }
         };
 
-        syncGridCards();
-        if (desktopInitial !== mobileInitial) {
-          window.addEventListener('resize', function () {
-            if (userExpanded) return;
-            var nextInit = getInitialGridCount();
-            var nextVis = (nextInit > 0 && cards.length > nextInit) ? nextInit : cards.length;
-            if (nextVis !== visibleCount) {
-              visibleCount = nextVis;
-              syncGridCards();
+        actionBtn.addEventListener('click', function () {
+          if (actionMode === 'more') {
+            userExpanded = true;
+            var step = Math.max(1, getInitialGridCount() || 6);
+            visibleCount = Math.min(cards.length, visibleCount + step);
+            syncGridCards(true, true);
+          } else if (actionMode === 'less') {
+            userExpanded = false;
+            var targetInit = getInitialGridCount();
+            visibleCount = (targetInit > 0 && cards.length > targetInit) ? targetInit : cards.length;
+            syncGridCards(true, true);
+            if (root.getBoundingClientRect().top < 0) {
+              root.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
             }
+          }
+        });
+
+        syncGridCards(false, false);
+        if (desktopInitial !== mobileInitial) {
+          var gridRafId = 0;
+          window.addEventListener('resize', function () {
+            if (gridRafId) return;
+            gridRafId = window.requestAnimationFrame(function () {
+              gridRafId = 0;
+              cachedRootWidth = root.clientWidth || window.innerWidth || 1024;
+              if (userExpanded) return;
+              var nextInit = getInitialGridCount();
+              var nextVis = (nextInit > 0 && cards.length > nextInit) ? nextInit : cards.length;
+              if (nextVis !== visibleCount) {
+                visibleCount = nextVis;
+                syncGridCards(false, false);
+              }
+            });
           }, { passive: true });
         }
       }
@@ -155,51 +292,27 @@
     }
 
     // 2. Carousel controls, pill-dot sync, and keyboard navigation
-    if (root.getAttribute('data-layout') !== 'carousel' || !track || cards.length <= 1) {
+    if (!isCarousel) {
       return;
     }
 
-    var prevBtn = root.querySelector('.gmbsync-ssr-btn--prev');
-    var nextBtn = root.querySelector('.gmbsync-ssr-btn--next');
-    var dotsWrap = root.querySelector('.gmbsync-ssr-dots');
-    var dots = dotsWrap ? Array.prototype.slice.call(dotsWrap.querySelectorAll('.gmbsync-ssr-dot')) : [];
-
-    function getStepSize() {
-      if (cards.length > 1) {
-        var delta = cards[1].offsetLeft - cards[0].offsetLeft;
-        if (delta > 0) {
-          return delta;
-        }
-      }
-      return cards[0] ? cards[0].offsetWidth + 20 : track.clientWidth;
-    }
-
-    function getActiveIndex() {
-      var step = getStepSize();
-      if (step <= 0) {
-        return 0;
-      }
-      var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      if (maxScroll > 0 && track.scrollLeft >= maxScroll - 4) {
-        return cards.length - 1;
-      }
-      var idx = Math.round(track.scrollLeft / step);
-      return Math.max(0, Math.min(cards.length - 1, idx));
-    }
-
-    function syncControls() {
-      var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      var hasOverflow = maxScroll > 4;
+    function applyCarouselMetrics(metrics, shouldAnnounce) {
+      var hasOverflow = metrics.hasOverflow;
+      var scrollLeft = metrics.scrollLeft;
+      var maxScroll = metrics.maxScroll;
+      var activeIdx = metrics.activeIdx;
 
       if (prevBtn) {
-        prevBtn.hidden = !hasOverflow;
-        prevBtn.disabled = track.scrollLeft <= 2;
+        if (prevBtn.hidden !== !hasOverflow) prevBtn.hidden = !hasOverflow;
+        var prevDisabled = scrollLeft <= 2;
+        if (prevBtn.disabled !== prevDisabled) prevBtn.disabled = prevDisabled;
       }
       if (nextBtn) {
-        nextBtn.hidden = !hasOverflow;
-        nextBtn.disabled = track.scrollLeft >= maxScroll - 2;
+        if (nextBtn.hidden !== !hasOverflow) nextBtn.hidden = !hasOverflow;
+        var nextDisabled = scrollLeft >= maxScroll - 2;
+        if (nextBtn.disabled !== nextDisabled) nextBtn.disabled = nextDisabled;
       }
-      if (dotsWrap) {
+      if (dotsWrap && dotsWrap.hidden !== !hasOverflow) {
         dotsWrap.hidden = !hasOverflow;
       }
 
@@ -207,12 +320,29 @@
         return;
       }
 
-      var activeIdx = getActiveIndex();
-      dots.forEach(function (dot, i) {
-        var isActive = i === activeIdx;
-        dot.classList.toggle('is-active', isActive);
-        dot.setAttribute('aria-current', isActive ? 'true' : 'false');
-      });
+      for (var di = 0; di < dots.length; di++) {
+        var dot = dots[di];
+        var isActive = di === activeIdx;
+        var wasActive = dot.classList.contains('is-active');
+        if (wasActive !== isActive) {
+          dot.classList.toggle('is-active', isActive);
+        }
+        var nextAria = isActive ? 'true' : 'false';
+        if (dot.getAttribute('aria-current') !== nextAria) {
+          dot.setAttribute('aria-current', nextAria);
+        }
+      }
+
+      if (shouldAnnounce && activeIdx !== lastActiveIdx) {
+        announce('Slide ' + (activeIdx + 1) + ' of ' + cards.length);
+      }
+      lastActiveIdx = activeIdx;
+    }
+
+    function syncControls(shouldAnnounce) {
+      // Read phase first, write phase second (zero write-then-read interleaving)
+      var metrics = readCarouselMetrics();
+      applyCarouselMetrics(metrics, shouldAnnounce);
     }
 
     function scrollToIndex(index) {
@@ -223,21 +353,21 @@
       }
       track.scrollTo({
         left: targetCard.offsetLeft,
-        behavior: 'smooth'
+        behavior: scrollBehavior()
       });
     }
 
     if (prevBtn) {
       prevBtn.addEventListener('click', function () {
         var step = getStepSize();
-        track.scrollBy({ left: -step, behavior: 'smooth' });
+        track.scrollBy({ left: -step, behavior: scrollBehavior() });
       });
     }
 
     if (nextBtn) {
       nextBtn.addEventListener('click', function () {
         var step = getStepSize();
-        track.scrollBy({ left: step, behavior: 'smooth' });
+        track.scrollBy({ left: step, behavior: scrollBehavior() });
       });
     }
 
@@ -250,28 +380,39 @@
     track.addEventListener('keydown', function (event) {
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        track.scrollBy({ left: getStepSize(), behavior: 'smooth' });
+        track.scrollBy({ left: getStepSize(), behavior: scrollBehavior() });
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        track.scrollBy({ left: -getStepSize(), behavior: 'smooth' });
+        track.scrollBy({ left: -getStepSize(), behavior: scrollBehavior() });
       }
     });
 
     var rafId = 0;
-    function scheduleSync() {
+    var pendingAnnounce = false;
+    function scheduleSync(shouldAnnounce) {
+      if (shouldAnnounce) {
+        pendingAnnounce = true;
+      }
       if (rafId) {
         return;
       }
       rafId = window.requestAnimationFrame(function () {
+        var doAnnounce = pendingAnnounce;
         rafId = 0;
-        syncControls();
+        pendingAnnounce = false;
+        syncControls(doAnnounce);
       });
     }
 
-    track.addEventListener('scroll', scheduleSync, { passive: true });
-    window.addEventListener('resize', scheduleSync, { passive: true });
+    track.addEventListener('scroll', function () {
+      scheduleSync(true);
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      cachedStep = 0;
+      scheduleSync(false);
+    }, { passive: true });
 
-    syncControls();
+    applyCarouselMetrics(initCarouselMetrics, false);
   }
 
   function initAll() {

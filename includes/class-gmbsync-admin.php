@@ -173,13 +173,13 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 			}
 
 			$allowed_renders     = array( 'js', 'ssr' );
-			$allowed_layouts     = array( 'carousel', 'grid', 'strip', 'badge' );
-			$allowed_themes      = array( 'light', 'dark' );
+			$allowed_layouts     = array( 'carousel', 'grid', 'masonry', 'list', 'strip', 'badge' );
+			$allowed_themes      = array( 'light', 'dark', 'auto' );
 			$allowed_card_styles = array( 'default', 'editorial' );
 			$allowed_langs       = array_keys( GMBSync_Plugin::get_supported_languages() );
 			$allowed_stars       = array( '1', '3', '4', '5' );
 			$allowed_grid_init   = array( '0', '3', '6', '9' );
-			$allowed_pos         = array( 'bottom-left', 'bottom-right' );
+			$allowed_pos         = array( 'bottom-left', 'bottom-right', 'inline' );
 			$allowed_woo_lay     = array( 'strip', 'carousel', 'badge' );
 			$allowed_woo_hook    = class_exists( 'GMBSync_WooCommerce' ) ? GMBSync_WooCommerce::$allowed_hooks : array( 'woocommerce_after_add_to_cart_form' );
 
@@ -247,12 +247,18 @@ if ( ! class_exists( 'GMBSync_Admin' ) ) {
 				GMBSYNC_VERSION
 			);
 
+			$suffix = class_exists( 'GMBSync_Plugin' ) ? GMBSync_Plugin::get_asset_suffix() : '.min';
 			wp_enqueue_script(
 				'gmbsync-admin-widget',
-				GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+				GMBSYNC_PLUGIN_URL . 'assets/js/widget' . $suffix . '.js',
 				array(),
 				GMBSYNC_VERSION,
 				true
+			);
+			wp_add_inline_script(
+				'gmbsync-admin-widget',
+				'window.GMBSyncWidgetCss=' . wp_json_encode( GMBSYNC_PLUGIN_URL . 'assets/css/widget' . $suffix . '.css?ver=' . rawurlencode( GMBSYNC_VERSION ) ) . ';',
+				'before'
 			);
 
 			wp_enqueue_script(

@@ -104,7 +104,9 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 					'options' => array(
 						''         => esc_html__( 'Use Default', 'gmbsync-reviews-widget-for-google' ),
 						'carousel' => esc_html__( 'Carousel Slider', 'gmbsync-reviews-widget-for-google' ),
-						'grid'     => esc_html__( 'Masonry Grid', 'gmbsync-reviews-widget-for-google' ),
+						'grid'     => esc_html__( 'Responsive Grid', 'gmbsync-reviews-widget-for-google' ),
+						'masonry'  => esc_html__( 'Masonry Wall', 'gmbsync-reviews-widget-for-google' ),
+						'list'     => esc_html__( 'Vertical List', 'gmbsync-reviews-widget-for-google' ),
 						'strip'    => esc_html__( 'Product Rating Strip', 'gmbsync-reviews-widget-for-google' ),
 						'badge'    => esc_html__( 'Inline Trust Badge', 'gmbsync-reviews-widget-for-google' ),
 					),
@@ -121,6 +123,7 @@ if ( class_exists( '\Elementor\Widget_Base' ) && ! class_exists( 'GMBSync_Elemen
 						''      => esc_html__( 'Use Default', 'gmbsync-reviews-widget-for-google' ),
 						'light' => esc_html__( 'Light Mode', 'gmbsync-reviews-widget-for-google' ),
 						'dark'  => esc_html__( 'Dark Mode', 'gmbsync-reviews-widget-for-google' ),
+						'auto'  => esc_html__( 'Auto (System)', 'gmbsync-reviews-widget-for-google' ),
 					),
 				)
 			);

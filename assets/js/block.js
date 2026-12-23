@@ -99,8 +99,11 @@
 
         function hydrateWidgets() {
           if (window.GMBSyncWidget && typeof window.GMBSyncWidget.init === 'function') {
-            var nodes = root.querySelectorAll('.gmbsync-widget[data-gmb-loaded]');
-            nodes.forEach(function (n) { n.removeAttribute('data-gmb-loaded'); });
+            var nodes = root.querySelectorAll('.gmbsync-widget[data-gmb-loaded], .gmbsync-widget[data-gl]');
+            nodes.forEach(function (n) {
+              n.removeAttribute('data-gmb-loaded');
+              n.removeAttribute('data-gl');
+            });
             window.GMBSyncWidget.init(root);
           }
         }
@@ -163,7 +166,9 @@
               options: [
                 { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
                 { label: __('Carousel Slider', 'gmbsync-reviews-widget-for-google'), value: 'carousel' },
-                { label: __('3-Column Masonry Grid', 'gmbsync-reviews-widget-for-google'), value: 'grid' },
+                { label: __('Responsive Review Grid', 'gmbsync-reviews-widget-for-google'), value: 'grid' },
+                { label: __('Masonry Wall', 'gmbsync-reviews-widget-for-google'), value: 'masonry' },
+                { label: __('Vertical List', 'gmbsync-reviews-widget-for-google'), value: 'list' },
                 { label: __('Compact Rating Strip', 'gmbsync-reviews-widget-for-google'), value: 'strip' },
                 { label: __('Inline Trust Badge', 'gmbsync-reviews-widget-for-google'), value: 'badge' }
               ],
@@ -175,7 +180,8 @@
               options: [
                 { label: __('Use Default', 'gmbsync-reviews-widget-for-google'), value: '' },
                 { label: __('Light Mode', 'gmbsync-reviews-widget-for-google'), value: 'light' },
-                { label: __('Dark Mode', 'gmbsync-reviews-widget-for-google'), value: 'dark' }
+                { label: __('Dark Mode', 'gmbsync-reviews-widget-for-google'), value: 'dark' },
+                { label: __('Auto (System Preference)', 'gmbsync-reviews-widget-for-google'), value: 'auto' }
               ],
               onChange: function (val) { setAttributes({ theme: val }); }
             }),

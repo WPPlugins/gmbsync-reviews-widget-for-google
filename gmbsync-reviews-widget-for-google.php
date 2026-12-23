@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<25KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.7.0
+ * Version: 2.8.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.7.0' );
+	define( 'GMBSYNC_VERSION', '2.8.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -211,13 +211,13 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 				return '';
 			}
 
-			$allowed_layouts = array( 'carousel', 'grid', 'strip', 'badge' );
+			$allowed_layouts = array( 'carousel', 'grid', 'masonry', 'list', 'strip', 'badge' );
 			$layout          = isset( $args['layout'] ) ? strtolower( sanitize_text_field( (string) $args['layout'] ) ) : $settings['default_layout'];
 			if ( ! in_array( $layout, $allowed_layouts, true ) ) {
 				$layout = 'carousel';
 			}
 
-			$allowed_themes = array( 'light', 'dark' );
+			$allowed_themes = array( 'light', 'dark', 'auto' );
 			$theme          = isset( $args['theme'] ) ? strtolower( sanitize_text_field( (string) $args['theme'] ) ) : $settings['default_theme'];
 			if ( ! in_array( $theme, $allowed_themes, true ) ) {
 				$theme = 'light';
@@ -442,32 +442,47 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 		}
 
 		/**
-		 * Registers the locally bundled zero-dependency widget script.
+		 * Returns '.min' in production and '' when SCRIPT_DEBUG is enabled.
+		 *
+		 * @return string
+		 */
+		public static function get_asset_suffix() {
+			return ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+		}
+
+		/**
+		 * Registers the locally bundled zero-dependency widget script and stylesheet URL.
 		 */
 		public function register_frontend_assets() {
-			$args = array(
+			$suffix = self::get_asset_suffix();
+			$args   = array(
 				'in_footer' => true,
 				'strategy'  => 'defer',
 			);
 
 			wp_register_script(
 				'gmbsync-widget',
-				GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+				GMBSYNC_PLUGIN_URL . 'assets/js/widget' . $suffix . '.js',
 				array(),
 				GMBSYNC_VERSION,
 				$args
 			);
+			wp_add_inline_script(
+				'gmbsync-widget',
+				'window.GMBSyncWidgetCss=' . wp_json_encode( GMBSYNC_PLUGIN_URL . 'assets/css/widget' . $suffix . '.css?ver=' . rawurlencode( GMBSYNC_VERSION ) ) . ';',
+				'before'
+			);
 
 			wp_register_style(
 				'gmbsync-ssr-reviews',
-				GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews.css',
+				GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews' . $suffix . '.css',
 				array(),
 				GMBSYNC_VERSION
 			);
 
 			wp_register_script(
 				'gmbsync-ssr-reviews',
-				GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews.js',
+				GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews' . $suffix . '.js',
 				array(),
 				GMBSYNC_VERSION,
 				$args

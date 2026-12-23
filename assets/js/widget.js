@@ -1,1 +1,1404 @@
-(function(){"use strict";const w=document,z=window;if(z.GMBSyncWidget&&typeof z.GMBSyncWidget.init=="function"&&z.GMBSyncWidget.version==="4.7.0"){z.GMBSyncWidget.init(w);return}const Qe="https://api.gmbsync.com/api/v1/widget/",Te="gmb-v4-css",be=new Map,Ae=new WeakMap,B=(e,t)=>e.getAttribute(t),_=(e,t)=>B(e,"data-"+t),I=(e,t,a)=>e.setAttribute(t,a),E=(e,t)=>e.querySelector(t),U=(e,t)=>e.querySelectorAll(t),M=(e,t,a,n)=>e.addEventListener(t,a,n),X=e=>w.createElement(e),Z=(e,t,a)=>e!=null?e:t!=null?t:a,pe=(e,t)=>{e&&(e.style.display=t?"flex":"none")},He=(e,t,a)=>{const n=X("button");return n.type="button",n.className=e,t&&I(n,"aria-label",t),a&&M(n,"click",a),n},P=(e,t,a)=>'<button type="button" class="'+e+'"'+(t?" "+t:"")+">"+a+"</button>",Se=(e,t)=>"<"+(t||"p")+' class="qF '+e+'" role="status" aria-live="polite" aria-atomic="true"></'+(t||"p")+">",Be=e=>e?fe:'<span class="qy">Google</span>',ue=(e,t)=>'<svg class="qK" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(t||2.2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+e+'"/></svg>',fe='<svg class="qJ" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9c-.3 1.4-1 2.5-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8C4 20.5 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V7.1H2.2C1.4 8.6 1 10.2 1 12s.4 3.5 1.2 4.9l2.9-2.2.7-.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 4 3.5 2.2 7.1l3.7 2.8c.9-2.6 3.3-4.5 6.1-4.5z"/></svg>',Ge='<svg class="qI" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/></svg>',et=ue("M15 19l-7-7 7-7",2.4),tt=ue("M9 5l7 7-7 7",2.4),at=ue("M14 5l7 7m0 0l-7 7m7-7H3"),rt=ue("M6 9l6 6 6-6"),nt={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"},f=e=>e==null?"":String(e).replace(/[&<>"']/g,t=>nt[t]),De=e=>typeof e=="string"&&/^https?:\/\//i.test(e.trim())?f(e.trim()):"",Ve=(e,t)=>'<a class="gmb-cta-btn" href="'+e+'" target="_blank" rel="noopener noreferrer">'+f(t)+"</a>",Me=e=>e&&(e.published_at_iso||e.published_at||e.review_created_at||e.date||e.created_at||e.relative_time),Fe=(e,t,a,n,r,i,l,g)=>{const s='<div class="qj"><span class="qk">'+n+"</span>"+r+"<span>&bull;</span>"+i+"</div>";return'<div class="qG qH" style="gap:'+l+'px">'+(e?'<div class="qf">'+fe+"</div>":"")+(g?s:'<div class="qH"><div class="qi"><p class="qR">'+f(t)+"</p>"+(a?Ge:"")+"</div>"+s+"</div>")+"</div>"};function it(e,t){const a=t==="dark",n=["#2563eb","#fff",a?"#93c5fd":"#1d4ed8"];if(typeof e!="string")return n;let r=e.trim().replace(/^#/,"");if(r.length<5?r=r.slice(0,3).replace(/./g,"$&$&"):r.length===8&&(r=r.slice(0,6)),!/^[0-9a-fA-F]{6}$/.test(r))return n;let i=[0,2,4].map(o=>parseInt(r.slice(o,o+2),16));const l=o=>(o/=255)<=.03928?o/12.92:((o+.055)/1.055)**2.4,g=o=>.2126*l(o[0])+.7152*l(o[1])+.0722*l(o[2]),s=(o,u)=>(Math.max(o,u)+.05)/(Math.min(o,u)+.05),v=g(i),c=s(v,1)>=4.5?"#fff":s(v,.0086)>=4.5?"#0f172a":"#000",m=a?.0212:.956;for(let o=0;o<30&&s(g(i),m)<4.65;o++)i=i.map((u,S)=>u+((a?248+S*2:0)-u)*.16);return["#"+r.toLowerCase(),c,"#"+i.map(o=>Math.max(0,Math.min(255,Math.round(o))).toString(16).padStart(2,"0")).join("")]}function Ce(e,t){if(e==null||e==="")return t;const a=String(e).trim();return/^(?:false|0|off|no)$/i.test(a)?!1:/^(?:true|1|on|yes)$/i.test(a)?!0:t}const he=()=>!!(z.matchMedia&&z.matchMedia("(prefers-reduced-motion: reduce)").matches),Re={writeReview:"Write a Review",viewReviews:"View Reviews",reviewsWord:"reviews",googleReviews:"Google reviews",basedOn:"Based on {n} Google reviews",verifiedOnGoogle:"Verified on Google",verified:"Verified",verifiedReview:"Verified review",readMore:"Read more",showLess:"Show less",readReviews:"Read reviews",ownerResponse:"Owner Response",featured:"Featured",viewAllReviews:"View All Reviews",readAllVerified:"Read {n} verified Google reviews",all:"All",noMatches:"No synced reviews match this filter.",starRating:"{s}-star rating on Google",verifiedBy:"Verified by GMBSync",slidesLabel:"Review slides",pauseAutoplay:"Pause review rotation",resumeAutoplay:"Play review rotation",closeDrawer:"Close reviews drawer",loadMoreReviews:"Load more reviews"};function se(e){const t=typeof e=="string"?e.trim():"";return!t||t.toLowerCase()==="auto"?"":t}function ot(e){return typeof e!="string"||!e?"":e.slice(0,10240).replace(/<\s*\/?\s*(?:style|script)[^>]*>|<\s*\/|@import\b[^;]*(;|$)|(?:javascript|behavior|-moz-binding)\s*:|expression\s*\(/gi,"").trim()}let st=0;function lt(e,t){if(!e||!t)return"";const a='[data-gs="'+t+'"] ';return e.replace(/([^{}@]+)\{/g,(n,r)=>r.split(",").map(i=>{const l=i.trim();return!l||/^(?:from|to|\d+%)$/i.test(l)?l:a+l}).join(", ")+"{")}function dt(e){if(!e)return null;if(e.shadowRoot)return e.shadowRoot;try{return e.attachShadow?e.attachShadow({mode:"open"}):null}catch(t){return null}}function We(e,t,a){if(typeof ResizeObserver=="function"){const n=new ResizeObserver(t);return n.observe(e),()=>n.disconnect()}return a?(M(z,"resize",t),()=>z.removeEventListener("resize",t)):()=>{}}const je=()=>se(w.documentElement&&w.documentElement.lang)||se(typeof navigator!="undefined"&&navigator.language);function gt(e,t){const n=(se(e&&_(e,"lang"))||se(t&&t.language)||je()||"en").replace("_","-"),r=t&&t.i18n&&typeof t.i18n=="object"?t.i18n:{};return{locale:n,t:{...Re,...r}}}function Le(e){const t=Math.max(0,Math.min(5,Math.round(Number(e)||5)));let a='<span class="gmb-stars" role="img" aria-label="'+t+' out of 5 stars">';for(let n=1;n<=5;n++)a+='<svg class="gmb-star '+(n<=t?"qL":"qM")+'" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10 1.4 12.6 6.7 18.5 7.5 14.2 11.7 15.2 17.5 10 14.7 4.8 17.5 5.8 11.7 1.5 7.5 7.4 6.7"/></svg>';return a+"</span>"}function xe(e,t){if(e==null||e==="")return NaN;const a=r=>r<1e12?r*1e3:r;if(typeof e=="number")return a(e);const n=String(e).trim();return/^\d+$/.test(n)&&(!t||n.length>=9&&n.length<=13)?a(Number(n)):t&&!/^\d{4}-\d{2}-\d{2}/.test(n)?NaN:Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(n)?n.replace(/\s+/,"T")+(/[zZ]|[+-]\d{2}:?\d{2}$/.test(n)?"":"Z"):n)}function Pe(e,t,a){const n=a&&a.verifiedReview||"Verified review";if(!e)return n;const r=xe(e,!1);if(!Number.isFinite(r)){const v=String(e).trim();return v&&v.length<=36?v:n}const i=Math.max(0,Math.floor((Date.now()-r)/864e5)),[l,g]=i>=365?[365,"year"]:i>=30?[30,"month"]:i>=7?[7,"week"]:[1,"day"],s=-Math.floor(i/l);try{return new Intl.RelativeTimeFormat(t||"en",{numeric:"auto"}).format(s,g)}catch(v){}return i<2?i?"Yesterday":"Today":-s+" "+g+(s===-1?"":"s")+" ago"}function ct(e,t,a){const n=xe(e,!0);try{if(Number.isFinite(n))return new Intl.DateTimeFormat(t||"en",{day:"numeric",month:"long",year:"numeric"}).format(new Date(n))}catch(r){}return Pe(e,t,a)}function mt(e){const t=String(e||"Customer").trim().split(/\s+/);return f((t[1]?t[0][0]+t[t.length-1][0]:t[0].slice(0,2)).toUpperCase())}function Oe(){let e=w.getElementById(Te);e&&B(e,"data-v")==="4.13"||(e||(e=X("style"),e.id=Te,w.head.appendChild(e)),I(e,"data-v","4.13"),e.textContent=Ze)}function bt(e,t,a,n,r){if(r===!1||t==="preview")return;const i=e&&B(e,"data-widget-id"),l=u=>String(u||"").trim().toLowerCase(),g=l(a&&(a.business_name||a.name));if([...U(w,"#gmbsync-ssr-schema, script.gmbsync-ssr-schema")].some(u=>{if(!i)return!0;try{const S=l((JSON.parse(u.textContent||"{}")||{}).name);return!g||S&&S===g}catch(S){return!0}}))return;const s=Number(a&&Z(a.total_reviews,a.review_count));if(!a||!s)return;const v="gmbsync-schema-"+String(a.id||a.place_id||t).replace(/[^a-zA-Z0-9_-]/g,"");if(w.getElementById(v))return;const c={bestRating:"5",worstRating:"1"},m={"@context":"https://schema.org","@type":"LocalBusiness",name:String(a.business_name||a.name||"Verified Business"),aggregateRating:{"@type":"AggregateRating",ratingValue:Number(Z(a.average_rating,a.rating,5)).toFixed(1),reviewCount:s,...c}};a.address&&(m.address=String(a.address).trim()),a.place_id&&(m.sameAs=["https://www.google.com/maps/place/?q=place_id:"+encodeURIComponent(String(a.place_id).trim())]),Array.isArray(n)&&n.length&&(m.review=n.slice(0,5).map(u=>{const S=Math.max(1,Math.min(5,Math.round(Number(u.star_rating)||5))),L={"@type":"Review",author:{"@type":"Person",name:String(u.reviewer_name||"Google Reviewer")},reviewRating:{"@type":"Rating",ratingValue:String(S),...c},reviewBody:String(u.comment||S+"-star rating on Google")},R=xe(Me(u),!1);return Number.isFinite(R)&&(L.datePublished=new Date(R).toISOString().slice(0,10)),L}));const o=X("script");o.id=v,o.type="application/ld+json",o.textContent=JSON.stringify(m),w.head.appendChild(o)}function qe(e,t,a,n,r,i){const l=n.length>r,g=l?n.slice(0,r-3).trim()+"\u2026":n;return"<"+e+' class="'+t+'" data-f="'+f(n)+'" data-s="'+f(g)+'"><span class="'+a+'">'+f(g)+"</span>"+(l?P("qn",'aria-expanded="false" data-ex="0"',f(i.readMore)):"")+"</"+e+">"}const Ne=(e,t)=>e.map(a=>Ue(a,t)).join("");function Ue(e,t){const{p:a,d:n,g:r,v:i,r:l,t:g,l:s,df:v}=t,c=a?De(e.reviewer_photo_url):"",m=mt(e.reviewer_name),o=a?c?'<img class="gmb-avatar" src="'+c+'" alt="'+f(e.reviewer_name||"Reviewer")+'" loading="lazy" referrerpolicy="no-referrer" data-gi="'+m+'">':'<div class="gmb-avatar" aria-hidden="true">'+m+"</div>":"",u=String(e.comment||"").trim(),S=Math.max(1,Math.min(5,Math.round(Number(e.star_rating)||5))),L=u?qe("p","gmb-comment","qr",u,175,g):'<p class="gmb-comment qY" style="font-style:italic">'+f(g.starRating.replace("{s}",S))+"</p>",R=String(e.reply_text||"").trim(),y=l&&R?'<div class="gmb-reply"><div class="qo">'+f(g.ownerResponse)+"</div>"+qe("div","qp","qq",R,150,g)+"</div>":"",k=Number(e.is_pinned)===1?'<span class="qT">'+f(g.featured)+"</span>":"",G=Me(e),N=v?ct(G,s,g):Pe(G,s,g),h=n?f(N):i||r?f(g.verifiedOnGoogle):"",D=h||k?'<div class="qU">'+h+(h&&k?" ":"")+k+"</div>":"";return'<article class="gmb-card"><div><div class="qP"><div class="qQ">'+o+'<div class="qH"><div class="qm"><span class="gmb-name">'+f(e.reviewer_name||"Google Reviewer")+"</span>"+(i?Ge:"")+"</div>"+D+"</div></div>"+Be(r)+"</div>"+Le(e.star_rating)+L+"</div>"+y+"</article>"}function Ie(e){U(e,"img.gmb-avatar[data-gi]").forEach(t=>{B(t,"data-gb")!=="1"&&(I(t,"data-gb","1"),M(t,"error",()=>{const a=X("div");a.className="gmb-avatar",I(a,"aria-hidden","true"),a.textContent=B(t,"data-gi")||"G",t.parentNode&&t.parentNode.replaceChild(a,t)}))})}function ze(e,t,a){const n=a||Re;U(e,".qn").forEach(r=>{B(r,"data-gd")!==null||B(r,"data-gb")==="1"||(I(r,"data-gb","1"),M(r,"click",()=>{const i=r.closest("[data-f]"),l=i&&E(i,".qr, .qq");if(!l)return;const g=B(r,"data-ex")==="1";l.textContent=B(i,g?"data-s":"data-f")||"",r.textContent=g?n.readMore:n.showLess,I(r,"data-ex",g?"0":"1"),I(r,"aria-expanded",String(!g)),typeof t=="function"&&t(!g)}))})}function pt(e,t){const a=E(e,".q0"),n=E(e,".gmb-carousel");if(!a||!n)return null;const r=[...U(n,".gmb-slide")];if(!r.length)return null;const i=n.classList,l=E(a,"[data-gp]"),g=E(a,"[data-gn]"),s=E(e,".qN"),v=E(e,".q2"),c=E(a,".q1"),m=z.CSS&&CSS.supports&&CSS.supports("animation-timeline","scroll()");let o=[],u=[],S=0,L=0,R=-1,y=0,k=!1,G=0,N=0,h=0,D=0,b=he(),T=!1,V=!1,F=!1,A=null,C=null,O=!1;const Q=t.t||Re,j=()=>n.scrollLeft,ee=()=>{const d=[];for(let p=0;p<r.length;p++){const x=p===0?0:Math.max(0,Math.min(y,r[p].offsetLeft-G));(!d.length||Math.abs(x-d[d.length-1].left)>8)&&d.push({slide:r[p],left:x})}return d};function te(){A&&(I(A,"aria-pressed",String(b)),I(A,"aria-label",b?Q.resumeAutoplay:Q.pauseAutoplay),A.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+(b?"M6 4l14 8-14 8z":"M6 4h4v16H6zm8 0h4v16h-4z")+'"/></svg>')}function we(d){if(o=d||o,u=[],A=null,!s)return;const p=t.sc!==!1&&o.length>1,x=t.ap&&o.length>1;s.innerHTML="",!(!p&&!x)&&(p&&o.forEach((W,H)=>{const me=He("qO",B(W.slide,"data-mn")||"Go to slide "+(H+1),()=>re(H));I(me,"aria-current",String(H===S)),s.appendChild(me),u.push(me)}),x&&(A=He("q8","",()=>{b=!b,te(),b?clearInterval(D):ge()}),I(A,"data-ga","1"),te(),s.appendChild(A)))}function ae(d){let p=0,x=1/0;for(let W=0;W<o.length;W++){const H=Math.abs(o[W].left-d);H<x&&(x=H,p=W)}return p}function $(d){S=Math.max(0,Math.min(Math.max(0,u.length-1),d)),u.forEach((p,x)=>I(p,"aria-current",String(x===S)))}function le(d){m||(i.toggle("qB",!k&&d>6),i.toggle("qC",!k&&d<y-6))}function de(){const d=getComputedStyle(n);G=parseFloat(d.scrollPaddingInlineStart||d.scrollPaddingLeft)||0,y=Math.max(0,n.scrollWidth-n.clientWidth),k=y<=6,i.toggle("qE",k);const p=ee();p.length!==o.length||!u.length?we(p):o=p,pe(c,!k&&t.sc!==!1),pe(s,!k&&o.length>1&&(t.sc!==!1||t.ap)),le(j())}function q(d){R=-1;const p=j(),x=ae(p);$(x),le(p),!d&&v&&x!==L&&(v.textContent="Slide "+(x+1)+" of "+o.length),L=x}function re(d){const p=o[d];if(!p)return;R=d,$(d);const x=!w.hidden&&!he();n.scrollTo({left:p.left,behavior:x?"smooth":"auto"}),clearTimeout(h),h=setTimeout(()=>q(!1),x?420:50)}function Y(d){if(y<=4||o.length<=1)return;const p=j(),x=R>=0?R:ae(p),W=o.length-1;let H=x+d;H>W||d>0&&R<0&&p>=y-8?H=0:(H<0||d<0&&R<0&&p<=8)&&(H=W),re(H)}de(),l&&M(l,"click",()=>Y(-1)),g&&M(g,"click",()=>Y(1)),M(n,"scroll",()=>{N||(N=requestAnimationFrame(()=>{N=0;const d=j();R<0&&$(ae(d)),le(d)})),clearTimeout(h),h=setTimeout(()=>q(!1),140)},{passive:!0}),M(n,"pointerdown",d=>{d.pointerType!=="mouse"||d.button!==0||k||d.target.closest("button, a, input, textarea, select")||(O=!1,R=-1,C={id:d.pointerId,sx:d.clientX,lx:d.clientX,lt:Date.now(),vx:0,sl:j(),on:!1})}),M(n,"pointermove",d=>{if(!C||d.pointerId!==C.id)return;const p=d.clientX-C.sx;if(!C.on&&Math.abs(p)>6){C.on=O=!0,i.add("qD");try{n.setPointerCapture(d.pointerId)}catch(x){}}if(C.on){d.preventDefault();const x=Date.now();C.vx=(d.clientX-C.lx)/Math.max(1,x-C.lt),C.lx=d.clientX,C.lt=x,n.scrollLeft=C.sl-p}});const ne=d=>{if(!C||d&&d.pointerId!==void 0&&d.pointerId!==C.id)return;const p=C;if(C=null,p.on){try{n.releasePointerCapture(p.id)}catch(x){}i.remove("qD"),re(ae(j()-p.vx*165)),setTimeout(()=>{O=!1},80)}};M(n,"pointerup",ne),M(n,"pointercancel",ne),M(n,"click",d=>{O&&(d.preventDefault(),d.stopPropagation(),O=!1)},!0),M(e,"pointerenter",()=>{T=!0}),M(e,"pointerleave",()=>{T=!1}),M(e,"focusin",()=>{V=!0}),M(e,"focusout",d=>{e.contains(d.relatedTarget)||(V=!1)});function ge(){clearInterval(D),!(!t.ap||b||r.length<2)&&(D=setInterval(()=>{!b&&!T&&!V&&!(C&&C.on)&&!F&&!w.hidden&&!he()&&!k&&Y(1)},Math.min(15e3,Math.max(2200,Number(t.as)||4500))))}const ce=We(n,de,!0);return q(!0),ge(),{setHasExpanded:d=>{F=!!d},destroy:()=>{clearInterval(D),clearTimeout(h),N&&cancelAnimationFrame(N),ce()}}}function Ee(e){if(e==null||String(e).trim()==="")return null;const t=parseInt(String(e).trim(),10);return Number.isFinite(t)?Math.min(50,Math.max(0,t)):null}function ut(e,t,a,n,r){const i=E(e,".gmb-grid"),l=E(e,".q3"),g=E(e,".q4");if(!i||!l||!Array.isArray(a))return null;const{d:s,m:v,t:c}=r;let m=r.v,o=!1;const u=()=>(t.clientWidth||z.innerWidth||1024)<640?v:s;function S(y,k){if(y>m)i.insertAdjacentHTML("beforeend",Ne(a.slice(m,y),n)),Ie(i),ze(i,null,c);else for(;i.children.length>y;)i.lastElementChild.remove();m=y,i.classList.toggle("q5",m===2||m===4),k&&g&&(g.textContent=m+" / "+a.length),L()}function L(){const y=u(),k=Math.max(0,a.length-m),G=(N,h,D)=>{pe(l,!0),l.innerHTML=P(N,"",h),M(l.firstChild,"click",D)};k>0?G("q6","<span>"+f(c.loadMoreReviews)+" ("+k+")</span>"+rt,()=>{o=!0,S(Math.min(a.length,m+Math.max(1,u()||6)),!0)}):o&&y>0&&a.length>y?G("q6 q7","<span>"+f(c.showLess)+"</span>",()=>{o=!1;const N=u();S(N>0&&a.length>N?N:a.length,!0),e.getBoundingClientRect().top<0&&e.scrollIntoView({behavior:he()?"auto":"smooth",block:"nearest"})}):(l.innerHTML="",pe(l,!1))}return L(),{destroy:s!==v?We(t,()=>{if(o)return;const y=u(),k=y>0&&a.length>y?y:a.length;k!==m&&S(k,!1)}):()=>{}}}function ft(e,t,a,n,r,i){Ie(e);const l=pt(e,r||{}),g=i?ut(e,t,a.reviews||[],n,i):null;return ze(e,()=>{l&&l.setHasExpanded(!!E(e,'.qn[data-ex="1"]'))},n.t),U(e,"[data-gd]").forEach(s=>{B(s,"data-gb")!=="1"&&(I(s,"data-gb","1"),M(s,"click",()=>Xe(e,a,n,s)),s.tagName!=="BUTTON"&&s.tagName!=="A"&&M(s,"keydown",v=>{(v.key==="Enter"||v.key===" ")&&(v.preventDefault(),Xe(e,a,n,s))}))}),l&&g?{destroy:()=>{l.destroy(),g.destroy()}}:l||g}const $e=(e,t,a)=>({bizName:e&&(e.business_name||e.name)||a,avgNum:Number(Z(e&&e.average_rating,e&&e.rating,5)),totalNum:Number(Z(e&&e.total_reviews,e&&e.review_count,t)||0),writeUrl:De(e&&e.write_review_url)});function Xe(e,t,a,n){let r=w.getElementById("gmb-dr");r&&r.remove();const i=n||w.activeElement,l=Array.isArray(t.reviews)?t.reviews:[],{bizName:g,avgNum:s,totalNum:v,writeUrl:c}=$e(t.location,l.length,"Google Reviews"),m=a.t,o=a.l||"en";r=X("div"),r.id="gmb-dr",r.className="gmb-root q9 "+["gmb-dark","gmb-editorial","qz","qA"].filter(b=>e.classList.contains(b)).join(" "),r.style.cssText=e.style.cssText;const u=b=>b.length?Ne(b,a):'<div class="qY qW" style="font-size:13px;padding:28px 0">'+f(m.noMatches)+"</div>";r.innerHTML='<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="'+f(g+" "+m.googleReviews)+'"><div class="qG qZ" style="gap:12px">'+Fe(a.g,g,a.v,s.toFixed(1),Le(s),"<span>("+f(v.toLocaleString(o)+" "+m.reviewsWord)+")</span>",10)+P("gmb-nav-btn",'data-gx aria-label="'+f(m.closeDrawer)+'"',"&times;")+'</div><div class="qG qZ" style="gap:8px;flex-wrap:wrap"><div class="qa" role="group" aria-label="'+f(m.googleReviews)+'">'+[0,5,4].map(b=>P("qc",'data-ds="'+b+'" aria-pressed="'+(b===0)+'"',b?b+" \u2605":f(m.all)+" ("+l.length+")")).join("")+"</div>"+(a.w&&c?Ve(c,m.writeReview):"")+"</div>"+Se("w1","div")+'<div class="qb w0">'+u(l)+"</div></div>";const S=[];for(const b of w.body.children)b!==r&&!b.inert&&(b.inert=!0,S.push(b));w.body.appendChild(r);const L=E(r,".gmb-drawer"),R=()=>{r.classList.remove("qV"),w.removeEventListener("keydown",y,!0);for(const b of S)b.inert=!1;r.parentNode&&r.parentNode.removeChild(r),i&&typeof i.focus=="function"&&i.isConnected&&i.focus()};function y(b){if(b.key==="Escape"){b.preventDefault(),R();return}if(b.key==="Tab"&&L){const T=[...U(L,"a[href],button")].filter(O=>O.offsetParent!==null);if(!T.length)return;const V=T[0],F=T[T.length-1],A=b.shiftKey?V:F,C=b.shiftKey?F:V;(w.activeElement===A||!L.contains(w.activeElement))&&(b.preventDefault(),C.focus())}}w.addEventListener("keydown",y,!0),M(r,"click",b=>{(b.target===r||b.target.closest("[data-gx]"))&&R()});const k=E(r,".qb"),G=E(r,".w1"),N=U(r,"[data-ds]"),h=b=>{Ie(b),ze(b,null,m)};N.forEach(b=>{M(b,"click",()=>{const T=Number(B(b,"data-ds"))||0;N.forEach(F=>I(F,"aria-pressed",String(F===b)));const V=T?l.filter(F=>Number(F.star_rating||5)===T):l;k&&(k.innerHTML=u(V),h(k)),G&&(G.textContent="Showing "+V.length+(T?" "+T+"-star review"+(V.length===1?"":"s"):" of "+l.length+" reviews"))})}),h(r),r.classList.add("qV");const D=E(r,"[data-gx]");D&&D.focus()}function Ye(e,t,a){e.innerHTML="";const n=dt(e),r=(i,l,g)=>{const s=X("style");I(s,l,"1"),s.textContent=g,i.appendChild(s)};if(n){n.innerHTML="",r(n,"data-g0",Ze),a&&r(n,"data-gc",a),n.appendChild(t);return}if(a){let i=B(e,"data-gs");i||(i="s-"+ ++st,I(e,"data-gs",i)),r(e,"data-gc",lt(a,i))}e.appendChild(t)}function ht(e){Oe();const t=X("div");t.className="gmb-root",t.innerHTML='<div class="qx"><div class="qG" style="gap:12px"><div class="qf">'+fe+'</div><div><p class="qR">GMBSync Google Reviews</p><div class="qj">Open the GMBSync app in Shopify Admin and connect your Google Business Profile to display live reviews here.</div></div></div></div>',Ye(e,t,"")}function xt(e,t,a,n){let r=Array.isArray(e)?e.slice():[];const i=_(t,"min-stars");if(!n&&i!==null&&i!==""){const c=Number(i);Number.isFinite(c)&&c>=1&&c<=5&&(r=r.filter(m=>Number(m.star_rating||5)>=c))}Ce(_(t,"hide-textless"),a.hide_textless===!0||a.hide_textless===1)&&(r=r.filter(c=>String(c.comment||"").trim().length>0));const l=(c,m)=>{const o=String(c||"").split(",").map(u=>u.trim().toLowerCase()).filter(Boolean);o.length&&(r=r.filter(u=>{const S=(String(u.comment||"")+(m?" "+String(u.reviewer_name||""):"")).toLowerCase();return m===o.some(L=>S.indexOf(L)!==-1)}))};l(_(t,"include-keywords")||_(t,"keyword")||a.include_keywords,!0),l(_(t,"exclude-keywords")||a.exclude_keywords,!1);const g=(_(t,"sort")||a.sort_by||"").trim().toLowerCase();(g==="newest"||g==="highest"||g==="pinned_newest")&&(r=r.map((c,m)=>({r:c,idx:m,ts:xe(Me(c),!0)||0})).sort((c,m)=>{if(g==="pinned_newest"){const o=(Number(m.r.is_pinned)===1?1:0)-(Number(c.r.is_pinned)===1?1:0);if(o)return o}if(g==="highest"){const o=(Number(m.r.star_rating)||0)-(Number(c.r.star_rating)||0);if(o)return o}return m.ts!==c.ts?m.ts-c.ts:c.idx-m.idx}).map(c=>c.r));const s=_(t,"max-reviews"),v=Number(s!==null&&s!==""?s:a.max_reviews);return Number.isFinite(v)&&v>0&&(r=r.slice(0,Math.min(50,Math.floor(v)))),r}function Je(e,t,a){if(!e)return;const n=Ae.get(e);n&&typeof n.destroy=="function"&&n.destroy(),Oe();const r=a.widget||{},i=a.location||{},l=r.is_watermarked===!0||a.watermark===!0,g=Array.isArray(a.reviews)?a.reviews:[],s=xt(g,e,r,l),v={...a,reviews:s},c=(p,x,W)=>(_(e,p)||x||W||"").toLowerCase(),m=(p,x)=>Ce(_(e,p),x!==!1),o=c("layout",r.layout_type||r.type,"carousel"),u=c("theme",r.theme),S=l?r.accent_color:_(e,"accent")||r.accent_color,L=(_(e,"position")||"").toLowerCase(),R=c("radius",r.corner_style),y=c("header",r.header_style),k=c("card-style",r.card_style)==="editorial",G=c("date-format",r.date_format)==="exact",{locale:N,t:h}=gt(e,r),D=m("autoplay",r.autoplay),b=Number(_(e,"autoplay-speed")||r.autoplay_speed||4500),T=m("controls",r.show_controls),{bizName:V,avgNum:F,totalNum:A,writeUrl:C}=$e(i,s.length,h.verifiedOnGoogle),O=F.toFixed(1),Q=Le(F),j=(p,x)=>m("show-"+p,x),ee=j("google-icon",r.show_google_icon),te=r.show_write_review_cta,we=Ce(_(e,"show-write-review"),te!==!1&&te!==0&&te!=="0"),ae=ot(r.custom_css||a.custom_css||""),$={p:j("reviewer-photo",r.show_reviewer_photo),d:j("date",r.show_date),g:ee,v:j("verified-badge",r.show_verified_badge),r:j("owner-replies",r.show_owner_replies),w:we,df:G,t:h,l:N},le={ap:D,as:b,sc:T,t:h};let de=null;bt(e,t,i,g,r.enable_rich_snippet!==!1);const q=X("div");let re="gmb-root"+(u==="dark"?" gmb-dark":"")+(k?" gmb-editorial":"")+(y==="hidden"?" qe":"")+(R==="soft"?" qz":R==="sharp"?" qA":"");o==="badge"&&(L==="bottom-left"||L==="bottom-right")&&(re+=L==="bottom-left"?" qu":" qv");const Y=it(S,u);q.className=re,q.style.cssText="--gmb-accent:"+Y[0]+";--_af:"+Y[1]+";--_ai:"+Y[2];const ne=A.toLocaleString(N),ge=A>0?ne+" "+h.googleReviews:h.verifiedOnGoogle,ce=l?'<div class="gmb-watermark'+(o==="badge"?" qW qX":"")+'"><a href="https://gmbsync.com/" target="_blank" rel="noopener">'+f(h.verifiedBy)+"</a></div>":"";if(o==="badge")q.innerHTML=P("gmb-badge","data-gd",(ee?fe:"")+'<div><div class="qG" style="gap:6px"><span class="qk">'+O+"</span>"+Q+'</div><div class="qY" style="font-size:11.5px;font-weight:500">'+f(A>0?h.basedOn.replace("{n}",ne):h.verifiedOnGoogle)+'</div></div><span class="qF"> \u2014 View all Google reviews</span>')+ce;else if(o==="strip")q.innerHTML='<div class="gmb-strip"><div class="qw">'+Be(ee)+'<span class="qk">'+O+" / 5</span>"+Q+'<span class="qY" style="font-size:12.5px">'+f(ge)+"</span>"+($.v?'<span class="qS">&#10003; '+f(h.verified)+"</span>":"")+"</div>"+P("qn",'data-gd style="margin:0"',f(h.readReviews)+" &rarr;")+"</div>"+ce;else{const p=o!=="grid",x=we?C?Ve(C,h.writeReview):P("gmb-cta-btn","data-gd",f(h.viewReviews)):"",W=A>0?P("ql","data-gd",f(ge)):"<span>"+f(h.verifiedOnGoogle)+"</span>",H=y==="compact",me=y==="hidden"?"":'<div class="gmb-header'+(H?" qd":"")+'">'+Fe(ee,V,$.v,O,Q,W,13,H)+(x?'<div class="qg">'+x+"</div>":"")+"</div>";let ye="";if(!s.length)ye=g.length?'<p class="gmb-comment qW qY" style="padding:18px 0">'+f(h.noMatches)+"</p>":"";else if(p){const J=s.length>=3&&(A>s.length||s.length>=6),K=s.length+(J?1:0),ie=(ke,_e,_t)=>'<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="'+ke+'" data-mn="'+f(_e)+'">'+_t+"</div>",oe=s.map((ke,_e)=>ie(_e+1+" / "+K,ke.reviewer_name||"#"+(_e+1),Ue(ke,$))).join(""),yt=J?ie(K+" / "+K,h.viewAllReviews,P("qs","data-gd",'<span class="qt">'+at+'</span><span style="font-size:14px;font-weight:700;color:var(--gmb-text)">'+f(h.viewAllReviews)+'</span><span class="qY" style="font-size:12px">'+f(h.readAllVerified.replace("{n}",ne))+"</span>")):"",kt=T&&K>1?'<div class="q1">'+P("gmb-nav-btn",'data-gp aria-label="Previous"',et)+P("gmb-nav-btn",'data-gn aria-label="Next"',tt)+"</div>":"";ye='<section class="q0" aria-roledescription="carousel" aria-label="'+f(V)+'">'+kt+'<div class="gmb-carousel" tabindex="0" role="group">'+oe+yt+"</div>"+Se("q2")+'<nav class="qN" aria-label="'+f(h.slidesLabel)+'"></nav></section>'}else{const J=Z(Ee(_(e,"initial-reviews")),Ee(r&&r.grid_initial_count),6),K=Z(Ee(_(e,"mobile-initial-reviews")),J>0?Math.min(J,3):0),ie=(e.clientWidth||z.innerWidth||1024)<640?K:J,oe=ie>0&&s.length>ie?ie:s.length;de={d:J,m:K,v:oe,t:h},ye='<div class="gmb-grid'+(oe===2||oe===4?" q5":"")+'">'+Ne(s.slice(0,oe),$)+'</div><div class="q3" style="display:none"></div>'+Se("q4")}q.innerHTML=me+ye+ce}Ye(e,q,ae);const d=ft(q,e,v,$,le,de);d&&Ae.set(e,d)}function vt(e){if(be.has(e))return be.get(e);const t=fetch(e).then(a=>a.ok?a.json():Promise.reject(a.status)).finally(()=>setTimeout(()=>be.delete(e),2e3));return be.set(e,t),t}function wt(e){if(!e||B(e,"data-gl")==="1")return;const t=(_(e,"widget-id")||_(e,"location-id")||"").trim(),a=(_(e,"shop")||_(e,"shop-domain")||z.Shopify&&z.Shopify.shop||"").trim();if(!t&&!a)return;if(I(e,"data-gl","1"),!e.style.minHeight){const c=(_(e,"layout")||"").toLowerCase();e.style.minHeight=c==="strip"?"54px":c==="badge"?"auto":"240px"}const n=[],r=(c,m)=>m&&n.push(c+"="+encodeURIComponent(m)),i=["hide-textless","include-keywords","keyword","exclude-keywords","sort"].some(c=>_(e,c)),l=se(_(e,"lang")),g=je();r("min_stars",_(e,"min-stars")),r("max_reviews",i?"50":_(e,"max-reviews")),r(l?"lang":"page_lang",(l||g).slice(0,12));const s=n.length?"?"+n.join("&"):"",v=Qe+(t?encodeURIComponent(t):"shop/"+encodeURIComponent(a))+s;vt(v).then(c=>{c&&(c.configured===!1?z.Shopify&&z.Shopify.designMode?ht(e):e.innerHTML="":c.location&&Je(e,t||a,c))}).catch(()=>e.removeAttribute("data-gl"))}function ve(e){const t=e&&e.querySelectorAll?e:w;U(t,"#gmbsync-widget, [data-widget-id], .gmbsync-widget").forEach(wt)}z.GMBSyncWidget={version:"4.7.0",init:ve,render:Je},w.readyState==="loading"?M(w,"DOMContentLoaded",()=>ve(w)):ve(w);function Ke(e){const t=e&&e.target&&e.target.querySelectorAll?e.target:w;t!==w&&U(t,"[data-gl]").forEach(a=>a.removeAttribute("data-gl")),ve(t)}M(w,"shopify:section:load",Ke),M(w,"shopify:block:select",Ke);const Ze=':host{display:block}@property --_fs{syntax:"<length>";inherits:false;initial-value:0px}@property --_fe{syntax:"<length>";inherits:false;initial-value:0px}.gmb-root{--gmb-accent:#2563eb;--_af:#fff;--_ai:#1d4ed8;--gmb-bg:#fff;--gmb-surface:#f8fafc;--_sh:#f1f5f9;--gmb-border:rgba(15,23,42,.08);--_cb:#64748b;--gmb-text:#0f172a;--gmb-muted:#475569;--_sb:#334155;--_rc:18px;--_rb:11px;font-family:inherit;color:var(--gmb-text);box-sizing:border-box;width:100%;line-height:1.5;color-scheme:light}.gmb-root:not(.qu):not(.qv):not(.q9){max-width:var(--gmb-max-width,1240px);margin-inline:auto}.qz{--_rc:10px;--_rb:8px}.qA{--_rc:2px;--_rb:2px}.gmb-root,.gmb-root *,.gmb-root *:before,.gmb-root *:after{box-sizing:border-box}.gmb-dark{--gmb-bg:#0f172a;--gmb-surface:#1e293b;--_sh:#334155;--gmb-border:rgba(248,250,252,.1);--_cb:#94a3b8;--gmb-text:#f8fafc;--gmb-muted:#94a3b8;--_sb:#cbd5e1;color-scheme:dark}.gmb-root button{font-family:inherit;color:inherit}.qF{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.qG{display:flex;align-items:center}.qZ{justify-content:space-between}.w0{display:flex;flex-direction:column;gap:12px}.qH{min-width:0}.qW{text-align:center}.qX{margin-top:4px}.qY{color:var(--gmb-muted)}.qJ{width:18px;height:18px;display:block}.qI{width:14px;height:14px;color:var(--_ai);display:inline-block;vertical-align:-2px}.qK{width:17px;height:17px;display:block}.gmb-stars{gap:2px;vertical-align:middle}.gmb-star{width:15px;height:15px;fill:currentColor}.qL{color:#c86b00}.qM{color:var(--_cb)}.gmb-root :where(a,button,[tabindex]):focus-visible{outline:2px solid CanvasText;outline-offset:2px}.gmb-header{gap:14px;padding:16px 20px;margin-bottom:14px}.qd{background:none;border:0;box-shadow:none;padding:2px 2px 12px;border-radius:0;margin-bottom:8px}.qf{width:42px;height:42px;border-radius:var(--_rb);background:var(--gmb-surface)}.qd .qf{width:32px;height:32px;background:none}.qf .qJ{width:22px;height:22px}.qi{gap:6px}.qR{font-size:15px;font-weight:700;letter-spacing:-0.01em;color:var(--gmb-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}.qj{gap:6px;margin-top:2px;font-size:13px;color:var(--gmb-muted);font-variant-numeric:tabular-nums}.qd .qj{margin-top:0}.qk{font-weight:700;color:var(--gmb-text);font-size:14px;font-variant-numeric:tabular-nums}.ql{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--gmb-muted);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:.15s}.ql:hover{color:var(--gmb-text);text-decoration-color:currentColor}.qg{gap:8px}.gmb-cta-btn{gap:6px;padding:9px 16px;border-radius:var(--_rb);background:var(--gmb-accent);color:var(--_af) !important;font-size:12.5px;font-weight:700;text-decoration:none !important;border:0;transition:.15s;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.14)}.gmb-cta-btn:hover{opacity:.94;box-shadow:0 6px 18px rgba(15,23,42,.14)}.gmb-cta-btn:active{scale:.97}.q0{position:relative;container-type:inline-size;width:100%}.q1{position:absolute;inset:0 -12px;pointer-events:none;z-index:3}.gmb-nav-btn{width:38px;height:38px;border-radius:999px;pointer-events:auto;box-shadow:0 2px 8px rgba(15,23,42,.14);transition:.15s}.gmb-nav-btn:hover:not(:disabled){background:var(--_sh);box-shadow:0 6px 18px rgba(15,23,42,.14)}.gmb-nav-btn:active:not(:disabled){scale:.95}.gmb-carousel{position:relative;display:flex;align-items:stretch;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:18px;padding:20px 18px 34px;margin:-16px -18px -22px;scrollbar-width:none;touch-action:pan-y pinch-zoom}.gmb-carousel::-webkit-scrollbar{display:none}@media (hover:hover) and (pointer:fine){.gmb-carousel:not(.qE){cursor:grab}.gmb-carousel.qD{cursor:grabbing}}.gmb-carousel.qD{scroll-snap-type:none !important;scroll-behavior:auto !important;user-select:none;-webkit-user-select:none}.gmb-carousel:not(.qE){--_mk:linear-gradient(#000,#000) no-clip subtract,linear-gradient(90deg,#000,transparent) 0 0/var(--_fs) 100% no-repeat no-clip,linear-gradient(90deg,transparent,#000) 100% 0/var(--_fe) 100% no-repeat no-clip;transition:--_fs .2s,--_fe .2s;-webkit-mask:var(--_mk);mask:var(--_mk)}.gmb-carousel.qB{--_fs:20px}.gmb-carousel.qC{--_fe:20px}@supports (animation-timeline:scroll()){.gmb-carousel:not(.qE){animation:r0 linear both,r1 linear both;animation-timeline:scroll(self inline);animation-range:0 20px,calc(100% - 20px) 100%}}@keyframes r0{to{--_fs:20px}}@keyframes r1{from{--_fe:20px}}.gmb-carousel>.gmb-slide{flex:0 0 86%;max-width:86%;scroll-snap-align:start;display:flex}@container (min-width:520px){.gmb-carousel>.gmb-slide{flex:0 0 calc((100% - 16px) * .468);max-width:calc((100% - 16px) * .468)}}@container (min-width:860px){.gmb-carousel>.gmb-slide{flex:0 0 calc((100% - 32px) / 3.14);max-width:calc((100% - 32px) / 3.14)}}.gmb-carousel.qE{scroll-padding-inline:0;justify-content:center}.gmb-carousel.qE>.gmb-slide{flex:1 1 250px;max-width:380px}.qN{position:relative;z-index:2;gap:2px;margin-top:6px}.qO{position:relative;width:24px;height:24px;padding:0;border:0;background:none}.qO:after{content:"";display:block;height:8px;width:8px;border-radius:999px;background:var(--_cb);transition:.2s}.qO:hover:after{background:var(--_sb)}.qO:active:after{scale:.9}.qO[aria-current="true"]{width:32px}.qO[aria-current="true"]:after{width:24px;background:var(--gmb-accent)}.q8{width:28px;height:28px;margin-left:4px;padding:0;border-radius:999px}.q8:hover{background:var(--_sh)}.gmb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.gmb-grid.q5{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:640px){.gmb-grid.q5{grid-template-columns:1fr}}.q3{gap:10px;margin-top:18px}.q6{gap:7px;min-height:40px;padding:9px 20px;border-radius:var(--_rb);font-size:13px;font-weight:700;transition:.15s}.q6:hover{border-color:var(--_ai);color:var(--_ai);background:var(--gmb-surface)}.q6:active{transform:scale(.98)}.q6 .qK{width:15px;height:15px}.q7{background:none;box-shadow:none;color:var(--gmb-muted);font-weight:600}.gmb-card{width:100%;padding:18px;transition:.15s}.qP{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}.qQ{gap:10px}.gmb-avatar{width:38px;height:38px;border-radius:999px;object-fit:cover;background:var(--gmb-surface);font-weight:700;font-size:12.5px;color:var(--_ai)}.qm{gap:4px}.gmb-name{font-size:13.5px;font-weight:700;color:var(--gmb-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}.qU{font-size:11.5px;color:var(--gmb-muted);gap:5px;margin-top:1px}.qT{font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--gmb-surface);color:var(--_ai)}.gmb-comment{font-size:13.5px;color:var(--_sb);margin:9px 0 0;line-height:1.58;word-break:break-word}.qn{background:none;border:0;padding:0;margin-left:5px;color:var(--_ai);font-size:12.5px;font-weight:700}.qn:hover{text-decoration:underline}.gmb-reply{margin-top:12px;padding:10px 12px;border-radius:var(--_rb);background:var(--gmb-surface);border-left:3px solid var(--gmb-accent);font-size:12px;color:var(--gmb-muted)}.qo{font-weight:700;color:var(--gmb-text);margin-bottom:2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}.qs{width:100%;background:var(--gmb-surface);padding:22px 18px;align-items:center;gap:10px;transition:.15s}.qs:hover{background:var(--_sh);transform:translateY(-2px)}.qt{width:42px;height:42px;border-radius:999px;background:var(--gmb-accent);color:var(--_af);box-shadow:0 2px 8px rgba(15,23,42,.14)}.gmb-badge{gap:11px;padding:10px 16px;box-shadow:0 6px 18px rgba(15,23,42,.08);transition:.15s;text-align:left}.gmb-badge:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,23,42,.14)}.qu,.qv{--_x:18px;position:fixed;bottom:var(--_x);z-index:999990;width:auto}.qu{left:var(--_x)}.qv{right:var(--_x)}@media (max-width:640px){.qu,.qv{--_x:12px}}.gmb-strip{gap:10px;padding:11px 15px;border-radius:var(--_rb);font-size:13px}.qw{gap:8px}.qS{gap:4px;font-size:11.5px;font-weight:600;color:#047857}.gmb-dark .qS{color:#34d399}.qx{padding:20px;border-style:dashed;background:var(--gmb-surface);gap:14px}.q9{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);z-index:999998;display:none;align-items:center;justify-content:flex-end}.q9.qV{display:flex}.gmb-drawer{width:100%;max-width:460px;height:100%;background:var(--gmb-bg);color:var(--gmb-text);padding:20px;overflow-y:auto;box-shadow:-8px 0 32px rgba(15,23,42,.24);gap:14px}.qa{gap:6px}.qc{padding:5px 11px;border-radius:999px;background:var(--gmb-surface);color:var(--gmb-muted);font-size:11.5px;font-weight:700;transition:.15s}.qc[aria-pressed="true"]{background:var(--gmb-accent);border-color:var(--_ai);color:var(--_af)}.gmb-nav-btn,.q8,.q6,.gmb-badge,.qc{border:1px solid var(--_cb)}.gmb-watermark{margin-top:8px;text-align:right;font-size:11px;color:var(--gmb-muted)}.gmb-watermark a{color:var(--gmb-muted);text-decoration:none;font-weight:600}.gmb-watermark a:hover{color:var(--gmb-text);text-decoration:underline}.qy{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--gmb-muted);line-height:1.4}.qe .gmb-carousel{padding-top:4px;margin-top:0}.gmb-editorial{--gmb-border:rgba(15,23,42,.14);--_rc:12px;--_rb:8px}.gmb-editorial.gmb-dark{--gmb-border:rgba(148,163,184,.2)}.gmb-editorial.qz{--_rc:8px}.gmb-editorial.qA{--_rc:2px}.gmb-editorial .qL{color:#b45309}.gmb-dark .qL{color:#f59e0b}.gmb-editorial .gmb-card{padding:24px 26px}@media (prefers-reduced-motion:no-preference){.gmb-carousel{scroll-behavior:smooth}.gmb-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(15,23,42,.08)}.gmb-editorial .gmb-card:hover{transform:none;box-shadow:none;border-color:rgba(15,23,42,.26)}.gmb-editorial.gmb-dark .gmb-card:hover{border-color:rgba(148,163,184,.36)}}.gmb-editorial .qP{margin-bottom:14px}.gmb-editorial .gmb-name{font-size:14px;font-weight:600;letter-spacing:-0.005em}.gmb-editorial .qU{font-size:12px;margin-top:2px}.gmb-editorial .gmb-comment{font-size:14.5px;line-height:1.68;margin:12px 0 0;color:var(--gmb-text)}.gmb-editorial .gmb-badge{box-shadow:none}.gmb-editorial .qs:hover{transform:none}.gmb-editorial .gmb-carousel{padding:8px 18px 20px;margin:-4px -18px -12px}@container (max-width:560px){.q1{inset:0 -4px}.gmb-carousel{padding:16px 12px 28px;margin:-12px 0 -16px;scroll-padding-inline:12px}.gmb-editorial .gmb-carousel{padding:8px 12px 20px;margin:-4px 0 -12px}}.gmb-editorial.qe .gmb-carousel{padding-top:0;margin-top:0}.gmb-editorial .gmb-reply{background:none;border-left:2px solid var(--gmb-border);border-radius:0;padding:6px 0 6px 12px}'})();
+/**
+ * GMBSync Embeddable Storefront Review Widget v4.7.0 (Shopify OS 2.0 Zero-ID & Universal Web Ready)
+ * Zero external dependencies | Shadow DOM isolated | XSS-hardened | Auto-i18n | Light & Dark Themes | Carousel, Grid, Badge & PDP Strip
+ * Features: Editorial & Standard Card Styles, Exact/Relative Dates, Desktop Click-Drag Swipe, Touch Momentum Snap,
+ *           Container-Responsive Cards, Responsive Grid Load More, Edge Scrollability Fades, Pill-Dot Markers, Autoplay & Full Drawer
+ */
+(function () {
+  'use strict';
+  const D = document;
+  const W = window;
+
+  if (W.GMBSyncWidget && typeof W.GMBSyncWidget.init === 'function' && W.GMBSyncWidget.version === '4.7.0') {
+    W.GMBSyncWidget.init(D);
+    return;
+  }
+
+  const API_BASE = 'https://api.gmbsync.com/api/v1/widget/';
+  const STYLE_ID = 'gmb-v4-css';
+  const SCRIPT_SRC = (D.currentScript && D.currentScript.src) || '';
+  const INFLIGHT = new Map();
+  const RES_CACHE = new Map();
+  const CANON_CFG = new Map();
+  const CLEANUPS = new WeakMap();
+  const EXP_META = new WeakMap();
+  let CSS_TEXT = '';
+  let CSS_SHEET = null;
+  let CSS_PROMISE = null;
+  let CSS_URL_CACHE = '';
+  let LAZY_IO = null;
+
+  function resolveCssUrl(scope) {
+    if (W.GMBSyncWidgetCss) return String(W.GMBSyncWidgetCss);
+    if (CSS_URL_CACHE) return CSS_URL_CACHE;
+    const el = (scope && qs(scope, '[data-css-src]')) || qs(D, '[data-css-src]');
+    if (el && gd(el, 'css-src')) return (CSS_URL_CACHE = gd(el, 'css-src'));
+    if (SCRIPT_SRC) {
+      return (CSS_URL_CACHE = SCRIPT_SRC.replace(/(gmbsync-widget|widget(?:\.min)?)\.js(\?.*)?$/, (_, n, q) => n + '.css' + (q || '')));
+    }
+    return (CSS_URL_CACHE = 'https://gmbsync.com/widget.css');
+  }
+
+  function ensureCss(url) {
+    if (CSS_SHEET || CSS_TEXT) return Promise.resolve();
+    if (CSS_PROMISE) return CSS_PROMISE;
+    CSS_PROMISE = fetch(url)
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((txt) => {
+        if (!txt) return;
+        CSS_TEXT = txt;
+        if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in D && 'adoptedStyleSheets' in ShadowRoot.prototype) {
+          try {
+            const s = new CSSStyleSheet();
+            if (typeof s.replaceSync === 'function') s.replaceSync(txt);
+            CSS_SHEET = s;
+          } catch (_) {}
+        }
+      })
+      .catch(() => { CSS_PROMISE = null; });
+    return CSS_PROMISE;
+  }
+
+  function appendFallbackLinkOrStyle(target, attr, url) {
+    if (CSS_TEXT) {
+      const st = ce('style');
+      sa(st, attr, '1');
+      st.textContent = CSS_TEXT;
+      target.appendChild(st);
+      return;
+    }
+    if (!url) return;
+    const lk = ce('link');
+    lk.rel = 'stylesheet';
+    lk.href = url;
+    sa(lk, attr, '1');
+    target.appendChild(lk);
+  }
+
+  const ga = (el, attr) => el.getAttribute(attr);
+  const gd = (el, k) => ga(el, 'data-' + k);
+  const sa = (el, attr, val) => el.setAttribute(attr, val);
+  const qs = (el, sel) => el.querySelector(sel);
+  const qsa = (el, sel) => el.querySelectorAll(sel);
+  const on = (el, ev, fn, opt) => el.addEventListener(ev, fn, opt);
+  const ce = (tag) => D.createElement(tag);
+  const nn = (a, b, c) => (a != null ? a : (b != null ? b : c));
+  const setDisp = (el, show) => { if (el) el.style.display = show ? 'flex' : 'none'; };
+  const mkBtn = (cls, label, fn) => {
+    const b = ce('button');
+    b.type = 'button';
+    b.className = cls;
+    if (label) sa(b, 'aria-label', label);
+    if (fn) on(b, 'click', fn);
+    return b;
+  };
+  const btnHtml = (cls, attrs, label) => '<button type="button" class="' + cls + '"' + (attrs ? ' ' + attrs : '') + '>' + label + '</button>';
+  const statusLive = (cls, tag) => '<' + (tag || 'p') + ' class="gmb-sr-only ' + cls + '" role="status" aria-live="polite" aria-atomic="true"></' + (tag || 'p') + '>';
+  const srcBadge = (g) => (g ? GOOGLE_G_SVG : '<span class="gmb-source-text">Google</span>');
+  const chev = (d, sw) => '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+
+  const GOOGLE_G_SVG = '<svg class="gmb-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9c-.3 1.4-1 2.5-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8C4 20.5 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V7.1H2.2C1.4 8.6 1 10.2 1 12s.4 3.5 1.2 4.9l2.9-2.2.7-.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 4 3.5 2.2 7.1l3.7 2.8c.9-2.6 3.3-4.5 6.1-4.5z"/></svg>';
+  const VERIFIED_CHECK_SVG = '<svg class="gmb-v-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/></svg>';
+  const CHEVRON_LEFT_SVG = chev('M15 19l-7-7 7-7', 2.4);
+  const CHEVRON_RIGHT_SVG = chev('M9 5l7 7-7 7', 2.4);
+  const ARROW_RIGHT_SVG = chev('M14 5l7 7m0 0l-7 7m7-7H3');
+  const CHEVRON_DOWN_SVG = chev('M6 9l6 6 6-6');
+  const SPARKLE_SVG = '<svg class="gmb-ai-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l1.9 5.6L17.5 9l-5.6 1.9L10 16.5l-1.9-5.6L2.5 9l5.6-1.9L10 1.5z"/></svg>';
+
+  const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  const escapeHtml = (val) => (val == null ? '' : String(val).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]));
+  const safeUrl = (url) => (typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? escapeHtml(url.trim()) : '');
+  const writeLink = (url, label) => '<a class="gmb-cta-btn" href="' + url + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + '</a>';
+  const revDate = (r) => r && (r.published_at_iso || r.published_at || r.review_created_at || r.date || r.created_at || r.relative_time);
+  const isTrue = (v) => v === true || v === 1 || v === '1' || v === 'true';
+  const fmtName = (raw, fmt) => {
+    const s = String(raw || '').trim();
+    if (!s) return 'Google Reviewer';
+    if (fmt !== 'first_only' && fmt !== 'first_initial') return s;
+    const p = s.split(/\s+/);
+    return fmt === 'first_only' || p.length < 2 ? p[0] : p[0] + ' ' + p[p.length - 1][0].toUpperCase() + '.';
+  };
+  const hdrBlock = (showG, bizName, showV, avg, stars, countHtml, gap, compact, caption) => {
+    const sum = '<div class="gmb-summary-row"><span class="gmb-rating-num">' + avg + '</span>' + stars + '<span>&bull;</span>' + countHtml + '</div>';
+    const cap = caption ? '<p class="gmb-caption">' + escapeHtml(caption) + '</p>' : '';
+    return '<div class="gmb-flex gmb-mw0" style="gap:' + gap + 'px">' +
+      (showG ? '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' : '') +
+      (compact ? (cap ? '<div class="gmb-mw0">' + sum + cap + '</div>' : sum) : '<div class="gmb-mw0"><div class="gmb-title-row"><p class="gmb-biz-title">' + escapeHtml(bizName) + '</p>' + (showV ? VERIFIED_CHECK_SVG : '') + '</div>' + sum + cap + '</div>') +
+    '</div>';
+  };
+
+  function computeAccentTokens(rawHex, theme) {
+    const isDark = theme === 'dark';
+    const fb = ['#2563eb', '#fff', isDark ? '#93c5fd' : '#1d4ed8'];
+    if (typeof rawHex !== 'string') return fb;
+    let h = rawHex.trim().replace(/^#/, '');
+    if (h.length < 5) h = h.slice(0, 3).replace(/./g, '$&$&');
+    else if (h.length === 8) h = h.slice(0, 6);
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return fb;
+
+    let ink = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const toLin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const relLum = (v) => 0.2126 * toLin(v[0]) + 0.7152 * toLin(v[1]) + 0.0722 * toLin(v[2]);
+    const cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+    const lum = relLum(ink);
+    const fg = cr(lum, 1) >= 4.5 ? '#fff' : (cr(lum, 0.0086) >= 4.5 ? '#0f172a' : '#000');
+    const bgT = isDark ? 0.0212 : 0.956;
+    for (let step = 0; step < 30 && cr(relLum(ink), bgT) < 4.65; step++) {
+      ink = ink.map((v, i) => v + ((isDark ? 248 + i * 2 : 0) - v) * 0.16);
+    }
+    return [
+      '#' + h.toLowerCase(),
+      fg,
+      '#' + ink.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')
+    ];
+  }
+
+  function parseBoolAttr(attrVal, fallback) {
+    if (attrVal == null || attrVal === '') return fallback;
+    const s = String(attrVal).trim();
+    return /^(?:false|0|off|no)$/i.test(s) ? false : (/^(?:true|1|on|yes)$/i.test(s) ? true : fallback);
+  }
+
+  const prefersReducedMotion = () => Boolean(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const EN_I18N = {
+    writeReview: 'Write a Review',
+    viewReviews: 'View Reviews',
+    reviewsWord: 'reviews',
+    googleReviews: 'Google reviews',
+    basedOn: 'Based on {n} Google reviews',
+    verifiedOnGoogle: 'Verified on Google',
+    verified: 'Verified',
+    verifiedReview: 'Verified review',
+    readMore: 'Read more',
+    showLess: 'Show less',
+    readReviews: 'Read reviews',
+    ownerResponse: 'Owner Response',
+    featured: 'Featured',
+    viewAllReviews: 'View All Reviews',
+    readAllVerified: 'Read {n} verified Google reviews',
+    all: 'All',
+    noMatches: 'No synced reviews match this filter.',
+    starRating: '{s}-star rating on Google',
+    verifiedBy: 'Verified by GMBSync',
+    slidesLabel: 'Review slides',
+    pauseAutoplay: 'Pause review rotation',
+    resumeAutoplay: 'Play review rotation',
+    closeDrawer: 'Close reviews drawer',
+    loadMoreReviews: 'Load more reviews',
+    aiSummary: 'AI Review Summary',
+    showOriginal: 'Show original',
+    showTranslation: 'Show translation'
+  };
+
+  function normalizeLangTag(val) {
+    const trimmed = typeof val === 'string' ? val.trim() : '';
+    return (!trimmed || trimmed.toLowerCase() === 'auto') ? '' : trimmed;
+  }
+
+  function sanitizeCustomCss(rawCss) {
+    if (typeof rawCss !== 'string' || !rawCss) return '';
+    return rawCss
+      .slice(0, 10240)
+      .replace(/<\s*\/?\s*(?:style|script)[^>]*>|<\s*\/|@import\b[^;]*(;|$)|(?:javascript|behavior|-moz-binding)\s*:|expression\s*\(/gi, '')
+      .trim();
+  }
+
+  let scopeSeq = 0;
+  function scopeCustomCss(css, scopeAttr) {
+    if (!css || !scopeAttr) return '';
+    const prefix = '[data-gmb-scope="' + scopeAttr + '"] ';
+    return css.replace(/([^{}@]+)\{/g, (_, sel) => sel.split(',').map((part) => {
+      const s = part.trim();
+      return (!s || /^(?:from|to|\d+%)$/i.test(s)) ? s : prefix + s;
+    }).join(', ') + '{');
+  }
+
+  function getShadowMount(container) {
+    if (!container) return null;
+    if (container.shadowRoot) return container.shadowRoot;
+    try { return container.attachShadow ? container.attachShadow({ mode: 'open' }) : null; } catch (_) { return null; }
+  }
+
+  function observeResize(el, fn, useWin) {
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(fn);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    if (!useWin) return () => {};
+    on(W, 'resize', fn);
+    return () => W.removeEventListener('resize', fn);
+  }
+  const docLang = () => normalizeLangTag(D.documentElement && D.documentElement.lang) || normalizeLangTag(typeof navigator !== 'undefined' && navigator.language);
+
+  function resolveLocale(container, w) {
+    const raw = normalizeLangTag(container && gd(container, 'lang'))
+      || normalizeLangTag(w && w.language)
+      || docLang()
+      || 'en';
+    const clean = raw.replace('_', '-');
+    const apiI18n = (w && w.i18n && typeof w.i18n === 'object') ? w.i18n : {};
+    return { locale: clean, t: { ...EN_I18N, ...apiI18n } };
+  }
+
+  function renderStarsSvg(rating) {
+    const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
+    let html = '<span class="gmb-stars" role="img" aria-label="' + rounded + ' out of 5 stars">';
+    for (let i = 1; i <= 5; i++) {
+      html += '<svg class="gmb-star ' + (i <= rounded ? 'gmb-star-on' : 'gmb-star-off') + '" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10 1.4 12.6 6.7 18.5 7.5 14.2 11.7 15.2 17.5 10 14.7 4.8 17.5 5.8 11.7 1.5 7.5 7.4 6.7"/></svg>';
+    }
+    return html + '</span>';
+  }
+
+  function parseTs(val, isoOnly) {
+    if (val == null || val === '') return NaN;
+    const norm = (n) => (n < 1e12 ? n * 1000 : n);
+    if (typeof val === 'number') return norm(val);
+    const raw = String(val).trim();
+    if (/^\d+$/.test(raw) && (!isoOnly || (raw.length >= 9 && raw.length <= 13))) return norm(Number(raw));
+    if (isoOnly && !/^\d{4}-\d{2}-\d{2}/.test(raw)) return NaN;
+    return Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(raw)
+      ? raw.replace(/\s+/, 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw) ? '' : 'Z')
+      : raw);
+  }
+
+  function formatRelativeDate(val, locale, t) {
+    const fallbackLabel = (t && t.verifiedReview) || 'Verified review';
+    if (!val) return fallbackLabel;
+    const ts = parseTs(val, false);
+    if (!Number.isFinite(ts)) {
+      const rawStr = String(val).trim();
+      return rawStr && rawStr.length <= 36 ? rawStr : fallbackLabel;
+    }
+    const diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+    const [div, unit] = diffDays >= 365 ? [365, 'year'] : diffDays >= 30 ? [30, 'month'] : diffDays >= 7 ? [7, 'week'] : [1, 'day'];
+    const count = -Math.floor(diffDays / div);
+    try {
+      return new Intl.RelativeTimeFormat(locale || 'en', { numeric: 'auto' }).format(count, unit);
+    } catch (_) {}
+    if (diffDays < 2) return diffDays ? 'Yesterday' : 'Today';
+    return -count + ' ' + unit + (count === -1 ? '' : 's') + ' ago';
+  }
+
+  function formatExactDate(val, locale, t) {
+    const ts = parseTs(val, true);
+    try {
+      if (Number.isFinite(ts)) return new Intl.DateTimeFormat(locale || 'en', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ts));
+    } catch (_) {}
+    return formatRelativeDate(val, locale, t);
+  }
+
+  function getInitials(name) {
+    const parts = String(name || 'Customer').trim().split(/\s+/);
+    return escapeHtml((parts[1] ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase());
+  }
+
+  function injectHeadStyles() {
+    if (D.getElementById(STYLE_ID)) return;
+    if (CSS_SHEET && 'adoptedStyleSheets' in D) {
+      try {
+        if (!D.adoptedStyleSheets.includes(CSS_SHEET)) D.adoptedStyleSheets = [...D.adoptedStyleSheets, CSS_SHEET];
+        return;
+      } catch (_) {}
+    }
+    if (CSS_TEXT) {
+      const style = ce('style');
+      style.id = STYLE_ID;
+      style.textContent = CSS_TEXT;
+      D.head.appendChild(style);
+      return;
+    }
+    const lk = ce('link');
+    lk.id = STYLE_ID;
+    lk.rel = 'stylesheet';
+    lk.href = resolveCssUrl(D);
+    D.head.appendChild(lk);
+  }
+
+  function injectJsonLd(container, key, loc, reviews, enabled) {
+    if (enabled === false || key === 'preview') return;
+    const widgetId = container && ga(container, 'data-widget-id');
+    const low = (v) => String(v || '').trim().toLowerCase();
+    const bizLower = low(loc && (loc.business_name || loc.name));
+    if ([...qsa(D, '#gmbsync-ssr-schema, script.gmbsync-ssr-schema')].some((n) => {
+      if (!widgetId) return true;
+      try {
+        const s = low((JSON.parse(n.textContent || '{}') || {}).name);
+        return !bizLower || (s && s === bizLower);
+      } catch (_) { return true; }
+    })) return;
+    const total = Number(loc && nn(loc.total_reviews, loc.review_count));
+    if (!loc || !total) return;
+    const schemaId = 'gmbsync-schema-' + String(loc.id || loc.place_id || key).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (D.getElementById(schemaId)) return;
+    const bounds = { bestRating: '5', worstRating: '1' };
+    const schemaObj = {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      name: String(loc.business_name || loc.name || 'Verified Business'),
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: Number(nn(loc.average_rating, loc.rating, 5)).toFixed(1),
+        reviewCount: total,
+        ...bounds
+      }
+    };
+    if (loc.address) schemaObj.address = String(loc.address).trim();
+    if (loc.place_id) schemaObj.sameAs = ['https://www.google.com/maps/place/?q=place_id:' + encodeURIComponent(String(loc.place_id).trim())];
+    if (Array.isArray(reviews) && reviews.length) {
+      schemaObj.review = reviews.slice(0, 5).map((r) => {
+        const starVal = Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)));
+        const revItem = {
+          '@type': 'Review',
+          author: { '@type': 'Person', name: String(r.reviewer_name || 'Google Reviewer') },
+          reviewRating: { '@type': 'Rating', ratingValue: String(starVal), ...bounds },
+          reviewBody: String(r.comment || (starVal + '-star rating on Google'))
+        };
+        const ts = parseTs(revDate(r), false);
+        if (Number.isFinite(ts)) revItem.datePublished = new Date(ts).toISOString().slice(0, 10);
+        return revItem;
+      });
+    }
+    const script = ce('script');
+    script.id = schemaId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schemaObj);
+    D.head.appendChild(script);
+  }
+
+  const truncText = (str, lim) => (lim > 0 && str.length > lim ? str.slice(0, Math.max(1, lim - 3)).trim() + '\u2026' : str);
+
+  function buildExpandable(tag, cls, textCls, field, raw, limit, t, tr) {
+    const disp = tr || raw;
+    const isLong = limit > 0 && disp.length > limit;
+    const shortVal = isLong ? truncText(disp, limit) : disp;
+    const rfAttr = (isLong || tr) ? ' data-rf="' + field + '"' : '';
+    return '<' + tag + ' class="' + cls + '"' + rfAttr + '>' +
+      '<span class="' + textCls + '">' + escapeHtml(shortVal) + '</span>' +
+      (isLong ? btnHtml('gmb-more-btn', 'aria-expanded="false" data-expanded="0"', escapeHtml(t.readMore)) : '') +
+      '</' + tag + '>';
+  }
+
+  const cardsHtml = (list, opts, offset) => list.map((r, i) => buildCardHtml(r, opts, (offset || 0) + i)).join('');
+
+  function buildCardHtml(rev, opts, idx) {
+    const { p: showPhoto, d: showDate, g: showGoogleIcon, v: showVerified, r: showOwnerReplies, t, l: locale, df, nf, tl, at } = opts;
+    const dispName = fmtName(rev.reviewer_name, nf);
+    const photo = showPhoto ? safeUrl(rev.reviewer_photo_url) : '';
+    const initials = getInitials(rev.reviewer_name);
+    const avatarHtml = !showPhoto ? '' : (photo
+      ? '<img class="gmb-avatar" src="' + photo + '" alt="' + escapeHtml(dispName) + '" loading="lazy" referrerpolicy="no-referrer" data-gmb-initials="' + initials + '">'
+      : '<div class="gmb-avatar" aria-hidden="true">' + initials + '</div>');
+
+    const rawComment = String(rev.comment || '').trim();
+    const trComment = at ? String(rev.translated_comment || '').trim() : '';
+    const hasTrC = Boolean(rawComment && trComment && trComment !== rawComment);
+    const activeComment = trComment || rawComment;
+    const starsVal = Math.max(1, Math.min(5, Math.round(Number(rev.star_rating) || 5)));
+    const commentHtml = activeComment
+      ? buildExpandable('p', 'gmb-comment', 'gmb-comment-text', 'c', rawComment || trComment, tl, t, hasTrC ? trComment : '')
+      : '<p class="gmb-comment gmb-mu" style="font-style:italic">' + escapeHtml(t.starRating.replace('{s}', starsVal)) + '</p>';
+
+    const rawReply = String(rev.reply_text || '').trim();
+    const trReply = at ? String(rev.translated_reply || '').trim() : '';
+    const hasTrR = Boolean(rawReply && trReply && trReply !== rawReply);
+    const activeReply = trReply || rawReply;
+    const replyHtml = showOwnerReplies && activeReply
+      ? '<div class="gmb-reply"><div class="gmb-reply-title">' + escapeHtml(t.ownerResponse) + '</div>' + buildExpandable('div', 'gmb-reply-body', 'gmb-reply-text', 'r', rawReply || trReply, tl ? 150 : 0, t, hasTrR ? trReply : '') + '</div>'
+      : '';
+    const trToggleHtml = (hasTrC || (showOwnerReplies && hasTrR))
+      ? btnHtml('gmb-tr-btn', 'aria-pressed="false" data-orig-on="0"', escapeHtml(t.showOriginal))
+      : '';
+
+    const pinHtml = Number(rev.is_pinned) === 1 ? '<span class="gmb-pin">' + escapeHtml(t.featured) + '</span>' : '';
+    const dateVal = revDate(rev);
+    const formattedDate = df ? formatExactDate(dateVal, locale, t) : formatRelativeDate(dateVal, locale, t);
+    const dateLine = showDate ? escapeHtml(formattedDate) : ((showVerified || showGoogleIcon) ? escapeHtml(t.verifiedOnGoogle) : '');
+    const metaRowHtml = (dateLine || pinHtml) ? '<div class="gmb-date">' + dateLine + (dateLine && pinHtml ? ' ' : '') + pinHtml + '</div>' : '';
+
+    return '<article class="gmb-card" data-ri="' + (idx || 0) + '">' +
+      '<div>' +
+        '<div class="gmb-card-top">' +
+          '<div class="gmb-reviewer">' +
+            avatarHtml +
+            '<div class="gmb-mw0">' +
+              '<div class="gmb-name-row"><span class="gmb-name">' + escapeHtml(dispName) + '</span>' + (showVerified ? VERIFIED_CHECK_SVG : '') + '</div>' +
+              metaRowHtml +
+            '</div>' +
+          '</div>' +
+          srcBadge(showGoogleIcon) +
+        '</div>' +
+        renderStarsSvg(rev.star_rating) +
+        commentHtml +
+        trToggleHtml +
+      '</div>' +
+      replyHtml +
+    '</article>';
+  }
+
+  function wireAvatarFallbacks(scope) {
+    qsa(scope, 'img.gmb-avatar[data-gmb-initials]').forEach((img) => {
+      if (ga(img, 'data-gmb-bound') === '1') return;
+      sa(img, 'data-gmb-bound', '1');
+      on(img, 'error', () => {
+        const div = ce('div');
+        div.className = 'gmb-avatar';
+        sa(div, 'aria-hidden', 'true');
+        div.textContent = ga(img, 'data-gmb-initials') || 'G';
+        if (img.parentNode) img.parentNode.replaceChild(div, img);
+      });
+    });
+  }
+
+  function getExpMeta(el, reviews, cardOpts) {
+    let m = EXP_META.get(el);
+    if (m) return m;
+    const card = el.closest('[data-ri]');
+    const rev = card && reviews && reviews[Number(ga(card, 'data-ri'))];
+    if (!rev) return null;
+    const isReply = ga(el, 'data-rf') === 'r';
+    const raw = String((isReply ? rev.reply_text : rev.comment) || '').trim();
+    const tr = cardOpts && cardOpts.at ? String((isReply ? rev.translated_reply : rev.translated_comment) || '').trim() : '';
+    const lim = cardOpts ? (isReply ? (cardOpts.tl ? 150 : 0) : (cardOpts.tl || 0)) : 0;
+    const useTr = Boolean(tr && tr !== raw);
+    m = { orig: raw || tr, tr: useTr ? tr : '', lim };
+    EXP_META.set(el, m);
+    return m;
+  }
+
+  const HEX_RE = /^#[0-9a-f]{6}$/i;
+  const emitEv = (a, meta) => {
+    try {
+      const det = { action: a, widget_id: (meta && meta.id) || '', layout: (meta && meta.ly) || '' };
+      D.dispatchEvent(new CustomEvent('gmbsync:event', { detail: det }));
+      if (Array.isArray(W.dataLayer)) W.dataLayer.push({ event: 'gmbsync_' + a, widget_id: det.widget_id, layout: det.layout });
+      if (typeof W.gtag === 'function') W.gtag('event', 'gmbsync_' + a, { widget_id: det.widget_id, layout: det.layout });
+    } catch (_) {}
+  };
+
+  function bindMoreBtn(btn, reviews, cardOpts, dict, onToggle) {
+    if (ga(btn, 'data-gmb-open-drawer') !== null || ga(btn, 'data-gmb-bound') === '1') return;
+    sa(btn, 'data-gmb-bound', '1');
+    on(btn, 'click', () => {
+      const p = btn.closest('[data-rf]');
+      const card = btn.closest('.gmb-card');
+      const span = p && qs(p, '.gmb-comment-text, .gmb-reply-text');
+      const meta = p && getExpMeta(p, reviews, cardOpts);
+      if (!span || !meta) return;
+      const trBtn = card && qs(card, '.gmb-tr-btn');
+      const origOn = Boolean(trBtn && ga(trBtn, 'data-orig-on') === '1');
+      const full = (!origOn && meta.tr) ? meta.tr : meta.orig;
+      const expanded = ga(btn, 'data-expanded') === '1';
+      span.textContent = expanded ? truncText(full, meta.lim) : full;
+      btn.textContent = expanded ? dict.readMore : dict.showLess;
+      sa(btn, 'data-expanded', expanded ? '0' : '1');
+      sa(btn, 'aria-expanded', String(!expanded));
+      if (!expanded && cardOpts && cardOpts.ev) emitEv('read_more', cardOpts.ev);
+      if (typeof onToggle === 'function') onToggle(!expanded);
+    });
+  }
+
+  function wireReadMore(scope, onToggle, t, reviews, cardOpts) {
+    const dict = t || EN_I18N;
+    qsa(scope, '.gmb-more-btn').forEach((btn) => bindMoreBtn(btn, reviews, cardOpts, dict, onToggle));
+    qsa(scope, '.gmb-tr-btn').forEach((btn) => {
+      if (ga(btn, 'data-gmb-bound') === '1') return;
+      sa(btn, 'data-gmb-bound', '1');
+      on(btn, 'click', () => {
+        const card = btn.closest('.gmb-card');
+        if (!card) return;
+        const nextOrig = ga(btn, 'data-orig-on') !== '1';
+        qsa(card, '[data-rf]').forEach((el) => {
+          const meta = getExpMeta(el, reviews, cardOpts);
+          if (!meta || !meta.tr) return;
+          const span = qs(el, '.gmb-comment-text, .gmb-reply-text');
+          if (!span) return;
+          const full = nextOrig ? meta.orig : meta.tr;
+          const isLong = meta.lim > 0 && full.length > meta.lim;
+          const shortVal = isLong ? truncText(full, meta.lim) : full;
+          let more = qs(el, '.gmb-more-btn');
+          if (!more && isLong) {
+            more = mkBtn('gmb-more-btn', '', null);
+            sa(more, 'aria-expanded', 'false');
+            sa(more, 'data-expanded', '0');
+            more.textContent = dict.readMore;
+            el.appendChild(more);
+            bindMoreBtn(more, reviews, cardOpts, dict, onToggle);
+          }
+          if (more) more.style.display = isLong ? '' : 'none';
+          const expanded = Boolean(more && isLong && ga(more, 'data-expanded') === '1');
+          span.textContent = expanded ? full : shortVal;
+        });
+        sa(btn, 'data-orig-on', nextOrig ? '1' : '0');
+        sa(btn, 'aria-pressed', String(nextOrig));
+        btn.textContent = nextOrig ? dict.showTranslation : dict.showOriginal;
+        if (cardOpts && cardOpts.ev) emitEv('translate_toggle', cardOpts.ev);
+      });
+    });
+  }
+
+  function wireCarouselEngine(root, cOpts) {
+    const stage = qs(root, '.gmb-carousel-stage');
+    const track = qs(root, '.gmb-carousel');
+    if (!stage || !track) return null;
+
+    const slides = [...qsa(track, '.gmb-slide')];
+    if (!slides.length) return null;
+
+    const cl = track.classList;
+    const prevBtn = qs(stage, '[data-gmb-prev]');
+    const nextBtn = qs(stage, '[data-gmb-next]');
+    const markersNav = qs(root, '.gmb-markers');
+    const statusEl = qs(root, '.gmb-carousel-status');
+    const controlsWrap = qs(stage, '.gmb-carousel-controls');
+    const supportsScrollTimeline = W.CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()');
+
+    let snapStops = [], dots = [], activeStopIdx = 0, settledStopIdx = 0, pendingTargetIdx = -1;
+    let cachedMaxScroll = 0, cachedFits = false, cachedPadStart = 0;
+    let rafId = 0, settleTimer = 0, autoplayTimer = 0;
+    let userPaused = prefersReducedMotion(), isHovered = false, isFocused = false, hasExpandedCard = false;
+    let autoplayBtn = null, drag = null, suppressNextClick = false;
+    const t = cOpts.t || EN_I18N;
+    const sl = () => track.scrollLeft;
+
+    const computeSnapStops = () => {
+      const stops = [];
+      for (let i = 0; i < slides.length; i++) {
+        const left = i === 0 ? 0 : Math.max(0, Math.min(cachedMaxScroll, slides[i].offsetLeft - cachedPadStart));
+        if (!stops.length || Math.abs(left - stops[stops.length - 1].left) > 8) stops.push({ slide: slides[i], left: left });
+      }
+      return stops;
+    };
+
+    function updateAutoplayButton() {
+      if (!autoplayBtn) return;
+      sa(autoplayBtn, 'aria-pressed', String(userPaused));
+      sa(autoplayBtn, 'aria-label', userPaused ? t.resumeAutoplay : t.pauseAutoplay);
+      autoplayBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' +
+        (userPaused ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/></svg>';
+    }
+
+    function rebuildMarkers(stops) {
+      snapStops = stops || snapStops;
+      dots = [];
+      autoplayBtn = null;
+      if (!markersNav) return;
+      const showDots = cOpts.sc !== false && snapStops.length > 1;
+      const showPause = cOpts.ap && snapStops.length > 1;
+      markersNav.innerHTML = '';
+      if (!showDots && !showPause) return;
+      if (showDots) {
+        snapStops.forEach((stop, idx) => {
+          const dot = mkBtn('gmb-dot', ga(stop.slide, 'data-marker-name') || ('Go to slide ' + (idx + 1)), () => scrollToStop(idx));
+          sa(dot, 'aria-current', String(idx === activeStopIdx));
+          markersNav.appendChild(dot);
+          dots.push(dot);
+        });
+      }
+      if (showPause) {
+        autoplayBtn = mkBtn('gmb-autoplay-btn', '', () => {
+          userPaused = !userPaused;
+          updateAutoplayButton();
+          if (userPaused) clearInterval(autoplayTimer);
+          else startAutoplay();
+        });
+        sa(autoplayBtn, 'data-gmb-autoplay-toggle', '1');
+        updateAutoplayButton();
+        markersNav.appendChild(autoplayBtn);
+      }
+    }
+
+    function findNearestStopIdx(scrollPos) {
+      let bestIdx = 0, bestDist = Infinity;
+      for (let i = 0; i < snapStops.length; i++) {
+        const d = Math.abs(snapStops[i].left - scrollPos);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+      return bestIdx;
+    }
+
+    function setActiveDot(stopIdx) {
+      activeStopIdx = Math.max(0, Math.min(Math.max(0, dots.length - 1), stopIdx));
+      dots.forEach((dot, i) => sa(dot, 'aria-current', String(i === activeStopIdx)));
+    }
+
+    function syncScrollEdgeHints(scrollLeft) {
+      if (supportsScrollTimeline) return;
+      cl.toggle('gmb-more-start', !cachedFits && scrollLeft > 6);
+      cl.toggle('gmb-more-end', !cachedFits && scrollLeft < cachedMaxScroll - 6);
+    }
+
+    function updateLayoutCache() {
+      const cs = getComputedStyle(track);
+      cachedPadStart = parseFloat(cs.scrollPaddingInlineStart || cs.scrollPaddingLeft) || 0;
+      cachedMaxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      cachedFits = cachedMaxScroll <= 6;
+      cl.toggle('gmb-fits', cachedFits);
+      const nextStops = computeSnapStops();
+      if (nextStops.length !== snapStops.length || !dots.length) rebuildMarkers(nextStops);
+      else snapStops = nextStops;
+      setDisp(controlsWrap, !cachedFits && cOpts.sc !== false);
+      setDisp(markersNav, !cachedFits && snapStops.length > 1 && (cOpts.sc !== false || cOpts.ap));
+      syncScrollEdgeHints(sl());
+    }
+
+    function onScrollSettled(silent) {
+      pendingTargetIdx = -1;
+      const pos = sl();
+      const stopIdx = findNearestStopIdx(pos);
+      setActiveDot(stopIdx);
+      syncScrollEdgeHints(pos);
+      if (!silent && statusEl && stopIdx !== settledStopIdx) {
+        statusEl.textContent = 'Slide ' + (stopIdx + 1) + ' of ' + snapStops.length;
+      }
+      settledStopIdx = stopIdx;
+    }
+
+    function scrollToStop(idx) {
+      const stop = snapStops[idx];
+      if (!stop) return;
+      pendingTargetIdx = idx;
+      setActiveDot(idx);
+      const useSmooth = !D.hidden && !prefersReducedMotion();
+      track.scrollTo({ left: stop.left, behavior: useSmooth ? 'smooth' : 'auto' });
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => onScrollSettled(false), useSmooth ? 420 : 50);
+    }
+
+    function stepByDirection(dir) {
+      if (cachedMaxScroll <= 4 || snapStops.length <= 1) return;
+      const pos = sl();
+      const cur = pendingTargetIdx >= 0 ? pendingTargetIdx : findNearestStopIdx(pos);
+      const last = snapStops.length - 1;
+      let nextIdx = cur + dir;
+      if (nextIdx > last || (dir > 0 && pendingTargetIdx < 0 && pos >= cachedMaxScroll - 8)) nextIdx = 0;
+      else if (nextIdx < 0 || (dir < 0 && pendingTargetIdx < 0 && pos <= 8)) nextIdx = last;
+      scrollToStop(nextIdx);
+    }
+
+    updateLayoutCache();
+    if (prevBtn) on(prevBtn, 'click', () => stepByDirection(-1));
+    if (nextBtn) on(nextBtn, 'click', () => stepByDirection(1));
+
+    on(track, 'scroll', () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          const pos = sl();
+          if (pendingTargetIdx < 0) setActiveDot(findNearestStopIdx(pos));
+          syncScrollEdgeHints(pos);
+        });
+      }
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => onScrollSettled(false), 140);
+    }, { passive: true });
+
+    on(track, 'pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || cachedFits || e.target.closest('button, a, input, textarea, select')) return;
+      suppressNextClick = false;
+      pendingTargetIdx = -1;
+      drag = { id: e.pointerId, sx: e.clientX, lx: e.clientX, lt: Date.now(), vx: 0, sl: sl(), on: false };
+    });
+
+    on(track, 'pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx;
+      if (!drag.on && Math.abs(dx) > 6) {
+        drag.on = suppressNextClick = true;
+        cl.add('gmb-dragging');
+        try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (drag.on) {
+        e.preventDefault();
+        const now = Date.now();
+        drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.lt);
+        drag.lx = e.clientX;
+        drag.lt = now;
+        track.scrollLeft = drag.sl - dx;
+      }
+    });
+
+    const finishDrag = (e) => {
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      const d = drag;
+      drag = null;
+      if (d.on) {
+        try { track.releasePointerCapture(d.id); } catch (_) {}
+        cl.remove('gmb-dragging');
+        scrollToStop(findNearestStopIdx(sl() - d.vx * 165));
+        setTimeout(() => { suppressNextClick = false; }, 80);
+      }
+    };
+
+    on(track, 'pointerup', finishDrag);
+    on(track, 'pointercancel', finishDrag);
+    on(track, 'click', (e) => {
+      if (suppressNextClick) { e.preventDefault(); e.stopPropagation(); suppressNextClick = false; }
+    }, true);
+
+    on(root, 'pointerenter', () => { isHovered = true; });
+    on(root, 'pointerleave', () => { isHovered = false; });
+    on(root, 'focusin', () => { isFocused = true; });
+    on(root, 'focusout', (e) => { if (!root.contains(e.relatedTarget)) isFocused = false; });
+
+    function startAutoplay() {
+      clearInterval(autoplayTimer);
+      if (!cOpts.ap || userPaused || slides.length < 2) return;
+      autoplayTimer = setInterval(() => {
+        if (!userPaused && !isHovered && !isFocused && !(drag && drag.on) && !hasExpandedCard && !D.hidden && !prefersReducedMotion() && !cachedFits) {
+          stepByDirection(1);
+        }
+      }, Math.min(15000, Math.max(2200, Number(cOpts.as) || 4500)));
+    }
+
+    const unobserve = observeResize(track, updateLayoutCache, true);
+
+    onScrollSettled(true);
+    startAutoplay();
+
+    return {
+      setHasExpanded: (val) => { hasExpandedCard = Boolean(val); },
+      destroy: () => {
+        clearInterval(autoplayTimer);
+        clearTimeout(settleTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        unobserve();
+      }
+    };
+  }
+
+  function optInt(raw) {
+    if (raw == null || String(raw).trim() === '') return null;
+    const n = parseInt(String(raw).trim(), 10);
+    return Number.isFinite(n) ? Math.min(50, Math.max(0, n)) : null;
+  }
+
+  function wireGridPagination(root, container, reviews, cardOpts, gridOpts) {
+    const gridEl = qs(root, '.gmb-grid,.gmb-masonry,.gmb-list');
+    const actionsEl = qs(root, '.gmb-grid-actions');
+    const statusEl = qs(root, '.gmb-grid-status');
+    if (!gridEl || !actionsEl || !Array.isArray(reviews)) return null;
+
+    const isGridLayout = gridEl.classList.contains('gmb-grid');
+    const { d: desktopInitial, m: mobileInitial, t } = gridOpts;
+    let visibleCount = gridOpts.v, userInteracted = false;
+
+    const getCurrentInitial = () => ((container.clientWidth || W.innerWidth || 1024) < 640 ? mobileInitial : desktopInitial);
+
+    function applyVisible(nextCount, announce) {
+      if (nextCount > visibleCount) {
+        gridEl.insertAdjacentHTML('beforeend', cardsHtml(reviews.slice(visibleCount, nextCount), cardOpts, visibleCount));
+        wireAvatarFallbacks(gridEl);
+        wireReadMore(gridEl, null, t, reviews, cardOpts);
+      } else {
+        while (gridEl.children.length > nextCount) gridEl.lastElementChild.remove();
+      }
+      visibleCount = nextCount;
+      if (isGridLayout) gridEl.classList.toggle('gmb-grid-even', visibleCount === 2 || visibleCount === 4);
+      if (announce && statusEl) statusEl.textContent = visibleCount + ' / ' + reviews.length;
+      renderActions();
+    }
+
+    let btn, mode;
+    function renderActions() {
+      const cur = getCurrentInitial(), rem = Math.max(0, reviews.length - visibleCount);
+      mode = rem > 0 ? 1 : (userInteracted && cur > 0 && reviews.length > cur ? 2 : 0);
+      setDisp(actionsEl, mode);
+      if (!mode) return;
+      if (!btn) {
+        btn = mkBtn('', '', () => {
+          const isMore = mode === 1;
+          userInteracted = isMore;
+          const init = getCurrentInitial();
+          applyVisible(isMore ? Math.min(reviews.length, visibleCount + Math.max(1, init || 6)) : ((init > 0 && reviews.length > init) ? init : reviews.length), 1);
+          if (!isMore && root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+        });
+        actionsEl.appendChild(btn);
+      }
+      btn.className = 'gmb-load-more-btn' + (mode === 2 ? ' gmb-load-less-btn' : '');
+      btn.innerHTML = mode === 1 ? '<span>' + escapeHtml(t.loadMoreReviews) + ' (' + rem + ')</span>' + CHEVRON_DOWN_SVG : '<span>' + escapeHtml(t.showLess) + '</span>';
+    }
+
+    renderActions();
+
+    const destroyRo = desktopInitial !== mobileInitial ? observeResize(container, () => {
+      if (userInteracted) return;
+      const nextInit = getCurrentInitial();
+      const nextVisible = (nextInit > 0 && reviews.length > nextInit) ? nextInit : reviews.length;
+      if (nextVisible !== visibleCount) applyVisible(nextVisible, false);
+    }) : () => {};
+
+    return { destroy: destroyRo };
+  }
+
+  function wireInteractions(root, container, data, cardOpts, carouselOpts, gridOpts) {
+    wireAvatarFallbacks(root);
+    const engine = wireCarouselEngine(root, carouselOpts || {});
+    const gridEngine = gridOpts ? wireGridPagination(root, container, data.reviews || [], cardOpts, gridOpts) : null;
+
+    wireReadMore(root, () => {
+      if (engine) engine.setHasExpanded(Boolean(qs(root, '.gmb-more-btn[data-expanded="1"]')));
+    }, cardOpts.t, data.reviews || [], cardOpts);
+
+    qsa(root, 'a.gmb-cta-btn,a.gmb-badge').forEach((lnk) => {
+      if (ga(lnk, 'data-gmb-bound') === '1') return;
+      sa(lnk, 'data-gmb-bound', '1');
+      on(lnk, 'click', () => { if (cardOpts && cardOpts.ev) emitEv('write_review_click', cardOpts.ev); });
+    });
+
+    qsa(root, '[data-gmb-open-drawer]').forEach((trigger) => {
+      if (ga(trigger, 'data-gmb-bound') === '1') return;
+      sa(trigger, 'data-gmb-bound', '1');
+      on(trigger, 'click', () => {
+        if (cardOpts && cardOpts.ev) emitEv('drawer_open', cardOpts.ev);
+        openReviewsDrawer(root, data, cardOpts, trigger);
+      });
+      if (trigger.tagName !== 'BUTTON' && trigger.tagName !== 'A') {
+        on(trigger, 'keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (cardOpts && cardOpts.ev) emitEv('drawer_open', cardOpts.ev);
+            openReviewsDrawer(root, data, cardOpts, trigger);
+          }
+        });
+      }
+    });
+
+    if (engine && gridEngine) return { destroy: () => { engine.destroy(); gridEngine.destroy(); } };
+    return engine || gridEngine;
+  }
+
+  const locMeta = (l, fallbackCount, fallbackBiz) => ({
+    bizName: (l && (l.business_name || l.name)) || fallbackBiz,
+    avgNum: Number(nn(l && l.average_rating, l && l.rating, 5)),
+    totalNum: Number(nn(l && l.total_reviews, l && l.review_count, fallbackCount) || 0),
+    writeUrl: safeUrl(l && l.write_review_url)
+  });
+
+  function openReviewsDrawer(root, data, cardOpts, triggerEl) {
+    injectHeadStyles();
+    let backdrop = D.getElementById('gmb-dr');
+    if (backdrop) backdrop.remove();
+
+    const prevFocus = triggerEl || D.activeElement;
+    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const { bizName, avgNum, totalNum, writeUrl } = locMeta(data.location, reviews.length, 'Google Reviews');
+    const t = cardOpts.t, locale = cardOpts.l || 'en';
+
+    backdrop = ce('div');
+    backdrop.id = 'gmb-dr';
+    backdrop.className = 'gmb-root gmb-drawer-backdrop ' +
+      ['gmb-dark', 'gmb-editorial', 'gmb-radius-soft', 'gmb-radius-sharp'].filter((c) => root.classList.contains(c)).join(' ');
+    backdrop.style.cssText = root.style.cssText;
+
+    const renderList = (list) => (list.length
+      ? cardsHtml(list, cardOpts)
+      : '<div class="gmb-mu gmb-tc" style="font-size:13px;padding:28px 0">' + escapeHtml(t.noMatches) + '</div>');
+
+    backdrop.innerHTML =
+      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(bizName + ' ' + t.googleReviews) + '">' +
+        '<div class="gmb-flex gmb-sb" style="gap:12px">' +
+          hdrBlock(cardOpts.g, bizName, cardOpts.v, avgNum.toFixed(1), renderStarsSvg(avgNum), '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span>', 10) +
+          btnHtml('gmb-nav-btn', 'data-gmb-close-drawer aria-label="' + escapeHtml(t.closeDrawer) + '"', '&times;') +
+        '</div>' +
+        '<div class="gmb-flex gmb-sb" style="gap:8px;flex-wrap:wrap">' +
+          '<div class="gmb-drawer-filters" role="group" aria-label="' + escapeHtml(t.googleReviews) + '">' +
+            [0, 5, 4].map((s) => btnHtml('gmb-filter-pill', 'data-drawer-star="' + s + '" aria-pressed="' + (s === 0) + '"', s ? s + ' \u2605' : escapeHtml(t.all) + ' (' + reviews.length + ')')).join('') +
+          '</div>' +
+          (cardOpts.w && writeUrl ? writeLink(writeUrl, t.writeReview) : '') +
+        '</div>' +
+        statusLive('gmb-drawer-status', 'div') +
+        '<div class="gmb-drawer-list gmb-col">' + renderList(reviews) + '</div>' +
+      '</div>';
+
+    const inerted = [];
+    for (const child of D.body.children) {
+      if (child !== backdrop && !child.inert) { child.inert = true; inerted.push(child); }
+    }
+    D.body.appendChild(backdrop);
+
+    const drawerEl = qs(backdrop, '.gmb-drawer');
+    const closeDrawer = () => {
+      backdrop.classList.remove('gmb-open');
+      D.removeEventListener('keydown', onKeyDown, true);
+      for (const el of inerted) el.inert = false;
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) prevFocus.focus();
+    };
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeDrawer(); return; }
+      if (e.key === 'Tab' && drawerEl) {
+        const focusables = [...qsa(drawerEl, 'a[href],button')].filter((el) => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        const edge = e.shiftKey ? first : last, wrap = e.shiftKey ? last : first;
+        if (D.activeElement === edge || !drawerEl.contains(D.activeElement)) { e.preventDefault(); wrap.focus(); }
+      }
+    }
+    D.addEventListener('keydown', onKeyDown, true);
+
+    on(backdrop, 'click', (e) => { if (e.target === backdrop || e.target.closest('[data-gmb-close-drawer]')) closeDrawer(); });
+
+    const listEl = qs(backdrop, '.gmb-drawer-list');
+    const drawerStatusEl = qs(backdrop, '.gmb-drawer-status');
+    const starBtns = qsa(backdrop, '[data-drawer-star]');
+    const wireCards = (el, list) => { wireAvatarFallbacks(el); wireReadMore(el, null, t, list, cardOpts); };
+    starBtns.forEach((pill) => {
+      on(pill, 'click', () => {
+        const star = Number(ga(pill, 'data-drawer-star')) || 0;
+        starBtns.forEach((p) => sa(p, 'aria-pressed', String(p === pill)));
+        const list = star ? reviews.filter((r) => Number(r.star_rating || 5) === star) : reviews;
+        if (listEl) {
+          listEl.innerHTML = renderList(list);
+          wireCards(listEl, list);
+        }
+        if (drawerStatusEl) {
+          drawerStatusEl.textContent = 'Showing ' + list.length + (star ? ' ' + star + '-star review' + (list.length === 1 ? '' : 's') : ' of ' + reviews.length + ' reviews');
+        }
+      });
+    });
+
+    wireCards(backdrop, reviews);
+    backdrop.classList.add('gmb-open');
+    const closeBtn = qs(backdrop, '[data-gmb-close-drawer]');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function mountIntoContainer(container, root, customCss) {
+    container.innerHTML = '';
+    const cssUrl = resolveCssUrl(container);
+    const shadow = getShadowMount(container);
+    const appendStyle = (target, attr, css) => {
+      const s = ce('style');
+      sa(s, attr, '1');
+      s.textContent = css;
+      target.appendChild(s);
+    };
+    if (shadow) {
+      shadow.innerHTML = '';
+      if (CSS_SHEET && 'adoptedStyleSheets' in shadow) {
+        shadow.adoptedStyleSheets = [CSS_SHEET];
+      } else {
+        appendFallbackLinkOrStyle(shadow, 'data-gmb-base', cssUrl);
+      }
+      if (customCss) appendStyle(shadow, 'data-gmb-custom-css', customCss);
+      shadow.appendChild(root);
+      return;
+    }
+    injectHeadStyles();
+    if (customCss) {
+      let scopeAttr = ga(container, 'data-gmb-scope');
+      if (!scopeAttr) {
+        scopeAttr = 'gmb-s-' + (++scopeSeq);
+        sa(container, 'data-gmb-scope', scopeAttr);
+      }
+      appendStyle(container, 'data-gmb-custom-css', scopeCustomCss(customCss, scopeAttr));
+    }
+    container.appendChild(root);
+  }
+
+  function renderThemeEditorPlaceholder(container) {
+    ensureCss(resolveCssUrl(container)).then(() => {
+      const root = ce('div');
+      root.className = 'gmb-root';
+      root.innerHTML =
+        '<div class="gmb-setup-card"><div class="gmb-flex" style="gap:12px">' +
+        '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
+        '<div><p class="gmb-biz-title">GMBSync Google Reviews</p>' +
+        '<div class="gmb-summary-row">Open the GMBSync app in Shopify Admin and connect your Google Business Profile to display live reviews here.</div>' +
+        '</div></div></div>';
+      mountIntoContainer(container, root, '');
+    });
+  }
+
+  function filterAndSortReviews(rawList, container, w, isWatermarked) {
+    let list = Array.isArray(rawList) ? rawList.slice() : [];
+    const minAttr = gd(container, 'min-stars');
+    if (!isWatermarked && minAttr !== null && minAttr !== '') {
+      const minVal = Number(minAttr);
+      if (Number.isFinite(minVal) && minVal >= 1 && minVal <= 5) list = list.filter((r) => Number(r.star_rating || 5) >= minVal);
+    }
+    if (parseBoolAttr(gd(container, 'hide-textless'), w.hide_textless === true || w.hide_textless === 1)) {
+      list = list.filter((r) => String(r.comment || '').trim().length > 0);
+    }
+    const filterTerms = (raw, inc) => {
+      const terms = String(raw || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+      if (terms.length) list = list.filter((r) => {
+        const hay = (String(r.comment || '') + (inc ? ' ' + String(r.reviewer_name || '') : '')).toLowerCase();
+        return inc === terms.some((t) => hay.indexOf(t) !== -1);
+      });
+    };
+    filterTerms(gd(container, 'include-keywords') || gd(container, 'keyword') || w.include_keywords, true);
+    filterTerms(gd(container, 'exclude-keywords') || w.exclude_keywords, false);
+    const sortMode = (gd(container, 'sort') || w.sort_by || '').trim().toLowerCase();
+    if (sortMode === 'newest' || sortMode === 'highest' || sortMode === 'pinned_newest') {
+      list = list.map((r, idx) => ({ r: r, idx: idx, ts: parseTs(revDate(r), true) || 0 }))
+        .sort((a, b) => {
+          if (sortMode === 'pinned_newest') {
+            const p = (Number(b.r.is_pinned) === 1 ? 1 : 0) - (Number(a.r.is_pinned) === 1 ? 1 : 0);
+            if (p) return p;
+          }
+          if (sortMode === 'highest') {
+            const s = (Number(b.r.star_rating) || 0) - (Number(a.r.star_rating) || 0);
+            if (s) return s;
+          }
+          return b.ts !== a.ts ? b.ts - a.ts : a.idx - b.idx;
+        })
+        .map((x) => x.r);
+    }
+    const maxAttr = gd(container, 'max-reviews');
+    const maxVal = Number(maxAttr !== null && maxAttr !== '' ? maxAttr : w.max_reviews);
+    if (Number.isFinite(maxVal) && maxVal > 0) list = list.slice(0, Math.min(50, Math.floor(maxVal)));
+    return list;
+  }
+
+  function renderWidget(container, key, data) {
+    if (!container) return;
+    const prevCleanup = CLEANUPS.get(container);
+    if (prevCleanup && typeof prevCleanup.destroy === 'function') prevCleanup.destroy();
+
+    if (!CSS_SHEET && !CSS_TEXT && !CSS_PROMISE) {
+      ensureCss(resolveCssUrl(container)).then(() => renderWidget(container, key, data));
+      return;
+    }
+    if (!CSS_SHEET && !CSS_TEXT && CSS_PROMISE) {
+      CSS_PROMISE.then(() => renderWidget(container, key, data));
+      return;
+    }
+    const w = data.widget || {};
+    const loc = data.location || {};
+    const isWatermarked = Boolean(w.is_watermarked === true || data.watermark === true);
+    const rawReviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const reviews = filterAndSortReviews(rawReviews, container, w, isWatermarked);
+    const filteredData = { ...data, reviews };
+
+    const attrStr = (k, apiVal, def) => (gd(container, k) || apiVal || def || '').toLowerCase();
+    const flag = (k, apiVal) => parseBoolAttr(gd(container, k), apiVal !== false);
+    const layout = attrStr('layout', w.layout_type || w.type, 'carousel');
+    const theme = attrStr('theme', w.theme);
+    const accent = isWatermarked ? w.accent_color : (gd(container, 'accent') || w.accent_color);
+    const position = (gd(container, 'position') || w.floating_position || '').trim().toLowerCase();
+    const cornerStyle = attrStr('radius', w.corner_style);
+    const headerStyle = attrStr('header', w.header_style);
+    const isEditorial = attrStr('card-style', w.card_style) === 'editorial';
+    const isExactDate = attrStr('date-format', w.date_format) === 'exact';
+    const { locale, t } = resolveLocale(container, w);
+
+    const autoplay = flag('autoplay', w.autoplay);
+    const autoplaySpeed = Number(gd(container, 'autoplay-speed') || w.autoplay_speed || 4500);
+    const showControls = flag('controls', w.show_controls);
+
+    const { bizName, avgNum: avgVal, totalNum: totalCount, writeUrl } = locMeta(loc, reviews.length, t.verifiedOnGoogle);
+    const hdrTitle = String(w.custom_title || '').trim() || bizName;
+    const hdrCaption = String(w.custom_caption || '').trim();
+    const rawTL = w.review_text_length;
+    const textLimit = (rawTL !== null && rawTL !== undefined && rawTL !== '' && Number(rawTL) === 0)
+      ? 0
+      : (Number(rawTL) > 0 ? Math.floor(Number(rawTL)) : 175);
+    const rawSummary = data.ai_summary || w.ai_summary;
+    const summaryText = isTrue(w.show_ai_summary) && typeof rawSummary === 'string' ? rawSummary.trim() : '';
+    const avg = avgVal.toFixed(1);
+    const starsHtml = renderStarsSvg(avgVal);
+
+    const sf = (k, apiVal) => flag('show-' + k, apiVal);
+    const showGoogleIcon = sf('google-icon', w.show_google_icon);
+    const swc = w.show_write_review_cta;
+    const showWriteReviewCta = parseBoolAttr(gd(container, 'show-write-review'), swc !== false && swc !== 0 && swc !== '0');
+    const customCss = sanitizeCustomCss(w.custom_css || data.custom_css || '');
+    const evMeta = { id: w.id || key || '', ly: layout };
+    const cardOpts = {
+      p: sf('reviewer-photo', w.show_reviewer_photo),
+      d: sf('date', w.show_date),
+      g: showGoogleIcon,
+      v: sf('verified-badge', w.show_verified_badge),
+      r: sf('owner-replies', w.show_owner_replies),
+      w: showWriteReviewCta,
+      df: isExactDate,
+      nf: String(w.reviewer_name_format || 'full').trim().toLowerCase(),
+      tl: textLimit,
+      at: isTrue(w.auto_translate_reviews),
+      t,
+      l: locale,
+      ev: evMeta
+    };
+
+    const carouselOpts = { ap: autoplay, as: autoplaySpeed, sc: showControls, t };
+    let gridOpts = null;
+
+    injectJsonLd(container, key, loc, rawReviews, w.enable_rich_snippet !== false);
+
+    const fontFam = isWatermarked ? 'inherit' : attrStr('font', w.font_family, 'inherit');
+    const titleSz = isWatermarked ? 'md' : attrStr('title-size', w.title_size, 'md');
+    const bodySz = isWatermarked ? 'md' : attrStr('body-size', w.body_size, 'md');
+    const hideMobile = parseBoolAttr(gd(container, 'hide-mobile'), isTrue(w.hide_mobile));
+    const badgeClick = attrStr('badge-click', w.badge_click, 'drawer');
+    const root = ce('div');
+    let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : theme === 'auto' ? ' gmb-auto' : '') +
+      (isEditorial ? ' gmb-editorial' : '') +
+      (headerStyle === 'hidden' ? ' gmb-header-hidden' : '') +
+      (cornerStyle === 'soft' ? ' gmb-radius-soft' : cornerStyle === 'sharp' ? ' gmb-radius-sharp' : '') +
+      (fontFam === 'system' || fontFam === 'serif' || fontFam === 'mono' ? ' gmb-f-' + fontFam : '') +
+      (titleSz === 'sm' || titleSz === 'lg' ? ' gmb-ts-' + titleSz : '') +
+      (bodySz === 'sm' || bodySz === 'lg' ? ' gmb-bs-' + bodySz : '') +
+      (hideMobile ? ' gmb-hide-m' : '');
+    if (layout === 'badge' && (position === 'bottom-left' || position === 'bottom-right')) {
+      rootClasses += position === 'bottom-left' ? ' gmb-floating-left' : ' gmb-floating-right';
+    }
+    const isDarkNow = theme === 'dark' || (theme === 'auto' && W.matchMedia && W.matchMedia('(prefers-color-scheme:dark)').matches);
+    const accentTokens = computeAccentTokens(accent, isDarkNow ? 'dark' : 'light');
+    let styleVars = '--gmb-accent:' + accentTokens[0] + ';--gmb-accent-fg:' + accentTokens[1] + ';--gmb-accent-ink:' + accentTokens[2];
+    if (!isWatermarked) {
+      const cBg = String(gd(container, 'card-bg') || w.card_bg_color || '').trim();
+      const cTx = String(gd(container, 'text-color') || w.text_color || '').trim();
+      const cSt = String(gd(container, 'star-color') || w.star_color || '').trim();
+      if (HEX_RE.test(cBg)) styleVars += ';--gmb-bg:' + cBg;
+      if (HEX_RE.test(cTx)) styleVars += ';--gmb-text:' + cTx;
+      if (HEX_RE.test(cSt)) styleVars += ';--gmb-star:' + cSt;
+    }
+    root.className = rootClasses;
+    root.style.cssText = styleVars;
+
+    const countStr = totalCount.toLocaleString(locale);
+    const gReviewsLabel = totalCount > 0 ? countStr + ' ' + t.googleReviews : t.verifiedOnGoogle;
+    const watermarkHtml = isWatermarked
+      ? '<div class="gmb-watermark' + (layout === 'badge' ? ' gmb-tc gmb-mt4' : '') + '"><a href="https://gmbsync.com/" target="_blank" rel="noopener">' + escapeHtml(t.verifiedBy) + '</a></div>'
+      : '';
+
+    if (layout === 'badge') {
+      const bInner = (showGoogleIcon ? GOOGLE_G_SVG : '') +
+        '<div>' +
+          '<div class="gmb-flex" style="gap:6px"><span class="gmb-rating-num">' + avg + '</span>' + starsHtml + '</div>' +
+          '<div class="gmb-mu" style="font-size:11.5px;font-weight:500">' + escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) + '</div>' +
+        '</div>' +
+        '<span class="gmb-sr-only"> \u2014 View all Google reviews</span>';
+      root.innerHTML = (badgeClick === 'google' && writeUrl
+        ? '<a class="gmb-badge" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + bInner + '</a>'
+        : btnHtml('gmb-badge', 'data-gmb-open-drawer', bInner)) + watermarkHtml;
+    } else if (layout === 'strip') {
+      root.innerHTML =
+        '<div class="gmb-strip">' +
+          '<div class="gmb-strip-left">' +
+            srcBadge(showGoogleIcon) +
+            '<span class="gmb-rating-num">' + avg + ' / 5</span>' + starsHtml +
+            '<span class="gmb-mu" style="font-size:12.5px">' + escapeHtml(gReviewsLabel) + '</span>' +
+            (cardOpts.v ? '<span class="gmb-verified">&#10003; ' + escapeHtml(t.verified) + '</span>' : '') +
+          '</div>' +
+          btnHtml('gmb-more-btn', 'data-gmb-open-drawer style="margin:0"', escapeHtml(t.readReviews) + ' &rarr;') +
+        '</div>' + watermarkHtml;
+    } else {
+      const isMulti = layout === 'grid' || layout === 'masonry' || layout === 'list';
+      const isCarousel = !isMulti;
+      const writeBtn = showWriteReviewCta
+        ? (writeUrl ? writeLink(writeUrl, t.writeReview) : btnHtml('gmb-cta-btn', 'data-gmb-open-drawer', escapeHtml(t.viewReviews)))
+        : '';
+      const countLabel = totalCount > 0
+        ? btnHtml('gmb-count-btn', 'data-gmb-open-drawer', escapeHtml(gReviewsLabel))
+        : '<span>' + escapeHtml(t.verifiedOnGoogle) + '</span>';
+      const isCompact = headerStyle === 'compact';
+      const headerHtml = headerStyle === 'hidden' ? '' :
+        '<div class="gmb-header' + (isCompact ? ' gmb-header-compact' : '') + '">' +
+          hdrBlock(showGoogleIcon, hdrTitle, cardOpts.v, avg, starsHtml, countLabel, 13, isCompact, hdrCaption) +
+          (writeBtn ? '<div class="gmb-header-actions">' + writeBtn + '</div>' : '') +
+        '</div>';
+      const summaryHtml = summaryText
+        ? '<section class="gmb-ai-summary" aria-label="' + escapeHtml(t.aiSummary) + '">' +
+            '<div class="gmb-ai-title">' + SPARKLE_SVG + '<span>' + escapeHtml(t.aiSummary) + '</span></div>' +
+            '<p class="gmb-ai-text">' + escapeHtml(summaryText) + '</p>' +
+          '</section>'
+        : '';
+
+      let bodyHtml = '';
+      if (!reviews.length) {
+        bodyHtml = rawReviews.length ? '<p class="gmb-comment gmb-tc gmb-mu" style="padding:18px 0">' + escapeHtml(t.noMatches) + '</p>' : '';
+      } else if (isCarousel) {
+        const includeEndCard = reviews.length >= 3 && (totalCount > reviews.length || reviews.length >= 6);
+        const totalSlides = reviews.length + (includeEndCard ? 1 : 0);
+        const wrapSlide = (lbl, marker, inner) => '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + lbl + '" data-marker-name="' + escapeHtml(marker) + '">' + inner + '</div>';
+        const slidesHtml = reviews.map((r, i) => wrapSlide((i + 1) + ' / ' + totalSlides, fmtName(r.reviewer_name, cardOpts.nf) || ('#' + (i + 1)), buildCardHtml(r, cardOpts, i))).join('');
+        const endSlideHtml = includeEndCard ? wrapSlide(totalSlides + ' / ' + totalSlides, t.viewAllReviews,
+          btnHtml('gmb-end-card', 'data-gmb-open-drawer',
+            '<span class="gmb-end-icon">' + ARROW_RIGHT_SVG + '</span>' +
+            '<span style="font-size:14px;font-weight:700;color:var(--gmb-text)">' + escapeHtml(t.viewAllReviews) + '</span>' +
+            '<span class="gmb-mu" style="font-size:12px">' + escapeHtml(t.readAllVerified.replace('{n}', countStr)) + '</span>'
+          )
+        ) : '';
+        const controlsHtml = (showControls && totalSlides > 1)
+          ? '<div class="gmb-carousel-controls">' + btnHtml('gmb-nav-btn', 'data-gmb-prev aria-label="Previous"', CHEVRON_LEFT_SVG) + btnHtml('gmb-nav-btn', 'data-gmb-next aria-label="Next"', CHEVRON_RIGHT_SVG) + '</div>'
+          : '';
+        bodyHtml =
+          '<section class="gmb-carousel-stage" aria-roledescription="carousel" aria-label="' + escapeHtml(bizName) + '">' +
+            controlsHtml +
+            '<div class="gmb-carousel" tabindex="0" role="group" aria-label="' + escapeHtml(t.slidesLabel || bizName) + '">' + slidesHtml + endSlideHtml + '</div>' +
+            statusLive('gmb-carousel-status') +
+            '<nav class="gmb-markers" aria-label="' + escapeHtml(t.slidesLabel) + '"></nav>' +
+          '</section>';
+      } else {
+        const desktopInitial = nn(optInt(gd(container, 'initial-reviews')), optInt(w && w.grid_initial_count), 6);
+        const mobileInitial = nn(optInt(gd(container, 'mobile-initial-reviews')), desktopInitial > 0 ? Math.min(desktopInitial, 3) : 0);
+        const initialCount = ((container.clientWidth || W.innerWidth || 1024) < 640) ? mobileInitial : desktopInitial;
+        const initialVisible = (initialCount > 0 && reviews.length > initialCount) ? initialCount : reviews.length;
+        gridOpts = { d: desktopInitial, m: mobileInitial, v: initialVisible, t: t };
+        const feedCls = layout === 'masonry' ? 'gmb-masonry' : (layout === 'list' ? 'gmb-list' : ('gmb-grid' + ((initialVisible === 2 || initialVisible === 4) ? ' gmb-grid-even' : '')));
+        bodyHtml =
+          '<div class="' + feedCls + '">' +
+            cardsHtml(reviews.slice(0, initialVisible), cardOpts) +
+          '</div>' +
+          '<div class="gmb-grid-actions" style="display:none"></div>' +
+          statusLive('gmb-grid-status');
+      }
+      root.innerHTML = headerHtml + summaryHtml + bodyHtml + watermarkHtml;
+    }
+
+    mountIntoContainer(container, root, customCss);
+    const engine = wireInteractions(root, container, filteredData, cardOpts, carouselOpts, gridOpts);
+    emitEv('widget_view', evMeta);
+    if (engine) CLEANUPS.set(container, engine);
+  }
+
+  function fetchJsonDedup(url) {
+    if (RES_CACHE.has(url)) return Promise.resolve(RES_CACHE.get(url));
+    if (INFLIGHT.has(url)) return INFLIGHT.get(url);
+    const promise = fetch(url)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((data) => {
+        RES_CACHE.set(url, data);
+        INFLIGHT.delete(url);
+        return data;
+      })
+      .catch((err) => {
+        INFLIGHT.delete(url);
+        throw err;
+      });
+    INFLIGHT.set(url, promise);
+    return promise;
+  }
+
+  function containerBaseInfo(container) {
+    const widgetId = (gd(container, 'widget-id') || gd(container, 'location-id') || '').trim();
+    const shopDomain = (gd(container, 'shop') || gd(container, 'shop-domain') || (W.Shopify && W.Shopify.shop) || '').trim();
+    if (!widgetId && !shopDomain) return null;
+    const attrLang = normalizeLangTag(gd(container, 'lang'));
+    const pageLang = docLang();
+    const langK = attrLang ? 'lang' : (pageLang ? 'page_lang' : '');
+    const langV = (attrLang || pageLang || '').slice(0, 12);
+    const baseKey = (widgetId ? encodeURIComponent(widgetId) : 'shop/' + encodeURIComponent(shopDomain)) + (langK ? '?' + langK + '=' + encodeURIComponent(langV) : '');
+    return { widgetId, shopDomain, baseKey, langK, langV };
+  }
+
+  function loadContainer(container) {
+    if (!container || ga(container, 'data-gmb-loaded') === '1') return;
+    const info = containerBaseInfo(container);
+    if (!info) return;
+
+    sa(container, 'data-gmb-loaded', '1');
+    if (!container.style.minHeight) {
+      const hintLayout = (gd(container, 'layout') || '').toLowerCase();
+      container.style.minHeight = hintLayout === 'strip' ? '54px' : (hintLayout === 'badge' ? 'auto' : '240px');
+    }
+
+    const cfg = CANON_CFG.get(info.baseKey);
+    const q = [];
+    const addQ = (k, v) => v && q.push(k + '=' + encodeURIComponent(v));
+    if (cfg) {
+      if (cfg.min !== null) addQ('min_stars', String(cfg.min));
+      if (cfg.max !== null) addQ('max_reviews', String(cfg.max));
+    } else {
+      const hasClientFilters = ['hide-textless', 'include-keywords', 'keyword', 'exclude-keywords', 'sort'].some((k) => gd(container, k));
+      addQ('min_stars', gd(container, 'min-stars'));
+      addQ('max_reviews', hasClientFilters ? '50' : gd(container, 'max-reviews'));
+    }
+    if (info.langK) addQ(info.langK, info.langV);
+
+    const endpoint = API_BASE + (info.widgetId ? encodeURIComponent(info.widgetId) : 'shop/' + encodeURIComponent(info.shopDomain)) + (q.length ? '?' + q.join('&') : '');
+
+    Promise.all([fetchJsonDedup(endpoint), ensureCss(resolveCssUrl(container))])
+      .then(([data]) => {
+        if (!data) return;
+        if (data.configured === false) W.Shopify && W.Shopify.designMode ? renderThemeEditorPlaceholder(container) : (container.innerHTML = '');
+        else if (data.location) renderWidget(container, info.widgetId || info.shopDomain, data);
+      })
+      .catch(() => container.removeAttribute('data-gmb-loaded'));
+  }
+
+  function isNearViewport(el) {
+    const layout = (gd(el, 'layout') || '').toLowerCase();
+    if (layout === 'badge' || layout === 'strip' || (W.Shopify && W.Shopify.designMode)) return true;
+    const vh = W.innerHeight || D.documentElement.clientHeight || 900;
+    const r = el.getBoundingClientRect();
+    return r.top <= vh + 450 && r.bottom >= -450;
+  }
+
+  function initWidgets(scopeRoot) {
+    const root = scopeRoot && scopeRoot.querySelectorAll ? scopeRoot : D;
+    const nodes = [...qsa(root, '#gmbsync-widget, [data-widget-id], .gmbsync-widget')];
+    if (!nodes.length) return;
+
+    // Pre-compute canonical query per (business + lang) so multi-block pages fire 1 shared API request.
+    const counts = new Map();
+    nodes.forEach((el) => {
+      const info = containerBaseInfo(el);
+      if (!info) return;
+      counts.set(info.baseKey, (counts.get(info.baseKey) || 0) + 1);
+      const hasFilters = ['hide-textless', 'include-keywords', 'keyword', 'exclude-keywords', 'sort'].some((k) => gd(el, k));
+      const minRaw = gd(el, 'min-stars');
+      const maxRaw = hasFilters ? '50' : gd(el, 'max-reviews');
+      const cur = CANON_CFG.get(info.baseKey) || { min: null, max: null, anyNoMin: false, multi: false, seenMin: new Set() };
+      if (minRaw !== null && minRaw !== '') {
+        const mv = Number(minRaw);
+        if (Number.isFinite(mv)) {
+          cur.seenMin.add(mv);
+          cur.min = cur.min === null ? mv : Math.min(cur.min, mv);
+        }
+      } else {
+        cur.anyNoMin = true;
+      }
+      if (maxRaw !== null && maxRaw !== '') {
+        const xv = Number(maxRaw);
+        if (Number.isFinite(xv)) cur.max = cur.max === null ? xv : Math.max(cur.max, xv);
+      }
+      CANON_CFG.set(info.baseKey, cur);
+    });
+    CANON_CFG.forEach((cfg, k) => {
+      if ((counts.get(k) || 0) > 1) {
+        // When blocks mix explicit overrides and defaults, fetch broadly once and let filterAndSortReviews narrow per block.
+        if (cfg.seenMin.size > 1 || (cfg.anyNoMin && cfg.seenMin.size > 0)) cfg.min = 1;
+        if (cfg.max !== null) cfg.max = Math.max(cfg.max, 50);
+      }
+    });
+
+    nodes.forEach((el) => {
+      if (ga(el, 'data-gmb-loaded') === '1') return;
+      if (typeof IntersectionObserver !== 'function' || isNearViewport(el)) {
+        loadContainer(el);
+      } else {
+        if (!LAZY_IO) {
+          LAZY_IO = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                LAZY_IO.unobserve(entry.target);
+                loadContainer(entry.target);
+              }
+            });
+          }, { rootMargin: '450px 0px' });
+        }
+        LAZY_IO.observe(el);
+      }
+    });
+  }
+
+  W.GMBSyncWidget = { version: '4.7.0', init: initWidgets, render: renderWidget };
+
+  if (D.readyState === 'loading') on(D, 'DOMContentLoaded', () => initWidgets(D));
+  else initWidgets(D);
+
+  function handleShopifyThemeEvent(e) {
+    const scope = e && e.target && e.target.querySelectorAll ? e.target : D;
+    if (scope !== D) qsa(scope, '[data-gmb-loaded]').forEach((el) => el.removeAttribute('data-gmb-loaded'));
+    initWidgets(scope);
+  }
+  on(D, 'shopify:section:load', handleShopifyThemeEvent);
+  on(D, 'shopify:block:select', handleShopifyThemeEvent);
+})();

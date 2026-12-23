@@ -46,13 +46,19 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 		 * so ServerSideRender displays live reviews for both JS and SSR modes.
 		 */
 		public function enqueue_editor_preview_assets() {
+			$suffix = class_exists( 'GMBSync_Plugin' ) ? GMBSync_Plugin::get_asset_suffix() : '.min';
 			if ( ! wp_script_is( 'gmbsync-widget', 'registered' ) ) {
 				wp_register_script(
 					'gmbsync-widget',
-					GMBSYNC_PLUGIN_URL . 'assets/js/widget.js',
+					GMBSYNC_PLUGIN_URL . 'assets/js/widget' . $suffix . '.js',
 					array(),
 					GMBSYNC_VERSION,
 					true
+				);
+				wp_add_inline_script(
+					'gmbsync-widget',
+					'window.GMBSyncWidgetCss=' . wp_json_encode( GMBSYNC_PLUGIN_URL . 'assets/css/widget' . $suffix . '.css?ver=' . rawurlencode( GMBSYNC_VERSION ) ) . ';',
+					'before'
 				);
 			}
 			wp_enqueue_script( 'gmbsync-widget' );
@@ -60,7 +66,7 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 			if ( ! wp_style_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
 				wp_register_style(
 					'gmbsync-ssr-reviews',
-					GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews.css',
+					GMBSYNC_PLUGIN_URL . 'assets/css/ssr-reviews' . $suffix . '.css',
 					array(),
 					GMBSYNC_VERSION
 				);
@@ -70,7 +76,7 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 			if ( ! wp_script_is( 'gmbsync-ssr-reviews', 'registered' ) ) {
 				wp_register_script(
 					'gmbsync-ssr-reviews',
-					GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews.js',
+					GMBSYNC_PLUGIN_URL . 'assets/js/ssr-reviews' . $suffix . '.js',
 					array(),
 					GMBSYNC_VERSION,
 					true

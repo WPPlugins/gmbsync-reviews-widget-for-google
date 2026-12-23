@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.7.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,14 +18,14 @@ Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose bil
 
 ### Why GMBSync Stands Out
 
-* **Sub-25KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.js`) and scoped CSS directly inside the plugin with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
+* **Sub-20KB Zero-Dependency Local Bundle:** Ships pure vanilla JavaScript (`assets/js/widget.min.js` production + readable `assets/js/widget.js` source for WordPress.org compliance) and scoped CSS (`assets/css/widget.min.css` + readable `assets/css/widget.css`, `17.78 KB` combined gzipped: `14,382 B` JS + `3,824 B` CSS) with `defer` loading, zero external script execution, and zero jQuery or React frontend overhead to preserve 100/100 Mobile and Desktop Core Web Vitals.
 * **Wave-1 Server-Rendered Rich Snippet JSON-LD:** Caches your verified rating summary in a lightweight 6-hour WordPress transient and outputs deduplicated `LocalBusiness` + `AggregateRating` + `Review` Schema.org JSON-LD directly in initial HTML (`#gmbsync-ssr-schema`) so search engines and AI assistants read your star score without executing JavaScript.
 * **1-Click WooCommerce Product Page Rating Strips:** Automatically embed a compact verified Google Rating Strip, Carousel, or Badge on single product pages (`woocommerce_after_add_to_cart_form`, `woocommerce_single_product_summary`, or `woocommerce_after_single_product_summary`) with zero theme file edits.
 * **Native Gutenberg Block, Elementor Widget & Shortcodes:** Insert the native **GMBSync Reviews for Google** block in the Block Editor (`apiVersion: 3`), drag the **GMBSync Reviews for Google** widget in Elementor, or use shortcodes in Bricks, Divi, Beaver Builder, or GeneratePress.
 * **Zero `wp_options` Review Table Bloat:** Review syncing runs off-site on GMBSync servers instead of hammering your WordPress database with cron jobs or storing thousands of duplicate review rows locally.
 * **Official Google Business Profile OAuth Pagination:** Connect via official Google Business Profile OAuth 2.0 in your GMBSync workspace to bypass the 5-review Google Places API cap, sync your complete review history, and manage owner replies.
 * **Optional Brand-Voice AI Replies & Negative Review Alerts:** Draft or automate brand-voice owner replies to 4-5 star Google reviews and receive 1-3 star triage notifications directly from your GMBSync workspace.
-* **4 Native Display Layouts & Clean Defaults:** Horizontal swipeable Carousel, 3-column Masonry Grid, compact Product Rating Strip, and Floating Corner Trust Badge (Light & Dark themes + custom brand accent color). Optional attribution link is strictly opt-in and disabled by default.
+* **6 Native Display Layouts & Clean Defaults:** Horizontal swipeable Carousel, Responsive Grid, pure-CSS Masonry Wall, Vertical List, compact Product Rating Strip, and Inline/Floating Trust Badge (Light, Dark & Auto system themes + custom brand accent color). Optional attribution link is strictly opt-in and disabled by default.
 * **Optional Review Shield QR & Feedback Embed:** Use `[gmbsync_invite]` when you want to embed a customer feedback and Google review composer card on a thank-you or review landing page.
 
 ### Free Forever vs Optional Paid Plans
@@ -135,10 +135,16 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.8.0 =
+* Added dual-file minified storefront assets (`assets/js/widget.min.js` `14,382 B` gzipped, `assets/css/widget.min.css` `3,824 B` gzipped, `assets/js/ssr-reviews.min.js`, and `assets/css/ssr-reviews.min.css`) enqueued automatically unless `SCRIPT_DEBUG` is enabled, while preserving full human-readable source files (`widget.js`, `widget.css`, `ssr-reviews.js`, `ssr-reviews.css`) for WordPress.org Guideline 4 compliance.
+* Extracted stylesheet architecture with shared constructable `CSSStyleSheet` (`adoptedStyleSheets`) across Shadow DOM mounts, canonical multi-widget request deduplication, and `IntersectionObserver` lazy hydration for below-the-fold widgets.
+* Added pure-CSS Masonry Wall and Vertical List layouts, `inline` Trust Badge placement with mobile hide option, `auto` system theme with system/inherit font stacks, and passive zero-PII `gmbsync:event` / `dataLayer` / `gtag` analytics hooks across Shortcodes, Gutenberg Block, Elementor Widget, and WP Admin (fixing the prior "Masonry Grid" label).
+* Fixed WCAG 2.2 AA accessibility issues: preserved keyboard Tab focus across all 17 custom listboxes in WP Admin (`assets/js/admin.js`), added accessible `.gmb-carousel` `aria-label`, and enforced `24x24` minimum button targets (`.gmbsync-ssr-toggle` and widget controls).
+
 = 2.7.0 =
 * Added Stale-While-Revalidate SEO & SSR transient caching (6-hour fresh window inside a 7-day transient) with a 60-second stampede lock, non-blocking WP-Cron background refresh (`gmbsync_refresh_widget_cache`), and full lock/cron cleanup in `uninstall.php`.
 * Enforced WCAG 2.2 AA `4.5:1` contrast verification on SSR custom accent colors (`class-gmbsync-shortcodes.php`), upgraded focus/border contrast in `admin.css` and `ssr-reviews.css`, and added polite `aria-live` filter status announcements and accessible badge screen-reader labels in `assets/js/widget.js`.
-* Optimized bundled local `assets/js/widget.js` (`14.34 KB` gzipped) with tightened CSS/JS minification and zero external runtime dependencies.
+* Bundled local `assets/js/widget.js` unminified and human-readable (`19.45 KB` gzipped, emitted directly from `src/widget.src.js` with readable class names and zero external runtime dependencies) for WordPress.org Guideline 4 compliance.
 
 = 2.6.0 =
 * Exposed `render` (`js` / `ssr`), `card_style` (`default` / `editorial`), `language` (`auto` + 19 locales), `grid_initial_count` / `initial_reviews`, and `show_write_review` across Gutenberg Block, Elementor Widget, Shortcodes, and WP Admin Settings & Shortcode Builder.
@@ -188,8 +194,11 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Upgrade Notice ==
 
+= 2.8.0 =
+Ships dual-file minified production assets (`17.78 KB` combined gzipped JS+CSS, human-readable sources kept), pure-CSS Masonry & List layouts, inline badge + mobile visibility, `auto` system theme, zero-PII GA4/GTM events, and WCAG 2.2 AA keyboard/target-size fixes.
+
 = 2.7.0 =
-Adds Stale-While-Revalidate background WP-Cron transient caching for zero-latency SSR Rich Snippets, WCAG 2.2 AA contrast enforcement, and a sub-15KB (`14.34 KB` gzipped) local widget bundle.
+Adds Stale-While-Revalidate background WP-Cron transient caching for zero-latency SSR Rich Snippets, WCAG 2.2 AA contrast enforcement, and an unminified, human-readable local `assets/js/widget.js` (`19.45 KB` gzipped, same source as `src/widget.src.js`).
 
 = 2.6.0 =
 Adds live Gutenberg ServerSideRender previews, inline WP Admin Shortcode Builder previews, and full `render`, `card_style`, `language`, `grid_initial_count`, and `show_write_review` controls across Gutenberg, Elementor, Shortcodes, and Settings.
