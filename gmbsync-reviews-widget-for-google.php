@@ -3,7 +3,7 @@
  * Plugin Name: GMBSync - Reviews Widget, Rich Snippets & AI Replies for Google
  * Plugin URI: https://gmbsync.com/wordpress-google-reviews
  * Description: Unlimited Google Business Profile reviews (<25KB, no API key) with SSR Rich Snippets, WooCommerce strips, Gutenberg, Elementor & AI replies.
- * Version: 2.9.0
+ * Version: 2.10.0
  * Author: CodeWays
  * Author URI: https://gmbsync.com
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'GMBSYNC_VERSION' ) ) {
-	define( 'GMBSYNC_VERSION', '2.9.0' );
+	define( 'GMBSYNC_VERSION', '2.10.0' );
 }
 if ( ! defined( 'GMBSYNC_PLUGIN_DIR' ) ) {
 	define( 'GMBSYNC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -173,6 +173,12 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 					'data-css-src'          => true,
 					'data-badge-click'      => true,
 					'data-hide-mobile'      => true,
+					'data-font'             => true,
+					'data-title-size'       => true,
+					'data-body-size'        => true,
+					'data-card-bg'          => true,
+					'data-text-color'       => true,
+					'data-star-color'       => true,
 				),
 				'strong' => array(),
 			);
@@ -389,6 +395,42 @@ if ( ! class_exists( 'GMBSync_Plugin' ) ) {
 			}
 			if ( isset( $args['exclude_keywords'] ) && '' !== trim( (string) $args['exclude_keywords'] ) ) {
 				$attrs[] = 'data-exclude-keywords="' . esc_attr( sanitize_text_field( (string) $args['exclude_keywords'] ) ) . '"';
+			}
+			if ( isset( $args['font'] ) && '' !== trim( (string) $args['font'] ) ) {
+				$font = strtolower( sanitize_text_field( (string) $args['font'] ) );
+				if ( in_array( $font, array( 'inherit', 'system', 'serif', 'mono' ), true ) ) {
+					$attrs[] = 'data-font="' . esc_attr( $font ) . '"';
+				}
+			}
+			if ( isset( $args['title_size'] ) && '' !== trim( (string) $args['title_size'] ) ) {
+				$title_size = strtolower( sanitize_text_field( (string) $args['title_size'] ) );
+				if ( in_array( $title_size, array( 'sm', 'md', 'lg' ), true ) ) {
+					$attrs[] = 'data-title-size="' . esc_attr( $title_size ) . '"';
+				}
+			}
+			if ( isset( $args['body_size'] ) && '' !== trim( (string) $args['body_size'] ) ) {
+				$body_size = strtolower( sanitize_text_field( (string) $args['body_size'] ) );
+				if ( in_array( $body_size, array( 'sm', 'md', 'lg' ), true ) ) {
+					$attrs[] = 'data-body-size="' . esc_attr( $body_size ) . '"';
+				}
+			}
+			if ( isset( $args['card_bg'] ) && '' !== trim( (string) $args['card_bg'] ) ) {
+				$card_bg = self::sanitize_hex( $args['card_bg'] );
+				if ( '' !== $card_bg ) {
+					$attrs[] = 'data-card-bg="' . esc_attr( $card_bg ) . '"';
+				}
+			}
+			if ( isset( $args['text_color'] ) && '' !== trim( (string) $args['text_color'] ) ) {
+				$text_color = self::sanitize_hex( $args['text_color'] );
+				if ( '' !== $text_color ) {
+					$attrs[] = 'data-text-color="' . esc_attr( $text_color ) . '"';
+				}
+			}
+			if ( isset( $args['star_color'] ) && '' !== trim( (string) $args['star_color'] ) ) {
+				$star_color = self::sanitize_hex( $args['star_color'] );
+				if ( '' !== $star_color ) {
+					$attrs[] = 'data-star-color="' . esc_attr( $star_color ) . '"';
+				}
 			}
 
 			$min_height = ( 'strip' === $layout ) ? '54px' : ( ( 'badge' === $layout ) ? 'auto' : '240px' );

@@ -75,6 +75,12 @@
       floatingPosition: { type: 'string', default: '' },
       badgeClick: { type: 'string', default: '' },
       hideMobile: { type: 'string', default: '' },
+      font: { type: 'string', default: '' },
+      titleSize: { type: 'string', default: '' },
+      bodySize: { type: 'string', default: '' },
+      cardBg: { type: 'string', default: '' },
+      textColor: { type: 'string', default: '' },
+      starColor: { type: 'string', default: '' },
       accent: { type: 'string', default: '' }
     },
     edit: function (props) {
@@ -148,6 +154,12 @@
         attrs.floatingPosition,
         attrs.badgeClick,
         attrs.hideMobile,
+        attrs.font,
+        attrs.titleSize,
+        attrs.bodySize,
+        attrs.cardBg,
+        attrs.textColor,
+        attrs.starColor,
         attrs.accent
       ]);
 
@@ -348,6 +360,61 @@
                 { label: __('Show on Mobile', 'gmbsync-reviews-widget-for-google'), value: 'false' }
               ],
               onChange: function (val) { setAttributes({ hideMobile: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Font Family', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.font,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Inherit Site Font', 'gmbsync-reviews-widget-for-google'), value: 'inherit' },
+                { label: __('System Sans', 'gmbsync-reviews-widget-for-google'), value: 'system' },
+                { label: __('Serif', 'gmbsync-reviews-widget-for-google'), value: 'serif' },
+                { label: __('Monospace', 'gmbsync-reviews-widget-for-google'), value: 'mono' }
+              ],
+              onChange: function (val) { setAttributes({ font: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Heading Size', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.titleSize,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Small', 'gmbsync-reviews-widget-for-google'), value: 'sm' },
+                { label: __('Medium', 'gmbsync-reviews-widget-for-google'), value: 'md' },
+                { label: __('Large', 'gmbsync-reviews-widget-for-google'), value: 'lg' }
+              ],
+              onChange: function (val) { setAttributes({ titleSize: val }); }
+            }),
+            el(SelectControl, {
+              label: __('Review Text Size', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.bodySize,
+              options: [
+                { label: __('Use Studio Default', 'gmbsync-reviews-widget-for-google'), value: '' },
+                { label: __('Small', 'gmbsync-reviews-widget-for-google'), value: 'sm' },
+                { label: __('Medium', 'gmbsync-reviews-widget-for-google'), value: 'md' },
+                { label: __('Large', 'gmbsync-reviews-widget-for-google'), value: 'lg' }
+              ],
+              onChange: function (val) { setAttributes({ bodySize: val }); }
+            }),
+            el(TextControl, {
+              label: __('Card Background Hex Override', 'gmbsync-reviews-widget-for-google'),
+              help: __('Leave blank to inherit Widget Studio surface color.', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.cardBg,
+              placeholder: '#ffffff',
+              onChange: function (val) { setAttributes({ cardBg: val }); }
+            }),
+            el(TextControl, {
+              label: __('Text Color Hex Override', 'gmbsync-reviews-widget-for-google'),
+              help: __('Leave blank to inherit Widget Studio text color.', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.textColor,
+              placeholder: '#0f172a',
+              onChange: function (val) { setAttributes({ textColor: val }); }
+            }),
+            el(TextControl, {
+              label: __('Star Color Hex Override', 'gmbsync-reviews-widget-for-google'),
+              help: __('Leave blank to inherit Widget Studio star color.', 'gmbsync-reviews-widget-for-google'),
+              value: attrs.starColor,
+              placeholder: '#f59e0b',
+              onChange: function (val) { setAttributes({ starColor: val }); }
             }),
             el(TextControl, {
               label: __('Brand Accent Hex', 'gmbsync-reviews-widget-for-google'),

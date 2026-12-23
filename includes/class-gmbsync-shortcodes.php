@@ -91,6 +91,12 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 					'position'               => '',
 					'badge_click'            => '',
 					'hide_mobile'            => '',
+					'font'                   => '',
+					'title_size'             => '',
+					'body_size'              => '',
+					'card_bg'                => '',
+					'text_color'             => '',
+					'star_color'             => '',
 					'class'                  => '',
 				),
 				$raw_atts,
@@ -362,10 +368,11 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 
 			$show_write_review = ! isset( $widget['show_write_review_cta'] ) || (bool) $widget['show_write_review_cta'];
-			if ( isset( $settings['default_show_write_review'] ) && empty( $settings['default_show_write_review'] ) ) {
-				$show_write_review = false;
+			$saved_swr         = isset( $settings['default_show_write_review'] ) ? trim( (string) $settings['default_show_write_review'] ) : '';
+			if ( '' !== $saved_swr ) {
+				$show_write_review = filter_var( $saved_swr, FILTER_VALIDATE_BOOLEAN );
 			}
-			if ( isset( $raw_atts['show_write_review'] ) && '' !== (string) $raw_atts['show_write_review'] ) {
+			if ( isset( $raw_atts['show_write_review'] ) && '' !== trim( (string) $raw_atts['show_write_review'] ) ) {
 				$show_write_review = filter_var( $a['show_write_review'], FILTER_VALIDATE_BOOLEAN );
 			}
 
@@ -379,8 +386,9 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$avg_rating       = isset( $location['average_rating'] ) ? (float) $location['average_rating'] : 0.0;
 			$total_reviews    = isset( $location['total_reviews'] ) ? (int) $location['total_reviews'] : count( $reviews );
 			$write_review_url = isset( $location['write_review_url'] ) ? (string) $location['write_review_url'] : '';
+			$google_maps_url  = ! empty( $location['google_maps_url'] ) ? (string) $location['google_maps_url'] : $write_review_url;
 
-			if ( empty( $reviews ) && in_array( $layout, array( 'carousel', 'grid' ), true ) ) {
+			if ( empty( $reviews ) && in_array( $layout, array( 'carousel', 'grid', 'masonry', 'list', 'ticker' ), true ) ) {
 				if ( current_user_can( 'manage_options' ) ) {
 					return '<div class="gmbsync-admin-notice" style="padding:12px 16px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;">' .
 						'<strong>' . esc_html__( 'GMBSync SSR:', 'gmbsync-reviews-widget-for-google' ) . '</strong> ' .
@@ -392,14 +400,23 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 
 			$extra_class = isset( $a['class'] ) ? sanitize_html_class( (string) $a['class'] ) : '';
 			$font_family = isset( $widget['font_family'] ) ? strtolower( (string) $widget['font_family'] ) : 'inherit';
+			if ( isset( $raw_atts['font'] ) && '' !== trim( (string) $raw_atts['font'] ) ) {
+				$font_family = strtolower( sanitize_text_field( (string) $a['font'] ) );
+			}
 			if ( ! in_array( $font_family, array( 'inherit', 'system', 'serif', 'mono' ), true ) ) {
 				$font_family = 'inherit';
 			}
 			$title_size = isset( $widget['title_size'] ) ? strtolower( (string) $widget['title_size'] ) : 'md';
+			if ( isset( $raw_atts['title_size'] ) && '' !== trim( (string) $raw_atts['title_size'] ) ) {
+				$title_size = strtolower( sanitize_text_field( (string) $a['title_size'] ) );
+			}
 			if ( ! in_array( $title_size, array( 'sm', 'md', 'lg' ), true ) ) {
 				$title_size = 'md';
 			}
 			$body_size = isset( $widget['body_size'] ) ? strtolower( (string) $widget['body_size'] ) : 'md';
+			if ( isset( $raw_atts['body_size'] ) && '' !== trim( (string) $raw_atts['body_size'] ) ) {
+				$body_size = strtolower( sanitize_text_field( (string) $a['body_size'] ) );
+			}
 			if ( ! in_array( $body_size, array( 'sm', 'md', 'lg' ), true ) ) {
 				$body_size = 'md';
 			}
@@ -409,6 +426,13 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			}
 			if ( ! in_array( $floating_pos, array( 'inline', 'bottom-left', 'bottom-right' ), true ) ) {
 				$floating_pos = 'inline';
+			}
+			$badge_click = isset( $widget['badge_click'] ) ? strtolower( (string) $widget['badge_click'] ) : 'drawer';
+			if ( isset( $raw_atts['badge_click'] ) && '' !== trim( (string) $raw_atts['badge_click'] ) ) {
+				$badge_click = strtolower( sanitize_text_field( (string) $a['badge_click'] ) );
+			}
+			if ( ! in_array( $badge_click, array( 'drawer', 'google' ), true ) ) {
+				$badge_click = 'drawer';
 			}
 			$hide_mobile = ! empty( $widget['hide_mobile'] );
 			if ( isset( $raw_atts['hide_mobile'] ) && '' !== trim( (string) $raw_atts['hide_mobile'] ) ) {
@@ -434,7 +458,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			if ( 'badge' === $layout && in_array( $floating_pos, array( 'bottom-left', 'bottom-right' ), true ) ) {
 				$classes[] = 'gmbsync-ssr--floating-' . $floating_pos;
 			}
-			if ( 'badge' === $layout && $hide_mobile ) {
+			if ( $hide_mobile ) {
 				$classes[] = 'gmbsync-ssr--hide-mobile';
 			}
 			if ( '' !== $extra_class ) {
@@ -444,24 +468,75 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$classes[] = 'gmbsync-ssr--few';
 			}
 
-			$surface_hex = ( 'dark' === $theme ) ? '#0f172a' : '#ffffff';
-			$style_vars  = array();
-			$card_bg     = isset( $widget['card_bg_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['card_bg_color'] ) : '';
-			$text_col    = isset( $widget['text_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['text_color'] ) : '';
-			$star_col    = isset( $widget['star_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['star_color'] ) : '';
-			if ( '' !== $card_bg ) {
-				$surface_hex  = $card_bg;
-				$style_vars[] = '--gmbsync-surface:' . $card_bg;
-				$style_vars[] = '--gmbsync-bg:' . $card_bg;
+			$style_vars = array();
+			$card_bg    = isset( $widget['card_bg_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['card_bg_color'] ) : '';
+			if ( isset( $raw_atts['card_bg'] ) && '' !== trim( (string) $raw_atts['card_bg'] ) ) {
+				$custom_bg = GMBSync_Plugin::sanitize_hex( (string) $a['card_bg'] );
+				if ( '' !== $custom_bg ) {
+					$card_bg = $custom_bg;
+				}
 			}
-			if ( '' !== $text_col && self::hex_contrast_ratio( $text_col, $surface_hex ) >= 4.5 ) {
-				$style_vars[] = '--gmbsync-text:' . $text_col;
+			$text_col = isset( $widget['text_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['text_color'] ) : '';
+			if ( isset( $raw_atts['text_color'] ) && '' !== trim( (string) $raw_atts['text_color'] ) ) {
+				$custom_tx = GMBSync_Plugin::sanitize_hex( (string) $a['text_color'] );
+				if ( '' !== $custom_tx ) {
+					$text_col = $custom_tx;
+				}
 			}
-			if ( '' !== $star_col && self::hex_contrast_ratio( $star_col, $surface_hex ) >= 3.0 ) {
-				$style_vars[] = '--gmbsync-star:' . $star_col;
+			$star_col = isset( $widget['star_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $widget['star_color'] ) : '';
+			if ( isset( $raw_atts['star_color'] ) && '' !== trim( (string) $raw_atts['star_color'] ) ) {
+				$custom_st = GMBSync_Plugin::sanitize_hex( (string) $a['star_color'] );
+				if ( '' !== $custom_st ) {
+					$star_col = $custom_st;
+				}
 			}
-			if ( '' !== $accent && self::hex_contrast_ratio( $accent, $surface_hex ) >= 4.5 ) {
-				$style_vars[] = '--gmbsync-accent:' . $accent;
+
+			if ( 'auto' === $theme ) {
+				$light_surface = '' !== $card_bg ? $card_bg : '#ffffff';
+				$dark_surface  = '#0f172a';
+				if ( '' !== $card_bg ) {
+					$style_vars[] = '--gmbsync-auto-bg:' . $card_bg;
+				}
+				if ( '' !== $text_col ) {
+					if ( self::hex_contrast_ratio( $text_col, $light_surface ) >= 4.5 ) {
+						$style_vars[] = '--gmbsync-auto-text:' . $text_col;
+					}
+					if ( self::hex_contrast_ratio( $text_col, $dark_surface ) >= 4.5 ) {
+						$style_vars[] = '--gmbsync-auto-dark-text:' . $text_col;
+					}
+				}
+				if ( '' !== $star_col ) {
+					if ( self::hex_contrast_ratio( $star_col, $light_surface ) >= 3.0 ) {
+						$style_vars[] = '--gmbsync-auto-star:' . $star_col;
+					}
+					if ( self::hex_contrast_ratio( $star_col, $dark_surface ) >= 3.0 ) {
+						$style_vars[] = '--gmbsync-auto-dark-star:' . $star_col;
+					}
+				}
+				if ( '' !== $accent ) {
+					if ( self::hex_contrast_ratio( $accent, $light_surface ) >= 4.5 ) {
+						$style_vars[] = '--gmbsync-auto-accent:' . $accent;
+					}
+					if ( self::hex_contrast_ratio( $accent, $dark_surface ) >= 4.5 ) {
+						$style_vars[] = '--gmbsync-auto-dark-accent:' . $accent;
+					}
+				}
+			} else {
+				$surface_hex = ( 'dark' === $theme ) ? '#0f172a' : '#ffffff';
+				if ( '' !== $card_bg ) {
+					$surface_hex  = $card_bg;
+					$style_vars[] = '--gmbsync-surface:' . $card_bg;
+					$style_vars[] = '--gmbsync-bg:' . $card_bg;
+				}
+				if ( '' !== $text_col && self::hex_contrast_ratio( $text_col, $surface_hex ) >= 4.5 ) {
+					$style_vars[] = '--gmbsync-text:' . $text_col;
+				}
+				if ( '' !== $star_col && self::hex_contrast_ratio( $star_col, $surface_hex ) >= 3.0 ) {
+					$style_vars[] = '--gmbsync-star:' . $star_col;
+				}
+				if ( '' !== $accent && self::hex_contrast_ratio( $accent, $surface_hex ) >= 4.5 ) {
+					$style_vars[] = '--gmbsync-accent:' . $accent;
+				}
 			}
 			$inline_style = ! empty( $style_vars ) ? ' style="' . esc_attr( implode( ';', $style_vars ) . ';' ) . '"' : '';
 
@@ -475,12 +550,16 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$show_original_lbl   = ! empty( $i18n['showOriginal'] ) ? $i18n['showOriginal'] : __( 'Show original', 'gmbsync-reviews-widget-for-google' );
 			$show_translate_lbl  = ! empty( $i18n['showTranslation'] ) ? $i18n['showTranslation'] : __( 'Show translation', 'gmbsync-reviews-widget-for-google' );
 			$ai_summary_lbl      = ! empty( $i18n['aiSummary'] ) ? $i18n['aiSummary'] : __( 'AI Review Summary', 'gmbsync-reviews-widget-for-google' );
-			$read_more_lbl  = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
-			$show_less_lbl  = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
-			$load_more_lbl  = ! empty( $i18n['loadMoreReviews'] ) ? $i18n['loadMoreReviews'] : __( 'Load more reviews', 'gmbsync-reviews-widget-for-google' );
-			$grid_initial = isset( $widget['grid_initial_count'] )
-				? min( 50, absint( $widget['grid_initial_count'] ) )
-				: min( 50, absint( $settings['default_grid_initial'] ) );
+			$read_more_lbl       = ! empty( $i18n['readMore'] ) ? $i18n['readMore'] : __( 'Read more', 'gmbsync-reviews-widget-for-google' );
+			$show_less_lbl       = ! empty( $i18n['showLess'] ) ? $i18n['showLess'] : __( 'Show less', 'gmbsync-reviews-widget-for-google' );
+			$load_more_lbl       = ! empty( $i18n['loadMoreReviews'] ) ? $i18n['loadMoreReviews'] : __( 'Load more reviews', 'gmbsync-reviews-widget-for-google' );
+			if ( isset( $widget['grid_initial_count'] ) && '' !== trim( (string) $widget['grid_initial_count'] ) ) {
+				$grid_initial = min( 50, absint( $widget['grid_initial_count'] ) );
+			} elseif ( isset( $settings['default_grid_initial'] ) && '' !== trim( (string) $settings['default_grid_initial'] ) ) {
+				$grid_initial = min( 50, absint( $settings['default_grid_initial'] ) );
+			} else {
+				$grid_initial = 6;
+			}
 			$raw_init_val = '';
 			if ( isset( $raw_atts['initial_reviews'] ) && '' !== trim( (string) $raw_atts['initial_reviews'] ) ) {
 				$raw_init_val = (string) $a['initial_reviews'];
@@ -510,32 +589,87 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$html .= ' data-read-more="' . esc_attr( $read_more_lbl ) . '"';
 			$html .= ' data-show-less="' . esc_attr( $show_less_lbl ) . '"';
 			$html .= ' data-load-more="' . esc_attr( $load_more_lbl ) . '"';
+			/* translators: 1: visible review count token, 2: total review count token */
+			$html .= ' data-showing-status="' . esc_attr( __( 'Showing {visible} of {total} reviews', 'gmbsync-reviews-widget-for-google' ) ) . '"';
+			/* translators: {current} and {total} are replaced dynamically with slide numbers */
+			$html .= ' data-slide-status="' . esc_attr( __( 'Slide {current} of {total}', 'gmbsync-reviews-widget-for-google' ) ) . '"';
 			$html .= ' data-initial-reviews="' . esc_attr( (string) $grid_initial ) . '"';
 			if ( null !== $mobile_initial ) {
 				$html .= ' data-mobile-initial-reviews="' . esc_attr( (string) $mobile_initial ) . '"';
 			}
 			$html .= '>';
 
-			// Compact Strip or Badge layout: semantic rating summary only.
+			// Compact Strip or Badge layout: semantic rating summary with badge_click parity.
 			if ( in_array( $layout, array( 'strip', 'badge' ), true ) ) {
-				$html .= '<div class="gmbsync-ssr-summary">';
+				$summary_inner = '';
 				if ( $show_google_icon ) {
-					$html .= $this->get_google_icon_svg();
+					$summary_inner .= $this->get_google_icon_svg();
 				} else {
-					$html .= '<span class="gmbsync-ssr-source-text">' . esc_html__( 'Google', 'gmbsync-reviews-widget-for-google' ) . '</span>';
+					$summary_inner .= '<span class="gmbsync-ssr-source-text">' . esc_html__( 'Google', 'gmbsync-reviews-widget-for-google' ) . '</span>';
 				}
-				$html .= $this->render_ssr_stars( (int) round( $avg_rating ) );
-				$html .= '<strong class="gmbsync-ssr-score">' . esc_html( number_format_i18n( $avg_rating, 1 ) ) . '</strong>';
-				$html .= '<span class="gmbsync-ssr-count">';
-				$html .= esc_html(
+				$summary_inner .= $this->render_ssr_stars( $avg_rating );
+				$summary_inner .= '<strong class="gmbsync-ssr-score">' . esc_html( number_format_i18n( $avg_rating, 1 ) ) . '</strong>';
+				$summary_inner .= '<span class="gmbsync-ssr-count">';
+				$summary_inner .= esc_html(
 					sprintf(
 						/* translators: %s: total Google review count */
 						_n( '%s Google review', '%s Google reviews', $total_reviews, 'gmbsync-reviews-widget-for-google' ),
 						number_format_i18n( $total_reviews )
 					)
 				);
-				$html .= '</span>';
-				$html .= '</div>';
+				$summary_inner .= '</span>';
+
+				if ( 'badge' === $layout && 'google' === $badge_click && '' !== $google_maps_url ) {
+					$badge_label = sprintf(
+						/* translators: %s: business name */
+						__( 'View Google reviews for %s (opens in new tab)', 'gmbsync-reviews-widget-for-google' ),
+						$biz_name
+					);
+					$html .= '<a class="gmbsync-ssr-summary gmbsync-ssr-summary--link" href="' . esc_url( $google_maps_url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $badge_label ) . '">' . $summary_inner . '</a>';
+				} elseif ( 'badge' === $layout && 'drawer' === $badge_click && ! empty( $reviews ) ) {
+					$panel_id    = wp_unique_id( 'gmbsync-ssr-panel-' );
+					$badge_label = sprintf(
+						/* translators: %s: business name */
+						__( 'View Google reviews for %s', 'gmbsync-reviews-widget-for-google' ),
+						$biz_name
+					);
+					$html .= '<button type="button" class="gmbsync-ssr-summary gmbsync-ssr-summary--link" data-gmbsync-badge-toggle="1" aria-expanded="false" aria-controls="' . esc_attr( $panel_id ) . '" aria-label="' . esc_attr( $badge_label ) . '">' . $summary_inner . '</button>';
+					$html .= '<div id="' . esc_attr( $panel_id ) . '" class="gmbsync-ssr-badge-panel" role="region" aria-label="' . esc_attr( $section_label ) . '" hidden>';
+					$html .= '<div class="gmbsync-ssr-badge-panel-head">';
+					$html .= '<strong class="gmbsync-ssr-badge-panel-title">' . esc_html( $display_title ) . '</strong>';
+					$html .= '<button type="button" class="gmbsync-ssr-badge-close" data-gmbsync-badge-close="1" aria-label="' . esc_attr__( 'Close reviews panel', 'gmbsync-reviews-widget-for-google' ) . '">';
+					$html .= '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+					$html .= '</button>';
+					$html .= '</div>';
+					$html .= '<div class="gmbsync-ssr-badge-panel-list">';
+					$panel_reviews = array_slice( $reviews, 0, 5 );
+					foreach ( $panel_reviews as $p_rev ) {
+						$p_star   = isset( $p_rev['star_rating'] ) ? max( 1, min( 5, (int) $p_rev['star_rating'] ) ) : 5;
+						$p_author = ! empty( $p_rev['reviewer_name'] ) ? (string) $p_rev['reviewer_name'] : __( 'Verified Customer', 'gmbsync-reviews-widget-for-google' );
+						$p_text   = isset( $p_rev['comment'] ) ? trim( (string) $p_rev['comment'] ) : '';
+						$html    .= '<article class="gmbsync-ssr-badge-item">';
+						$html    .= '<div class="gmbsync-ssr-card-top">' . $this->render_ssr_stars( $p_star ) . '<span class="gmbsync-ssr-author-name">' . esc_html( $p_author ) . '</span></div>';
+						if ( '' !== $p_text ) {
+							$html .= '<p class="gmbsync-ssr-badge-item-text">' . esc_html( $p_text ) . '</p>';
+						}
+						$html .= '</article>';
+					}
+					$html .= '</div>';
+					if ( '' !== $write_review_url ) {
+						$write_lbl = ! empty( $i18n['writeReview'] ) ? $i18n['writeReview'] : __( 'Write a review', 'gmbsync-reviews-widget-for-google' );
+						$html     .= '<div class="gmbsync-ssr-badge-panel-foot"><a class="gmbsync-ssr-cta" href="' . esc_url( $write_review_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $write_lbl ) . '</a></div>';
+					}
+					$html .= '</div>';
+				} elseif ( 'badge' === $layout && '' !== $google_maps_url ) {
+					$badge_label = sprintf(
+						/* translators: %s: business name */
+						__( 'View Google reviews for %s (opens in new tab)', 'gmbsync-reviews-widget-for-google' ),
+						$biz_name
+					);
+					$html .= '<a class="gmbsync-ssr-summary gmbsync-ssr-summary--link" href="' . esc_url( $google_maps_url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $badge_label ) . '">' . $summary_inner . '</a>';
+				} else {
+					$html .= '<div class="gmbsync-ssr-summary">' . $summary_inner . '</div>';
+				}
 
 				if ( $show_attribution ) {
 					$html .= $this->render_ssr_attribution( $attribution );
@@ -560,7 +694,7 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				} else {
 					$html .= '<span class="gmbsync-ssr-source-text">' . esc_html__( 'Google', 'gmbsync-reviews-widget-for-google' ) . '</span>';
 				}
-				$html .= $this->render_ssr_stars( (int) round( $avg_rating ) );
+				$html .= $this->render_ssr_stars( $avg_rating );
 				$html .= '<strong class="gmbsync-ssr-score">' . esc_html( number_format_i18n( $avg_rating, 1 ) ) . '</strong>';
 				$html .= '<span class="gmbsync-ssr-count">';
 				$html .= esc_html(
@@ -594,8 +728,28 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$is_carousel = ( 'carousel' === $layout );
 			$is_ticker   = ( 'ticker' === $layout );
 			$has_nav     = ( $is_carousel && $show_controls && count( $reviews ) > 1 );
+			$track_label = __( 'Customer reviews', 'gmbsync-reviews-widget-for-google' );
 
-			$html .= '<div class="gmbsync-ssr-viewport">';
+			if ( $is_ticker && count( $reviews ) > 1 ) {
+				$pause_lbl      = ! empty( $i18n['pause'] ) ? $i18n['pause'] : __( 'Pause scrolling reviews', 'gmbsync-reviews-widget-for-google' );
+				$play_lbl       = ! empty( $i18n['play'] ) ? $i18n['play'] : __( 'Play scrolling reviews', 'gmbsync-reviews-widget-for-google' );
+				$pause_short    = __( 'Pause', 'gmbsync-reviews-widget-for-google' );
+				$play_short     = __( 'Play', 'gmbsync-reviews-widget-for-google' );
+				$paused_status  = __( 'Scrolling reviews paused', 'gmbsync-reviews-widget-for-google' );
+				$playing_status = __( 'Scrolling reviews playing', 'gmbsync-reviews-widget-for-google' );
+				$html          .= '<div class="gmbsync-ssr-ticker-controls">';
+				$html          .= '<button type="button" class="gmbsync-ssr-ticker-toggle" aria-pressed="false" aria-label="' . esc_attr( $pause_lbl ) . '" data-lbl-pause="' . esc_attr( $pause_lbl ) . '" data-lbl-play="' . esc_attr( $play_lbl ) . '" data-pause-text="' . esc_attr( $pause_short ) . '" data-play-text="' . esc_attr( $play_short ) . '" data-paused-status="' . esc_attr( $paused_status ) . '" data-playing-status="' . esc_attr( $playing_status ) . '">';
+				$html       .= '<svg class="gmbsync-ssr-icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
+				$html       .= '<svg class="gmbsync-ssr-icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+				$html       .= '<span class="gmbsync-ssr-ticker-toggle-text">' . esc_html( $pause_short ) . '</span>';
+				$html       .= '</button>';
+				$html       .= '</div>';
+			}
+
+			$viewport_attrs = $is_ticker
+				? ' tabindex="0" role="region" aria-label="' . esc_attr( $track_label ) . '"'
+				: '';
+			$html .= '<div class="gmbsync-ssr-viewport"' . $viewport_attrs . '>';
 
 			if ( $has_nav ) {
 				$html .= '<button type="button" class="gmbsync-ssr-btn gmbsync-ssr-btn--prev" aria-label="' . esc_attr__( 'Previous review', 'gmbsync-reviews-widget-for-google' ) . '" hidden>';
@@ -603,10 +757,10 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 				$html .= '</button>';
 			}
 
-			$track_label = __( 'Customer reviews', 'gmbsync-reviews-widget-for-google' );
-			$track_tab   = $is_carousel ? ' tabindex="0"' : '';
-			$ticker_sty  = $is_ticker ? ' style="--gmbsync-marquee-dur:' . esc_attr( (string) max( 14, count( $reviews ) * 6 ) ) . 's;"' : '';
-			$html       .= '<div class="gmbsync-ssr-track" role="region" aria-label="' . esc_attr( $track_label ) . '"' . $track_tab . $ticker_sty . '>';
+			$track_role = $is_ticker ? '' : ' role="region" aria-label="' . esc_attr( $track_label ) . '"';
+			$track_tab  = $is_carousel ? ' tabindex="0"' : '';
+			$ticker_sty = $is_ticker ? ' style="--gmbsync-marquee-dur:' . esc_attr( (string) max( 14, count( $reviews ) * 6 ) ) . 's;"' : '';
+			$html      .= '<div class="gmbsync-ssr-track"' . $track_role . $track_tab . $ticker_sty . '>';
 
 			$track_cards_html = '';
 			foreach ( $reviews as $review ) {
@@ -688,8 +842,8 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 			$html .= $track_cards_html;
 			if ( $is_ticker && count( $reviews ) > 1 ) {
 				$clone_html = str_replace(
-					array( '<figure class="gmbsync-ssr-card">', '<button type="button"' ),
-					array( '<figure class="gmbsync-ssr-card" aria-hidden="true" data-ticker-clone="1">', '<button type="button" tabindex="-1"' ),
+					array( '<figure class="gmbsync-ssr-card">', '<button type="button"', '<a ' ),
+					array( '<figure class="gmbsync-ssr-card" aria-hidden="true" data-ticker-clone="1">', '<button type="button" tabindex="-1"', '<a tabindex="-1" ' ),
 					$track_cards_html
 				);
 				$html      .= $clone_html;
@@ -777,21 +931,25 @@ if ( ! class_exists( 'GMBSync_Shortcodes' ) ) {
 		}
 
 		/**
-		 * Renders 5 crisp inline SVG star icons (zero emojis).
+		 * Renders 5 crisp inline SVG star icons (zero emojis), preserving fractional average ratings in aria-label.
 		 *
-		 * @param int $rating Star rating from 1 to 5.
+		 * @param float|int $rating Star rating from 0 to 5.
 		 * @return string
 		 */
 		private function render_ssr_stars( $rating ) {
-			$clamped = max( 0, min( 5, (int) $rating ) );
-			$label   = sprintf(
-				/* translators: %d: star rating out of 5 */
-				__( '%d out of 5 stars', 'gmbsync-reviews-widget-for-google' ),
-				$clamped
+			$clamped    = max( 0.0, min( 5.0, (float) $rating ) );
+			$filled     = (int) round( $clamped );
+			$rating_str = ( abs( $clamped - round( $clamped ) ) < 0.05 )
+				? (string) $filled
+				: number_format_i18n( $clamped, 1 );
+			$label      = sprintf(
+				/* translators: %s: star rating out of 5 (e.g. "4.6" or "5") */
+				__( '%s out of 5 stars', 'gmbsync-reviews-widget-for-google' ),
+				$rating_str
 			);
 			$out = '<span class="gmbsync-ssr-stars" role="img" aria-label="' . esc_attr( $label ) . '">';
 			for ( $i = 1; $i <= 5; $i++ ) {
-				$cls  = ( $i <= $clamped ) ? 'gmbsync-ssr-star gmbsync-ssr-star--filled' : 'gmbsync-ssr-star gmbsync-ssr-star--empty';
+				$cls  = ( $i <= $filled ) ? 'gmbsync-ssr-star gmbsync-ssr-star--filled' : 'gmbsync-ssr-star gmbsync-ssr-star--empty';
 				$out .= '<svg class="' . esc_attr( $cls ) . '" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.368-2.448a1 1 0 00-1.176 0l-3.368 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z"/></svg>';
 			}
 			$out .= '</span>';

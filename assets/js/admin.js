@@ -69,7 +69,12 @@
       return;
     }
 
-    wrap.classList.toggle('is-dark', opts.theme === 'dark');
+    var isDarkPreview = opts.theme === 'dark' || (
+      opts.theme === 'auto' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    );
+    wrap.classList.toggle('is-dark', Boolean(isDarkPreview));
 
     if (!window.GMBSyncWidget) {
       target.innerHTML = '';
@@ -210,7 +215,7 @@
       return;
     }
 
-    var isFullLayout = layout === 'carousel' || layout === 'grid';
+    var isFullLayout = layout === 'carousel' || layout === 'grid' || layout === 'masonry' || layout === 'list' || layout === 'ticker';
     if (renderRow) renderRow.style.display = '';
     if (themeRow) themeRow.style.display = '';
     if (cardStyleRow) cardStyleRow.style.display = isFullLayout ? '' : 'none';
@@ -444,14 +449,23 @@
     var widgetInput = document.getElementById('gmbsync_default_widget_id');
     var resultEl = document.getElementById('gmbsync-verify-result');
     if (verifyBtn && widgetInput && resultEl) {
+      widgetInput.addEventListener('input', function () {
+        if (widgetInput.getAttribute('aria-invalid') === 'true' && widgetInput.value.trim()) {
+          widgetInput.removeAttribute('aria-invalid');
+        }
+      });
       verifyBtn.addEventListener('click', function () {
         var wid = widgetInput.value.trim();
         if (!wid) {
+          widgetInput.setAttribute('aria-invalid', 'true');
+          resultEl.setAttribute('role', 'alert');
           resultEl.className = 'gmbsync-verify-result gmbsync-verify-err';
           resultEl.textContent = getStr('enterWidgetId', 'Enter a Widget ID (wdg_...) first.');
           widgetInput.focus();
           return;
         }
+        widgetInput.removeAttribute('aria-invalid');
+        resultEl.setAttribute('role', 'status');
         var orig = verifyBtn.textContent;
         verifyBtn.disabled = true;
         verifyBtn.textContent = getStr('verifying', 'Verifying...');
@@ -460,6 +474,8 @@
         postAjax('gmbsync_verify_widget', { widget_id: wid })
           .then(function (res) {
             if (res && res.success && res.data) {
+              widgetInput.removeAttribute('aria-invalid');
+              resultEl.setAttribute('role', 'status');
               resultEl.className = 'gmbsync-verify-result gmbsync-verify-ok';
               var tmpl = getStr('verifiedSummary', 'Verified: %1$s (%2$s/5 across %3$s Google reviews). Save Settings to activate.');
               resultEl.textContent = tmpl
@@ -467,11 +483,15 @@
                 .replace('%2$s', function () { return Number(res.data.average_rating).toFixed(1); })
                 .replace('%3$s', function () { return String(res.data.total_reviews); });
             } else {
+              widgetInput.setAttribute('aria-invalid', 'true');
+              resultEl.setAttribute('role', 'alert');
               resultEl.className = 'gmbsync-verify-result gmbsync-verify-err';
               resultEl.textContent = (res && res.data && res.data.message) ? res.data.message : getStr('verifyFailed', 'Verification failed.');
             }
           })
           .catch(function () {
+            widgetInput.setAttribute('aria-invalid', 'true');
+            resultEl.setAttribute('role', 'alert');
             resultEl.className = 'gmbsync-verify-result gmbsync-verify-err';
             resultEl.textContent = getStr('networkError', 'Network error while verifying widget ID.');
           })

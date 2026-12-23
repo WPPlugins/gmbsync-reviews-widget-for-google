@@ -491,12 +491,12 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			}
 
 			$widget_theme = isset( $raw_widget['theme'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['theme'] ) ) : 'light';
-			if ( ! in_array( $widget_theme, array( 'light', 'dark' ), true ) ) {
+			if ( ! in_array( $widget_theme, array( 'light', 'dark', 'auto' ), true ) ) {
 				$widget_theme = 'light';
 			}
 
 			$layout_type = isset( $raw_widget['layout_type'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['layout_type'] ) ) : ( isset( $raw_widget['type'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['type'] ) ) : 'carousel' );
-			if ( ! in_array( $layout_type, array( 'carousel', 'grid', 'strip', 'badge' ), true ) ) {
+			if ( ! in_array( $layout_type, array( 'carousel', 'grid', 'masonry', 'list', 'ticker', 'strip', 'badge' ), true ) ) {
 				$layout_type = 'carousel';
 			}
 
@@ -516,9 +516,6 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			}
 
 			$widget_accent = isset( $raw_widget['accent_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $raw_widget['accent_color'] ) : '';
-			if ( '' === $widget_accent ) {
-				$widget_accent = '#2563eb';
-			}
 
 			$widget_min_stars = isset( $raw_widget['min_stars'] ) ? absint( $raw_widget['min_stars'] ) : 4;
 			if ( $widget_min_stars < 1 || $widget_min_stars > 5 ) {
@@ -526,34 +523,83 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 			}
 			$widget_grid_initial = isset( $raw_widget['grid_initial_count'] ) ? min( 50, absint( $raw_widget['grid_initial_count'] ) ) : 6;
 
+			$floating_pos = isset( $raw_widget['floating_position'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['floating_position'] ) ) : 'inline';
+			if ( ! in_array( $floating_pos, array( 'inline', 'bottom-left', 'bottom-right' ), true ) ) {
+				$floating_pos = 'inline';
+			}
+			$badge_click = isset( $raw_widget['badge_click'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['badge_click'] ) ) : 'drawer';
+			if ( ! in_array( $badge_click, array( 'drawer', 'google' ), true ) ) {
+				$badge_click = 'drawer';
+			}
+			$font_family = isset( $raw_widget['font_family'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['font_family'] ) ) : 'inherit';
+			if ( ! in_array( $font_family, array( 'inherit', 'system', 'serif', 'mono' ), true ) ) {
+				$font_family = 'inherit';
+			}
+			$title_size = isset( $raw_widget['title_size'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['title_size'] ) ) : 'md';
+			if ( ! in_array( $title_size, array( 'sm', 'md', 'lg' ), true ) ) {
+				$title_size = 'md';
+			}
+			$body_size = isset( $raw_widget['body_size'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['body_size'] ) ) : 'md';
+			if ( ! in_array( $body_size, array( 'sm', 'md', 'lg' ), true ) ) {
+				$body_size = 'md';
+			}
+			$sort_by = isset( $raw_widget['sort_by'] ) ? strtolower( sanitize_text_field( (string) $raw_widget['sort_by'] ) ) : '';
+			if ( ! in_array( $sort_by, array( '', 'newest', 'highest', 'pinned_newest' ), true ) ) {
+				$sort_by = '';
+			}
+
 			$normalized_widget = array(
-				'id'                  => isset( $raw_widget['id'] ) ? GMBSync_Plugin::sanitize_identifier( (string) $raw_widget['id'] ) : $clean,
-				'name'                => isset( $raw_widget['name'] ) ? sanitize_text_field( (string) $raw_widget['name'] ) : $biz_name,
-				'type'                => $layout_type,
-				'layout_type'         => $layout_type,
-				'theme'               => $widget_theme,
-				'accent_color'        => $widget_accent,
-				'min_stars'           => $widget_min_stars,
-				'grid_initial_count'  => $widget_grid_initial,
-				'autoplay'            => isset( $raw_widget['autoplay'] ) ? (bool) $raw_widget['autoplay'] : true,
-				'autoplay_speed'      => isset( $raw_widget['autoplay_speed'] ) ? absint( $raw_widget['autoplay_speed'] ) : 4500,
-				'show_controls'       => isset( $raw_widget['show_controls'] ) ? (bool) $raw_widget['show_controls'] : true,
-				'show_owner_replies'  => isset( $raw_widget['show_owner_replies'] ) ? (bool) $raw_widget['show_owner_replies'] : true,
-				'show_date'           => isset( $raw_widget['show_date'] ) ? (bool) $raw_widget['show_date'] : true,
-				'show_reviewer_photo' => isset( $raw_widget['show_reviewer_photo'] ) ? (bool) $raw_widget['show_reviewer_photo'] : true,
-				'show_google_icon'    => isset( $raw_widget['show_google_icon'] ) ? (bool) $raw_widget['show_google_icon'] : true,
-				'show_verified_badge' => isset( $raw_widget['show_verified_badge'] ) ? (bool) $raw_widget['show_verified_badge'] : true,
-				'enable_rich_snippet' => $rich_on,
-				'corner_style'        => $corner_style,
-				'header_style'        => $header_style,
-				'card_style'          => $card_style,
-				'date_format'         => $date_format,
-				'language'            => isset( $raw_widget['language'] ) ? self::sanitize_lang( (string) $raw_widget['language'] ) : $clean_lang,
-				'i18n'                => $i18n_clean,
-				'is_watermarked'      => $is_watermarked,
-				'show_watermark'      => $show_watermark,
+				'id'                     => isset( $raw_widget['id'] ) ? GMBSync_Plugin::sanitize_identifier( (string) $raw_widget['id'] ) : $clean,
+				'name'                   => isset( $raw_widget['name'] ) ? sanitize_text_field( (string) $raw_widget['name'] ) : $biz_name,
+				'type'                   => $layout_type,
+				'layout_type'            => $layout_type,
+				'theme'                  => $widget_theme,
+				'accent_color'           => $widget_accent,
+				'card_bg_color'          => isset( $raw_widget['card_bg_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $raw_widget['card_bg_color'] ) : '',
+				'text_color'             => isset( $raw_widget['text_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $raw_widget['text_color'] ) : '',
+				'star_color'             => isset( $raw_widget['star_color'] ) ? GMBSync_Plugin::sanitize_hex( (string) $raw_widget['star_color'] ) : '',
+				'font_family'            => $font_family,
+				'title_size'             => $title_size,
+				'body_size'              => $body_size,
+				'custom_title'           => isset( $raw_widget['custom_title'] ) ? sanitize_text_field( (string) $raw_widget['custom_title'] ) : '',
+				'custom_caption'         => isset( $raw_widget['custom_caption'] ) ? sanitize_text_field( (string) $raw_widget['custom_caption'] ) : '',
+				'min_stars'              => $widget_min_stars,
+				'grid_initial_count'     => $widget_grid_initial,
+				'autoplay'               => isset( $raw_widget['autoplay'] ) ? (bool) $raw_widget['autoplay'] : true,
+				'autoplay_speed'         => isset( $raw_widget['autoplay_speed'] ) ? absint( $raw_widget['autoplay_speed'] ) : 4500,
+				'show_controls'          => isset( $raw_widget['show_controls'] ) ? (bool) $raw_widget['show_controls'] : true,
+				'show_owner_replies'     => isset( $raw_widget['show_owner_replies'] ) ? (bool) $raw_widget['show_owner_replies'] : true,
+				'show_date'              => isset( $raw_widget['show_date'] ) ? (bool) $raw_widget['show_date'] : true,
+				'show_reviewer_photo'    => isset( $raw_widget['show_reviewer_photo'] ) ? (bool) $raw_widget['show_reviewer_photo'] : true,
+				'show_google_icon'       => isset( $raw_widget['show_google_icon'] ) ? (bool) $raw_widget['show_google_icon'] : true,
+				'show_verified_badge'    => isset( $raw_widget['show_verified_badge'] ) ? (bool) $raw_widget['show_verified_badge'] : true,
+				'show_write_review_cta'  => isset( $raw_widget['show_write_review_cta'] ) ? (bool) $raw_widget['show_write_review_cta'] : true,
+				'show_ai_summary'        => ! empty( $raw_widget['show_ai_summary'] ),
+				'auto_translate_reviews' => ! empty( $raw_widget['auto_translate_reviews'] ),
+				'hide_textless'          => ! empty( $raw_widget['hide_textless'] ),
+				'sort_by'                => $sort_by,
+				'include_keywords'       => isset( $raw_widget['include_keywords'] ) ? sanitize_text_field( (string) $raw_widget['include_keywords'] ) : '',
+				'exclude_keywords'       => isset( $raw_widget['exclude_keywords'] ) ? sanitize_text_field( (string) $raw_widget['exclude_keywords'] ) : '',
+				'floating_position'      => $floating_pos,
+				'badge_click'            => $badge_click,
+				'hide_mobile'            => ! empty( $raw_widget['hide_mobile'] ),
+				'enable_rich_snippet'    => $rich_on,
+				'corner_style'           => $corner_style,
+				'header_style'           => $header_style,
+				'card_style'             => $card_style,
+				'date_format'            => $date_format,
+				'language'               => isset( $raw_widget['language'] ) ? self::sanitize_lang( (string) $raw_widget['language'] ) : $clean_lang,
+				'i18n'                   => $i18n_clean,
+				'is_watermarked'         => $is_watermarked,
+				'show_watermark'         => $show_watermark,
 			);
 
+			$raw_maps_url = '';
+			if ( ! empty( $loc['google_maps_url'] ) ) {
+				$raw_maps_url = (string) $loc['google_maps_url'];
+			} elseif ( ! empty( $loc['maps_url'] ) ) {
+				$raw_maps_url = (string) $loc['maps_url'];
+			}
 			$normalized_location = array(
 				'id'               => isset( $loc['id'] ) ? GMBSync_Plugin::sanitize_identifier( (string) $loc['id'] ) : '',
 				'name'             => $biz_name,
@@ -565,6 +611,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				'review_count'     => max( 0, $count ),
 				'total_reviews'    => max( 0, $count ),
 				'write_review_url' => isset( $loc['write_review_url'] ) ? esc_url_raw( (string) $loc['write_review_url'] ) : '',
+				'google_maps_url'  => '' !== $raw_maps_url ? esc_url_raw( $raw_maps_url ) : '',
 			);
 
 			$normalized_reviews = array();
@@ -653,6 +700,13 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 				'is_free' => $is_watermarked,
 			);
 
+			$ai_summary = '';
+			if ( isset( $data['ai_summary'] ) && is_string( $data['ai_summary'] ) ) {
+				$ai_summary = sanitize_textarea_field( $data['ai_summary'] );
+			} elseif ( isset( $raw_widget['ai_summary'] ) && is_string( $raw_widget['ai_summary'] ) ) {
+				$ai_summary = sanitize_textarea_field( $raw_widget['ai_summary'] );
+			}
+
 			$record = array(
 				'schema_version'      => 2,
 				'widget_id'           => $clean,
@@ -669,6 +723,7 @@ if ( ! class_exists( 'GMBSync_SEO' ) ) {
 					'widget'      => $normalized_widget,
 					'location'    => $normalized_location,
 					'reviews'     => $normalized_reviews,
+					'ai_summary'  => $ai_summary,
 					'attribution' => $attribution,
 					'cached_at'   => $cached_at,
 				),

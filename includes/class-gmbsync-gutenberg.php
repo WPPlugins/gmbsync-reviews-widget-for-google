@@ -223,6 +223,30 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 							'type'    => 'string',
 							'default' => '',
 						),
+						'font'                => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'titleSize'           => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'bodySize'            => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'cardBg'              => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'textColor'           => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+						'starColor'           => array(
+							'type'    => 'string',
+							'default' => '',
+						),
 						'accent'              => array(
 							'type'    => 'string',
 							'default' => '',
@@ -276,6 +300,12 @@ if ( ! class_exists( 'GMBSync_Gutenberg' ) ) {
 				'position'          => ! empty( $attributes['floatingPosition'] ) ? (string) $attributes['floatingPosition'] : '',
 				'badge_click'       => ! empty( $attributes['badgeClick'] ) ? (string) $attributes['badgeClick'] : '',
 				'hide_mobile'       => isset( $attributes['hideMobile'] ) ? (string) $attributes['hideMobile'] : '',
+				'font'              => ! empty( $attributes['font'] ) ? (string) $attributes['font'] : '',
+				'title_size'        => ! empty( $attributes['titleSize'] ) ? (string) $attributes['titleSize'] : '',
+				'body_size'         => ! empty( $attributes['bodySize'] ) ? (string) $attributes['bodySize'] : '',
+				'card_bg'           => ! empty( $attributes['cardBg'] ) ? (string) $attributes['cardBg'] : '',
+				'text_color'        => ! empty( $attributes['textColor'] ) ? (string) $attributes['textColor'] : '',
+				'star_color'        => ! empty( $attributes['starColor'] ) ? (string) $attributes['starColor'] : '',
 				'accent'            => ! empty( $attributes['accent'] ) ? $attributes['accent'] : '',
 			);
 

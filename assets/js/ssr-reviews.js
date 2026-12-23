@@ -25,11 +25,48 @@
     var readMoreLabel = root.getAttribute('data-read-more') || 'Read more';
     var showLessLabel = root.getAttribute('data-show-less') || 'Show less';
     var loadMoreLabel = root.getAttribute('data-load-more') || 'Load more reviews';
+    var showingStatusTmpl = root.getAttribute('data-showing-status') || 'Showing {visible} of {total} reviews';
+    var slideStatusTmpl = root.getAttribute('data-slide-status') || 'Slide {current} of {total}';
     var layout = root.getAttribute('data-layout');
     var track = root.querySelector('.gmbsync-ssr-track');
     var cards = track ? Array.prototype.slice.call(track.querySelectorAll('.gmbsync-ssr-card')) : [];
     var isGrid = layout === 'grid' && cards.length > 0;
     var isCarousel = layout === 'carousel' && Boolean(track) && cards.length > 1;
+    var isTicker = layout === 'ticker' && Boolean(track);
+
+    // 0. SSR badge reviews drawer toggle (accessible popover/panel with Escape close)
+    var badgeToggle = root.querySelector('[data-gmbsync-badge-toggle="1"]');
+    if (badgeToggle) {
+      var panelId = badgeToggle.getAttribute('aria-controls');
+      var badgePanel = panelId ? document.getElementById(panelId) : root.querySelector('.gmbsync-ssr-badge-panel');
+      var badgeClose = badgePanel ? badgePanel.querySelector('[data-gmbsync-badge-close="1"]') : null;
+      if (badgePanel) {
+        var setBadgeOpen = function (open, moveFocus) {
+          badgePanel.hidden = !open;
+          badgeToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open && moveFocus && badgeClose) {
+            badgeClose.focus();
+          } else if (!open && moveFocus) {
+            badgeToggle.focus();
+          }
+        };
+        badgeToggle.addEventListener('click', function () {
+          setBadgeOpen(badgePanel.hidden, true);
+        });
+        if (badgeClose) {
+          badgeClose.addEventListener('click', function () {
+            setBadgeOpen(false, true);
+          });
+        }
+        root.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape' && !badgePanel.hidden) {
+            ev.preventDefault();
+            setBadgeOpen(false, true);
+          }
+        });
+      }
+      return;
+    }
 
     var statusEl = root.querySelector('.gmbsync-ssr-status');
     function ensureStatusEl() {
@@ -99,19 +136,22 @@
       };
     }
 
-    // 1. Collect all candidate clamp items (no DOM reads or writes yet)
+    // 1. Collect all candidate clamp items (skip interactive controls inside aria-hidden ticker clones)
     function bindTranslateToggle(btn, scopeCard) {
       btn.addEventListener('click', function () {
         var showingOrig = btn.getAttribute('aria-pressed') === 'true';
         var nextShowOrig = !showingOrig;
         btn.setAttribute('aria-pressed', nextShowOrig ? 'true' : 'false');
         var trLang = btn.getAttribute('data-tr-lang') || '';
+        var lblOrig = btn.getAttribute('data-lbl-orig') || 'Show original';
+        var lblTr = btn.getAttribute('data-lbl-tr') || 'Show translation';
+        btn.textContent = nextShowOrig ? lblTr : lblOrig;
         var nodes = scopeCard.querySelectorAll('[data-tr][data-orig]');
         for (var ni = 0; ni < nodes.length; ni++) {
           var n = nodes[ni];
           n.textContent = nextShowOrig ? n.getAttribute('data-orig') : n.getAttribute('data-tr');
           if (nextShowOrig) {
-            n.setAttribute('lang', '');
+            n.removeAttribute('lang');
           } else if (trLang) {
             n.setAttribute('lang', trLang);
           }
@@ -121,9 +161,14 @@
     var clampItems = [];
     for (var ci = 0; ci < cards.length; ci++) {
       var card = cards[ci];
+      var isClone = card.getAttribute('data-ticker-clone') === '1' || card.getAttribute('aria-hidden') === 'true';
       var trBtn = card.querySelector('.gmbsync-ssr-tr-btn');
       if (trBtn) {
-        bindTranslateToggle(trBtn, card);
+        if (isClone) {
+          trBtn.setAttribute('tabindex', '-1');
+        } else {
+          bindTranslateToggle(trBtn, card);
+        }
       }
       var quoteText = card.querySelector('.gmbsync-ssr-quote-text');
       var quoteParent = card.querySelector('.gmbsync-ssr-quote');
@@ -133,7 +178,8 @@
           parentEl: quoteParent,
           clampedClass: 'gmbsync-ssr-quote--clamped',
           fullHeight: 0,
-          clampedHeight: 0
+          clampedHeight: 0,
+          isClone: isClone
         });
       }
       var replyText = card.querySelector('.gmbsync-ssr-reply-text');
@@ -144,7 +190,8 @@
           parentEl: replyParent,
           clampedClass: 'gmbsync-ssr-reply--clamped',
           fullHeight: 0,
-          clampedHeight: 0
+          clampedHeight: 0,
+          isClone: isClone
         });
       }
     }
@@ -185,7 +232,7 @@
       var entry = clampItems[bi];
       if (entry.fullHeight <= entry.clampedHeight + 4) {
         entry.textEl.classList.remove(entry.clampedClass);
-      } else {
+      } else if (!entry.isClone) {
         var toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.className = 'gmbsync-ssr-toggle';
@@ -194,6 +241,43 @@
         bindToggleClick(toggleBtn, entry.textEl, entry.clampedClass);
         entry.parentEl.appendChild(toggleBtn);
       }
+    }
+
+    // 1a. Ticker Pause/Play button and keyboard scrolling on reduced-motion viewport
+    if (isTicker) {
+      var tickerToggle = root.querySelector('.gmbsync-ssr-ticker-toggle');
+      if (tickerToggle) {
+        var pauseLbl = tickerToggle.getAttribute('data-lbl-pause') || 'Pause scrolling reviews';
+        var playLbl = tickerToggle.getAttribute('data-lbl-play') || 'Play scrolling reviews';
+        var pauseShort = tickerToggle.getAttribute('data-pause-text') || 'Pause';
+        var playShort = tickerToggle.getAttribute('data-play-text') || 'Play';
+        var pausedStatus = tickerToggle.getAttribute('data-paused-status') || 'Scrolling reviews paused';
+        var playingStatus = tickerToggle.getAttribute('data-playing-status') || 'Scrolling reviews playing';
+        var tickerText = tickerToggle.querySelector('.gmbsync-ssr-ticker-toggle-text');
+        tickerToggle.addEventListener('click', function () {
+          var nextPaused = !root.classList.contains('is-paused');
+          root.classList.toggle('is-paused', nextPaused);
+          tickerToggle.setAttribute('aria-pressed', nextPaused ? 'true' : 'false');
+          tickerToggle.setAttribute('aria-label', nextPaused ? playLbl : pauseLbl);
+          if (tickerText) {
+            tickerText.textContent = nextPaused ? playShort : pauseShort;
+          }
+          announce(nextPaused ? pausedStatus : playingStatus);
+        });
+      }
+      var tickerViewport = root.querySelector('.gmbsync-ssr-viewport');
+      if (tickerViewport) {
+        tickerViewport.addEventListener('keydown', function (ev) {
+          if (ev.key === 'ArrowRight') {
+            ev.preventDefault();
+            tickerViewport.scrollBy({ left: 316, behavior: scrollBehavior() });
+          } else if (ev.key === 'ArrowLeft') {
+            ev.preventDefault();
+            tickerViewport.scrollBy({ left: -316, behavior: scrollBehavior() });
+          }
+        });
+      }
+      return;
     }
 
     // 1b. Responsive Grid "Load more reviews" pagination (desktop default 6, mobile default 3)
@@ -270,7 +354,7 @@
           }
 
           if (shouldAnnounce) {
-            announce('Showing ' + visibleCount + ' of ' + cards.length + ' reviews');
+            announce(showingStatusTmpl.replace('{visible}', String(visibleCount)).replace('{total}', String(cards.length)));
           }
         };
 
@@ -356,7 +440,7 @@
       }
 
       if (shouldAnnounce && activeIdx !== lastActiveIdx) {
-        announce('Slide ' + (activeIdx + 1) + ' of ' + cards.length);
+        announce(slideStatusTmpl.replace('{current}', String(activeIdx + 1)).replace('{total}', String(cards.length)));
       }
       lastActiveIdx = activeIdx;
     }

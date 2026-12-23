@@ -4,7 +4,7 @@ Tags: google reviews, google business profile, woocommerce, rich snippets, googl
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.9.0
+Stable tag: 2.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Unlike legacy review plugins that bundle 200KB+ JavaScript libraries, expose bil
 * **Zero `wp_options` Review Table Bloat:** Review syncing runs off-site on GMBSync servers instead of hammering your WordPress database with cron jobs or storing thousands of duplicate review rows locally.
 * **Official Google Business Profile OAuth Pagination:** Connect via official Google Business Profile OAuth 2.0 in your GMBSync workspace to bypass the 5-review Google Places API cap, sync your complete review history, and manage owner replies.
 * **Optional Brand-Voice AI Replies & Negative Review Alerts:** Draft or automate brand-voice owner replies to 4-5 star Google reviews and receive 1-3 star triage notifications directly from your GMBSync workspace.
-* **6 Native Display Layouts & Clean Defaults:** Horizontal swipeable Carousel, Responsive Grid, pure-CSS Masonry Wall, Vertical List, compact Product Rating Strip, and Inline/Floating Trust Badge (Light, Dark & Auto system themes + custom brand accent color). Optional attribution link is strictly opt-in and disabled by default.
+* **7 Native Display Layouts & Clean Defaults:** Horizontal swipeable Carousel, Responsive Grid, pure-CSS Masonry Wall, Vertical List, Scrolling Ticker, compact Product Rating Strip, and Inline/Floating Trust Badge (Light, Dark & Auto system themes + custom brand accent color). Optional attribution link is strictly opt-in and disabled by default.
 * **Optional Review Shield QR & Feedback Embed:** Use `[gmbsync_invite]` when you want to embed a customer feedback and Google review composer card on a thank-you or review landing page.
 
 ### Free Forever vs Optional Paid Plans
@@ -135,6 +135,15 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 
 == Changelog ==
 
+= 2.10.0 =
+* Fixed Settings sanitization and custom ARIA listboxes so empty appearance defaults stay empty and inherit live Widget Studio settings instead of overwriting them with hardcoded values.
+* Converted the default "Write a Review" header button setting to a tri-state Studio-default / Show / Hide listbox and fixed SSR empty defaults so fresh installs display the button and preserve paginated Grid defaults (`6`).
+* Exposed all 7 display layouts (including Masonry Wall, Vertical List, and Scrolling Ticker), `auto` system theme, and Studio-default options in Settings and the Shortcode Builder (preserving `ticker` on save), plus added font, heading/body size, and color override attributes in Gutenberg and shortcodes.
+* Fixed SSR floating badge CSS class selectors (`gmbsync-ssr--floating-bottom-left` / `right`), wired interactive `badge_click` (`drawer` review panel and `google` outbound link), applied `hide_mobile` across all layouts, and extended empty-reviews guards to Masonry, List, and Ticker.
+* Added a WCAG 2.2 AA Pause/Play button to the SSR Ticker, made the reduced-motion ticker viewport keyboard-focusable, prevented focusable read-more or translate toggles inside `aria-hidden` ticker clones, and stopped inline `theme="auto"` custom colors from overriding dark-mode contrast tokens.
+* Improved WP Admin accessibility with `aria-describedby`, `aria-invalid`, `role="alert"` error announcements, and a dedicated polite live region for clipboard and SEO cache refresh status.
+* Preserved `auto` theme, all 7 layouts, `badge_click`, `floating_position`, `hide_mobile`, `ai_summary`, and Widget Studio style/filter metadata in the shared SSR transient normalizer.
+
 = 2.9.0 =
 * Aligned Gutenberg block, Elementor widget, and shortcodes with GMBSync Widget Studio defaults (empty controls now inherit live Studio settings instead of overriding them).
 * Added filtering, sorting (`pinned_newest`/`newest`/`highest`), keyword include/exclude, `ticker` scrolling marquee, floating badge placement, badge click action, and mobile visibility controls across Gutenberg and Elementor.
@@ -200,6 +209,9 @@ Yes. Because live reviews hydrate asynchronously from JSON while the local scrip
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.10.0 =
+Preserves Widget Studio inheritance for empty plugin defaults, fixes the fresh-install SSR "Write a Review" button and floating badge positioning, adds Pause/Play and keyboard accessibility to the SSR ticker, isolates `theme="auto"` dark-mode contrast tokens, and improves WP Admin accessibility.
 
 = 2.9.0 =
 Syncs Gutenberg, Elementor, and Wave-1 SSR with full Widget Studio parity (filtering, sorting, ticker layout, AI Review Summary, custom colors/fonts, translations, floating badges), preloads widget CSS, and fixes dark-theme preview contrast and static track focus.

@@ -16,6 +16,15 @@
 
   const API_BASE = 'https://api.gmbsync.com/api/v1/widget/';
   const STYLE_ID = 'gmb-v4-css';
+  const ASS = 'adoptedStyleSheets';
+  const isFn = (x) => typeof x === 'function';
+  const isArr = Array.isArray;
+  const isFin = Number.isFinite;
+  const lc = (s) => String(s || '').toLowerCase();
+  const tr = (s) => String(s || '').trim();
+  const ac = (p, c) => p.appendChild(c);
+  const gE = (id) => D.getElementById(id);
+  const enc = encodeURIComponent;
   const SCRIPT_SRC = (D.currentScript && D.currentScript.src) || '';
   const INFLIGHT = new Map();
   const RES_CACHE = new Map();
@@ -48,10 +57,10 @@
       .then((txt) => {
         if (!txt) { CSS_FAILED = true; return; }
         CSS_TEXT = txt;
-        if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in D && 'adoptedStyleSheets' in ShadowRoot.prototype) {
+        if (isFn(CSSStyleSheet) && ASS in D && ASS in ShadowRoot.prototype) {
           try {
             const s = new CSSStyleSheet();
-            if (typeof s.replaceSync === 'function') s.replaceSync(txt);
+            if (isFn(s.replaceSync)) s.replaceSync(txt);
             CSS_SHEET = s;
           } catch (_) {}
         }
@@ -60,20 +69,26 @@
     return CSS_PROMISE;
   }
 
+  function mkStyleLink(url) {
+    const lk = ce('link');
+    lk.rel = 'stylesheet';
+    lk.crossOrigin = 'anonymous';
+    lk.href = url;
+    return lk;
+  }
+
   function appendFallbackLinkOrStyle(target, attr, url) {
     if (CSS_TEXT) {
       const st = ce('style');
       sa(st, attr, '1');
       st.textContent = CSS_TEXT;
-      target.appendChild(st);
+      ac(target, st);
       return;
     }
     if (!url) return;
-    const lk = ce('link');
-    lk.rel = 'stylesheet';
-    lk.href = url;
+    const lk = mkStyleLink(url);
     sa(lk, attr, '1');
-    target.appendChild(lk);
+    ac(target, lk);
   }
 
   const ga = (el, attr) => el.getAttribute(attr);
@@ -93,18 +108,35 @@
     if (fn) on(b, 'click', fn);
     return b;
   };
+  const aLbl = (s) => ' aria-label="' + escapeHtml(s) + '"';
+  const onOnce = (sc, sel, fn) => qsa(sc, sel).forEach((el) => {
+    if (ga(el, 'data-gmb-bound') !== '1') { sa(el, 'data-gmb-bound', '1'); fn(el); }
+  });
   const btnHtml = (cls, attrs, label) => '<button type="button" class="' + cls + '"' + (attrs ? ' ' + attrs : '') + '>' + label + '</button>';
   const statusLive = (cls, tag) => '<' + (tag || 'p') + ' class="gmb-sr-only ' + cls + '" role="status" aria-live="polite" aria-atomic="true"></' + (tag || 'p') + '>';
   const srcBadge = (g) => (g ? GOOGLE_G_SVG : '<span class="gmb-source-text">Google</span>');
-  const chev = (d, sw) => '<svg class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+  const svg = (a, b) => '<svg ' + a + ' aria-hidden="true">' + b + '</svg>';
+  const chev = (d, sw) => svg('class="gmb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2.2) + '" stroke-linecap="round" stroke-linejoin="round"', '<path d="' + d + '"/>');
 
-  const GOOGLE_G_SVG = '<svg class="gmb-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9c-.3 1.4-1 2.5-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8C4 20.5 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V7.1H2.2C1.4 8.6 1 10.2 1 12s.4 3.5 1.2 4.9l2.9-2.2.7-.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 4 3.5 2.2 7.1l3.7 2.8c.9-2.6 3.3-4.5 6.1-4.5z"/></svg>';
-  const VERIFIED_CHECK_SVG = '<svg class="gmb-v-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/></svg>';
+  const GOOGLE_G_SVG = svg('class="gmb-g-icon" viewBox="0 0 24 24"', '<path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9c-.3 1.4-1 2.5-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8C4 20.5 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V7.1H2.2C1.4 8.6 1 10.2 1 12s.4 3.5 1.2 4.9l2.9-2.2.7-.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 4 3.5 2.2 7.1l3.7 2.8c.9-2.6 3.3-4.5 6.1-4.5z"/>');
+  const VERIFIED_CHECK_SVG = svg('class="gmb-v-icon" viewBox="0 0 20 20" fill="currentColor"', '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/>');
   const CHEVRON_LEFT_SVG = chev('M15 19l-7-7 7-7', 2.4);
   const CHEVRON_RIGHT_SVG = chev('M9 5l7 7-7 7', 2.4);
   const ARROW_RIGHT_SVG = chev('M14 5l7 7m0 0l-7 7m7-7H3');
   const CHEVRON_DOWN_SVG = chev('M6 9l6 6 6-6');
-  const SPARKLE_SVG = '<svg class="gmb-ai-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l1.9 5.6L17.5 9l-5.6 1.9L10 16.5l-1.9-5.6L2.5 9l5.6-1.9L10 1.5z"/></svg>';
+  const SPARKLE_SVG = svg('class="gmb-ai-icon" viewBox="0 0 20 20" fill="currentColor"', '<path d="M10 1.5l1.9 5.6L17.5 9l-5.6 1.9L10 16.5l-1.9-5.6L2.5 9l5.6-1.9L10 1.5z"/>');
+  const ppSvg = (p) => svg('width="12" height="12" viewBox="0 0 24 24" fill="currentColor"', '<path d="' + (p ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/>');
+  const LANG_RE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
+  const validLang = (v) => { const s = String(v || ''); return LANG_RE.test(s) ? s : ''; };
+  const INTL_C = new Map();
+  const getIntl = (k, mk) => { let f = INTL_C.get(k); if (!f) INTL_C.set(k, (f = mk())); return f; };
+  const clearMinH = (el) => { if (el) el.style.minHeight = ''; };
+  const mkAiSummary = (txt, t) => txt
+    ? '<section class="gmb-ai-summary"' + aLbl(t.aiSummary) + '>' +
+        '<div class="gmb-ai-title">' + SPARKLE_SVG + '<span>' + escapeHtml(t.aiSummary) + '</span></div>' +
+        '<p class="gmb-ai-text">' + escapeHtml(txt) + '</p>' +
+      '</section>'
+    : '';
 
   const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
   const escapeHtml = (val) => (val == null ? '' : String(val).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]));
@@ -113,7 +145,7 @@
   const revDate = (r) => r && (r.published_at_iso || r.published_at || r.review_created_at || r.date || r.created_at || r.relative_time);
   const isTrue = (v) => v === true || v === 1 || v === '1' || v === 'true';
   const fmtName = (raw, fmt) => {
-    const s = String(raw || '').trim();
+    const s = tr(raw);
     if (!s) return 'Google Reviewer';
     if (fmt !== 'first_only' && fmt !== 'first_initial') return s;
     const p = s.split(/\s+/);
@@ -128,31 +160,27 @@
     '</div>';
   };
 
-  function computeAccentTokens(rawHex, theme) {
-    const isDark = theme === 'dark';
-    const fb = ['#2563eb', '#fff', isDark ? '#93c5fd' : '#1d4ed8'];
-    if (typeof rawHex !== 'string') return fb;
-    let h = rawHex.trim().replace(/^#/, '');
-    if (h.length < 5) h = h.slice(0, 3).replace(/./g, '$&$&');
+  const hexByte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  function computeAccentTokens(rawHex) {
+    const fb = ['#2563eb', '#fff', '#1d4ed8', '#93c5fd'];
+    let h = typeof rawHex === 'string' ? rawHex.trim().replace(/^#/, '') : '';
+    if (h && h.length < 5) h = h.slice(0, 3).replace(/./g, '$&$&');
     else if (h.length === 8) h = h.slice(0, 6);
-    if (!/^[0-9a-fA-F]{6}$/.test(h)) return fb;
-
-    let ink = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const toLin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    const relLum = (v) => 0.2126 * toLin(v[0]) + 0.7152 * toLin(v[1]) + 0.0722 * toLin(v[2]);
+    if (!/^[0-9a-f]{6}$/i.test(h)) return fb;
+    const base = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const lin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const lum = (v) => 0.2126 * lin(v[0]) + 0.7152 * lin(v[1]) + 0.0722 * lin(v[2]);
     const cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-
-    const lum = relLum(ink);
-    const fg = cr(lum, 1) >= 4.5 ? '#fff' : (cr(lum, 0.0086) >= 4.5 ? '#0f172a' : '#000');
-    const bgT = isDark ? 0.0212 : 0.956;
-    for (let step = 0; step < 30 && cr(relLum(ink), bgT) < 4.65; step++) {
-      ink = ink.map((v, i) => v + ((isDark ? 248 + i * 2 : 0) - v) * 0.16);
-    }
-    return [
-      '#' + h.toLowerCase(),
-      fg,
-      '#' + ink.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')
-    ];
+    const l = lum(base);
+    const fg = cr(l, 1) >= 4.5 ? '#fff' : (cr(l, 0.0086) >= 4.5 ? '#0f172a' : '#000');
+    const adj = (dk) => {
+      let c = base.slice();
+      for (let s = 0; s < 30 && cr(lum(c), dk ? 0.0212 : 0.956) < 4.65; s++) {
+        c = c.map((v, i) => v + ((dk ? 248 + i * 2 : 0) - v) * 0.16);
+      }
+      return '#' + c.map(hexByte).join('');
+    };
+    return ['#' + h.toLowerCase(), fg, adj(0), adj(1)];
   }
 
   function parseBoolAttr(attrVal, fallback) {
@@ -190,7 +218,11 @@
     loadMoreReviews: 'Load more reviews',
     aiSummary: 'AI Review Summary',
     showOriginal: 'Show original',
-    showTranslation: 'Show translation'
+    showTranslation: 'Show translation',
+    prev: 'Previous',
+    next: 'Next',
+    starsOf5: '{r} out of 5 stars',
+    slideOf: 'Slide {i} of {n}'
   };
 
   function normalizeLangTag(val) {
@@ -223,32 +255,35 @@
   }
 
   function observeResize(el, fn, useWin) {
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(fn);
+    let r = 0;
+    const cb = () => { if (!r) r = requestAnimationFrame(() => { r = 0; fn(); }); };
+    const cancel = () => { if (r) cancelAnimationFrame(r); r = 0; };
+    if (isFn(W.ResizeObserver)) {
+      const ro = new ResizeObserver(cb);
       ro.observe(el);
-      return () => ro.disconnect();
+      return () => { cancel(); ro.disconnect(); };
     }
     if (!useWin) return () => {};
-    on(W, 'resize', fn);
-    return () => W.removeEventListener('resize', fn);
+    on(W, 'resize', cb);
+    return () => { cancel(); W.removeEventListener('resize', cb); };
   }
   const docLang = () => normalizeLangTag(D.documentElement && D.documentElement.lang) || normalizeLangTag(typeof navigator !== 'undefined' && navigator.language);
 
-  function resolveLocale(container, w) {
-    const raw = normalizeLangTag(container && gd(container, 'lang'))
-      || normalizeLangTag(w && w.language)
-      || docLang()
-      || 'en';
-    const clean = raw.replace('_', '-');
-    const apiI18n = (w && w.i18n && typeof w.i18n === 'object') ? w.i18n : {};
-    return { locale: clean, t: { ...EN_I18N, ...apiI18n } };
+  function resolveLocale(container, w, isWm) {
+    const raw = normalizeLangTag(container && gd(container, 'lang')) || normalizeLangTag(w && w.language) || docLang() || 'en';
+    const ai = w && w.i18n;
+    const t = { ...EN_I18N, ...ai, ...(w && w.i18n_overrides) };
+    if (isWm) t.verifiedBy = (ai && ai.verifiedBy) || EN_I18N.verifiedBy;
+    return { locale: raw.replace('_', '-'), t };
   }
 
-  function renderStarsSvg(rating) {
-    const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
-    let html = '<span class="gmb-stars" role="img" aria-label="' + rounded + ' out of 5 stars">';
+  function renderStarsSvg(rating, t) {
+    const raw = Number(rating);
+    const num = isFin(raw) ? Math.max(0, Math.min(5, raw)) : 5;
+    const rounded = Math.round(num);
+    let html = '<span class="gmb-stars" role="img"' + aLbl(t.starsOf5.replace('{r}', +num.toFixed(1))) + '>';
     for (let i = 1; i <= 5; i++) {
-      html += '<svg class="gmb-star ' + (i <= rounded ? 'gmb-star-on' : 'gmb-star-off') + '" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10 1.4 12.6 6.7 18.5 7.5 14.2 11.7 15.2 17.5 10 14.7 4.8 17.5 5.8 11.7 1.5 7.5 7.4 6.7"/></svg>';
+      html += svg('class="gmb-star ' + (i <= rounded ? 'gmb-star-on' : 'gmb-star-off') + '" viewBox="0 0 20 20"', '<polygon points="10 1.4 12.6 6.7 18.5 7.5 14.2 11.7 15.2 17.5 10 14.7 4.8 17.5 5.8 11.7 1.5 7.5 7.4 6.7"/>');
     }
     return html + '</span>';
   }
@@ -269,15 +304,16 @@
     const fallbackLabel = (t && t.verifiedReview) || 'Verified review';
     if (!val) return fallbackLabel;
     const ts = parseTs(val, false);
-    if (!Number.isFinite(ts)) {
-      const rawStr = String(val).trim();
+    if (!isFin(ts)) {
+      const rawStr = tr(val);
       return rawStr && rawStr.length <= 36 ? rawStr : fallbackLabel;
     }
     const diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
     const [div, unit] = diffDays >= 365 ? [365, 'year'] : diffDays >= 30 ? [30, 'month'] : diffDays >= 7 ? [7, 'week'] : [1, 'day'];
     const count = -Math.floor(diffDays / div);
+    const loc = locale || 'en';
     try {
-      return new Intl.RelativeTimeFormat(locale || 'en', { numeric: 'auto' }).format(count, unit);
+      return getIntl('r:' + loc, () => new Intl.RelativeTimeFormat(loc, { numeric: 'auto' })).format(count, unit);
     } catch (_) {}
     if (diffDays < 2) return diffDays ? 'Yesterday' : 'Today';
     return -count + ' ' + unit + (count === -1 ? '' : 's') + ' ago';
@@ -285,22 +321,23 @@
 
   function formatExactDate(val, locale, t) {
     const ts = parseTs(val, true);
+    const loc = locale || 'en';
     try {
-      if (Number.isFinite(ts)) return new Intl.DateTimeFormat(locale || 'en', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ts));
+      if (isFin(ts)) return getIntl('d:' + loc, () => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' })).format(new Date(ts));
     } catch (_) {}
     return formatRelativeDate(val, locale, t);
   }
 
   function getInitials(name) {
-    const parts = String(name || 'Customer').trim().split(/\s+/);
+    const parts = tr(name || 'Customer').split(/\s+/);
     return escapeHtml((parts[1] ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase());
   }
 
   function injectHeadStyles() {
-    if (D.getElementById(STYLE_ID)) return;
-    if (CSS_SHEET && 'adoptedStyleSheets' in D) {
+    if (gE(STYLE_ID)) return;
+    if (CSS_SHEET && ASS in D) {
       try {
-        if (!D.adoptedStyleSheets.includes(CSS_SHEET)) D.adoptedStyleSheets = [...D.adoptedStyleSheets, CSS_SHEET];
+        if (!D[ASS].includes(CSS_SHEET)) D[ASS] = [...D[ASS], CSS_SHEET];
         return;
       } catch (_) {}
     }
@@ -308,32 +345,29 @@
       const style = ce('style');
       style.id = STYLE_ID;
       style.textContent = CSS_TEXT;
-      D.head.appendChild(style);
+      ac(D.head, style);
       return;
     }
-    const lk = ce('link');
+    const lk = mkStyleLink(resolveCssUrl(D));
     lk.id = STYLE_ID;
-    lk.rel = 'stylesheet';
-    lk.href = resolveCssUrl(D);
-    D.head.appendChild(lk);
+    ac(D.head, lk);
   }
 
   function injectJsonLd(container, key, loc, reviews, enabled) {
     if (enabled === false || key === 'preview') return;
     const widgetId = container && ga(container, 'data-widget-id');
-    const low = (v) => String(v || '').trim().toLowerCase();
-    const bizLower = low(loc && (loc.business_name || loc.name));
+    const bizLower = lc(tr(loc && (loc.business_name || loc.name)));
     if ([...qsa(D, '#gmbsync-ssr-schema, script.gmbsync-ssr-schema')].some((n) => {
       if (!widgetId) return true;
       try {
-        const s = low((JSON.parse(n.textContent || '{}') || {}).name);
+        const s = lc(tr((JSON.parse(n.textContent || '{}') || {}).name));
         return !bizLower || (s && s === bizLower);
       } catch (_) { return true; }
     })) return;
     const total = Number(loc && nn(loc.total_reviews, loc.review_count));
     if (!loc || !total) return;
     const schemaId = 'gmbsync-schema-' + String(loc.id || loc.place_id || key).replace(/[^a-zA-Z0-9_-]/g, '');
-    if (D.getElementById(schemaId)) return;
+    if (gE(schemaId)) return;
     const bounds = { bestRating: '5', worstRating: '1' };
     const schemaObj = {
       '@context': 'https://schema.org',
@@ -346,9 +380,9 @@
         ...bounds
       }
     };
-    if (loc.address) schemaObj.address = String(loc.address).trim();
-    if (loc.place_id) schemaObj.sameAs = ['https://www.google.com/maps/place/?q=place_id:' + encodeURIComponent(String(loc.place_id).trim())];
-    if (Array.isArray(reviews) && reviews.length) {
+    if (loc.address) schemaObj.address = tr(loc.address);
+    if (loc.place_id) schemaObj.sameAs = ['https://www.google.com/maps/place/?q=place_id:' + enc(tr(loc.place_id))];
+    if (isArr(reviews) && reviews.length) {
       schemaObj.review = reviews.slice(0, 5).map((r) => {
         const starVal = Math.max(1, Math.min(5, Math.round(Number(r.star_rating) || 5)));
         const revItem = {
@@ -358,7 +392,7 @@
           reviewBody: String(r.comment || (starVal + '-star rating on Google'))
         };
         const ts = parseTs(revDate(r), false);
-        if (Number.isFinite(ts)) revItem.datePublished = new Date(ts).toISOString().slice(0, 10);
+        if (isFin(ts)) revItem.datePublished = new Date(ts).toISOString().slice(0, 10);
         return revItem;
       });
     }
@@ -366,7 +400,7 @@
     script.id = schemaId;
     script.type = 'application/ld+json';
     script.textContent = JSON.stringify(schemaObj);
-    D.head.appendChild(script);
+    ac(D.head, script);
   }
 
   const truncText = (str, lim) => (lim > 0 && str.length > lim ? str.slice(0, Math.max(1, lim - 3)).trim() + '\u2026' : str);
@@ -376,7 +410,7 @@
     const isLong = limit > 0 && disp.length > limit;
     const shortVal = isLong ? truncText(disp, limit) : disp;
     const rfAttr = (isLong || tr) ? ' data-rf="' + field + '"' : '';
-    const langAttr = tr !== undefined ? ' lang="' + escapeHtml(lang || '') + '"' : '';
+    const langAttr = lang ? ' lang="' + escapeHtml(lang) + '"' : '';
     return '<' + tag + ' class="' + cls + '"' + rfAttr + '>' +
       '<span class="' + textCls + '"' + langAttr + '>' + escapeHtml(shortVal) + '</span>' +
       (isLong ? btnHtml('gmb-more-btn', 'aria-expanded="false" data-expanded="0"', escapeHtml(t.readMore)) : '') +
@@ -398,11 +432,11 @@
     const trComment = at ? String(rev.translated_comment || '').trim() : '';
     const hasTrC = Boolean(rawComment && trComment && trComment !== rawComment);
     const activeComment = trComment || rawComment;
-    const srcLang = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(String(rev.source_lang || '')) ? String(rev.source_lang) : '';
+    const srcLang = validLang(rev.source_lang);
     const starsVal = Math.max(1, Math.min(5, Math.round(Number(rev.star_rating) || 5)));
     const commentHtml = activeComment
       ? buildExpandable('p', 'gmb-comment', 'gmb-comment-text', 'c', rawComment || trComment, tl, t, hasTrC ? trComment : '', hasTrC ? locale : srcLang)
-      : '<p class="gmb-comment gmb-mu" style="font-style:italic">' + escapeHtml(t.starRating.replace('{s}', starsVal)) + '</p>';
+      : '<p class="gmb-comment gmb-mu gmb-it">' + escapeHtml(t.starRating.replace('{s}', starsVal)) + '</p>';
 
     const rawReply = String(rev.reply_text || '').trim();
     const trReply = at ? String(rev.translated_reply || '').trim() : '';
@@ -433,7 +467,7 @@
           '</div>' +
           srcBadge(showGoogleIcon) +
         '</div>' +
-        renderStarsSvg(rev.star_rating) +
+        renderStarsSvg(rev.star_rating, t) +
         commentHtml +
         trToggleHtml +
       '</div>' +
@@ -442,9 +476,7 @@
   }
 
   function wireAvatarFallbacks(scope) {
-    qsa(scope, 'img.gmb-avatar[data-gmb-initials]').forEach((img) => {
-      if (ga(img, 'data-gmb-bound') === '1') return;
-      sa(img, 'data-gmb-bound', '1');
+    onOnce(scope, 'img.gmb-avatar[data-gmb-initials]', (img) => {
       on(img, 'error', () => {
         const div = ce('div');
         div.className = 'gmb-avatar';
@@ -466,19 +498,24 @@
     const tr = cardOpts && cardOpts.at ? String((isReply ? rev.translated_reply : rev.translated_comment) || '').trim() : '';
     const lim = cardOpts ? (isReply ? (cardOpts.tl ? 150 : 0) : (cardOpts.tl || 0)) : 0;
     const useTr = Boolean(tr && tr !== raw);
-    const srcLang = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(String(rev.source_lang || '')) ? String(rev.source_lang) : '';
+    const srcLang = validLang(rev.source_lang);
     m = { orig: raw || tr, tr: useTr ? tr : '', lim, sl: srcLang, tl: (cardOpts && cardOpts.l) || 'en' };
     EXP_META.set(el, m);
     return m;
   }
 
   const HEX_RE = /^#[0-9a-f]{6}$/i;
-  const emitEv = (a, meta) => {
+  const emitEv = (a, m, st) => {
     try {
-      const det = { action: a, widget_id: (meta && meta.id) || '', layout: (meta && meta.ly) || '' };
-      D.dispatchEvent(new CustomEvent('gmbsync:event', { detail: det }));
-      if (Array.isArray(W.dataLayer)) W.dataLayer.push({ event: 'gmbsync_' + a, widget_id: det.widget_id, layout: det.layout });
-      if (typeof W.gtag === 'function') W.gtag('event', 'gmbsync_' + a, { widget_id: det.widget_id, layout: det.layout });
+      const wid = (m && m.id) || '', ly = (m && m.ly) || '';
+      const det = { action: a, type: a === 'widget_view' ? 'loaded' : a, widget_id: wid, layout: ly };
+      if (m && m.bn) det.businessName = m.bn;
+      if (m && m.rt != null) det.rating = m.rt;
+      if (m && m.wl != null) det.white_label = !!m.wl;
+      if (st) det.status = st;
+      D.dispatchEvent(new CustomEvent('gmbsync:event', { bubbles: true, detail: det }));
+      if (isArr(W.dataLayer)) W.dataLayer.push({ event: 'gmbsync_' + a, widget_id: wid, layout: ly });
+      if (isFn(W.gtag)) W.gtag('event', 'gmbsync_' + a, { widget_id: wid, layout: ly });
     } catch (_) {}
   };
 
@@ -507,9 +544,7 @@
   function wireReadMore(scope, onToggle, t, reviews, cardOpts) {
     const dict = t || EN_I18N;
     qsa(scope, '.gmb-more-btn').forEach((btn) => bindMoreBtn(btn, reviews, cardOpts, dict, onToggle));
-    qsa(scope, '.gmb-tr-btn').forEach((btn) => {
-      if (ga(btn, 'data-gmb-bound') === '1') return;
-      sa(btn, 'data-gmb-bound', '1');
+    onOnce(scope, '.gmb-tr-btn', (btn) => {
       on(btn, 'click', () => {
         const card = btn.closest('.gmb-card');
         if (!card) return;
@@ -534,7 +569,8 @@
           if (more) more.style.display = isLong ? '' : 'none';
           const expanded = Boolean(more && isLong && ga(more, 'data-expanded') === '1');
           span.textContent = expanded ? full : shortVal;
-          sa(span, 'lang', nextOrig ? meta.sl : meta.tl);
+          const nextLang = nextOrig ? meta.sl : meta.tl;
+          if (nextLang) sa(span, 'lang', nextLang); else span.removeAttribute('lang');
         });
         sa(btn, 'data-orig-on', nextOrig ? '1' : '0');
         btn.textContent = nextOrig ? dict.showTranslation : dict.showOriginal;
@@ -559,18 +595,18 @@
     const controlsWrap = qs(stage, '.gmb-carousel-controls');
     const supportsScrollTimeline = W.CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()');
 
-    let snapStops = [], dots = [], activeStopIdx = 0, settledStopIdx = 0, pendingTargetIdx = -1;
-    let cachedMaxScroll = 0, cachedFits = false, cachedPadStart = 0;
-    let rafId = 0, settleTimer = 0, autoplayTimer = 0;
+    let snapStops = [], dots = [], activeStopIdx = 0, settledStopIdx = -1, pendingTargetIdx = -1;
+    let cachedMaxScroll = 0, cachedFits = null, cachedPadStart = 0;
+    let rafId = 0, layoutRafId = 0, settleTimer = 0, autoplayTimer = 0;
     let userPaused = prefersReducedMotion(), isHovered = false, isFocused = false, hasExpandedCard = false;
     let autoplayBtn = null, drag = null, suppressNextClick = false;
     const t = cOpts.t || EN_I18N;
     const sl = () => track.scrollLeft;
 
-    const computeSnapStops = () => {
+    const computeSnapStops = (lefts) => {
       const stops = [];
       for (let i = 0; i < slides.length; i++) {
-        const left = i === 0 ? 0 : Math.max(0, Math.min(cachedMaxScroll, slides[i].offsetLeft - cachedPadStart));
+        const left = i === 0 ? 0 : Math.max(0, Math.min(cachedMaxScroll, lefts[i] - cachedPadStart));
         if (!stops.length || Math.abs(left - stops[stops.length - 1].left) > 8) stops.push({ slide: slides[i], left: left });
       }
       return stops;
@@ -579,9 +615,8 @@
     function updateAutoplayButton() {
       if (!autoplayBtn) return;
       sa(autoplayBtn, 'aria-pressed', String(userPaused));
-      sa(autoplayBtn, 'aria-label', t.pauseAutoplay);
-      autoplayBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' +
-        (userPaused ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/></svg>';
+      sa(autoplayBtn, 'aria-label', userPaused ? t.resumeAutoplay : t.pauseAutoplay);
+      autoplayBtn.innerHTML = ppSvg(userPaused);
     }
 
     function rebuildMarkers(stops) {
@@ -595,9 +630,9 @@
       if (!showDots && !showPause) return;
       if (showDots) {
         snapStops.forEach((stop, idx) => {
-          const dot = mkBtn('gmb-dot', ga(stop.slide, 'data-marker-name') || ('Go to slide ' + (idx + 1)), () => scrollToStop(idx));
+          const dot = mkBtn('gmb-dot', ga(stop.slide, 'data-marker-name') || t.slideOf.replace('{i}', idx + 1).replace('{n}', snapStops.length), () => scrollToStop(idx));
           sa(dot, 'aria-current', String(idx === activeStopIdx));
-          markersNav.appendChild(dot);
+          ac(markersNav, dot);
           dots.push(dot);
         });
       }
@@ -605,12 +640,11 @@
         autoplayBtn = mkBtn('gmb-autoplay-btn', '', () => {
           userPaused = !userPaused;
           updateAutoplayButton();
-          if (userPaused) clearInterval(autoplayTimer);
-          else startAutoplay();
+          userPaused ? clearInterval(autoplayTimer) : startAutoplay();
         });
         sa(autoplayBtn, 'data-gmb-autoplay-toggle', '1');
         updateAutoplayButton();
-        markersNav.appendChild(autoplayBtn);
+        ac(markersNav, autoplayBtn);
       }
     }
 
@@ -636,16 +670,27 @@
 
     function updateLayoutCache() {
       const cs = getComputedStyle(track);
-      cachedPadStart = parseFloat(cs.scrollPaddingInlineStart || cs.scrollPaddingLeft) || 0;
-      cachedMaxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      cachedFits = cachedMaxScroll <= 6;
-      cl.toggle('gmb-fits', cachedFits);
-      const nextStops = computeSnapStops();
-      if (nextStops.length !== snapStops.length || !dots.length) rebuildMarkers(nextStops);
-      else snapStops = nextStops;
-      setDisp(controlsWrap, !cachedFits && cOpts.sc !== false);
-      setDisp(markersNav, !cachedFits && snapStops.length > 1 && (cOpts.sc !== false || cOpts.ap));
-      syncScrollEdgeHints(sl());
+      const pad = parseFloat(cs.scrollPaddingInlineStart || cs.scrollPaddingLeft) || 0;
+      const max = Math.max(0, track.scrollWidth - track.clientWidth);
+      const fits = max <= 6;
+      const pos = sl();
+      const lefts = fits ? 0 : slides.map((s) => s.offsetLeft);
+      const flipped = cachedFits && !fits;
+      cachedPadStart = pad;
+      cachedMaxScroll = max;
+      cachedFits = fits;
+      cl.toggle('gmb-fits', fits);
+      if (flipped) {
+        layoutRafId = requestAnimationFrame(updateLayoutCache);
+        return;
+      }
+      const next = fits ? [{ slide: slides[0], left: 0 }] : computeSnapStops(lefts);
+      if (next.length !== snapStops.length || !dots.length) rebuildMarkers(next);
+      else snapStops = next;
+      setDisp(controlsWrap, !fits && cOpts.sc !== false);
+      setDisp(markersNav, !fits && next.length > 1 && (cOpts.sc !== false || cOpts.ap));
+      syncScrollEdgeHints(pos);
+      if (settledStopIdx < 0) setActiveDot(settledStopIdx = findNearestStopIdx(pos));
     }
 
     function onScrollSettled(silent) {
@@ -655,7 +700,7 @@
       setActiveDot(stopIdx);
       syncScrollEdgeHints(pos);
       if (!silent && statusEl && stopIdx !== settledStopIdx) {
-        statusEl.textContent = 'Slide ' + (stopIdx + 1) + ' of ' + snapStops.length;
+        statusEl.textContent = t.slideOf.replace('{i}', stopIdx + 1).replace('{n}', snapStops.length);
       }
       settledStopIdx = stopIdx;
     }
@@ -682,7 +727,6 @@
       scrollToStop(nextIdx);
     }
 
-    updateLayoutCache();
     if (prevBtn) on(prevBtn, 'click', () => stepByDirection(-1));
     if (nextBtn) on(nextBtn, 'click', () => stepByDirection(1));
 
@@ -758,8 +802,8 @@
     }
 
     const unobserve = observeResize(track, updateLayoutCache, true);
+    if (!isFn(W.ResizeObserver)) layoutRafId = requestAnimationFrame(updateLayoutCache);
 
-    onScrollSettled(true);
     startAutoplay();
 
     return {
@@ -768,6 +812,7 @@
         clearInterval(autoplayTimer);
         clearTimeout(settleTimer);
         if (rafId) cancelAnimationFrame(rafId);
+        if (layoutRafId) cancelAnimationFrame(layoutRafId);
         unobserve();
       }
     };
@@ -846,40 +891,40 @@
       if (engine) engine.setHasExpanded(Boolean(qs(root, '.gmb-more-btn[data-expanded="1"]')));
     }, cardOpts.t, data.reviews || [], cardOpts);
 
-    qsa(root, '[data-gmb-mq-toggle]').forEach((btn) => {
-      if (ga(btn, 'data-gmb-bound') === '1') return;
-      sa(btn, 'data-gmb-bound', '1');
-      on(btn, 'click', () => {
-        const wrap = btn.closest('.gmb-mq-wrap');
-        if (!wrap) return;
-        const paused = wrap.classList.toggle('gmb-mq-paused');
-        sa(btn, 'aria-pressed', String(paused));
-        btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' +
-          (paused ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zm8 0h4v16h-4z') + '"/></svg>';
-      });
-    });
+    const setMqPaused = (wrap, paused) => {
+      wrap.classList.toggle('gmb-mq-paused', paused);
+      const tb = qs(wrap, '[data-gmb-mq-toggle]');
+      if (tb) {
+        sa(tb, 'aria-pressed', String(paused));
+        sa(tb, 'aria-label', paused ? cardOpts.t.resumeAutoplay : cardOpts.t.pauseAutoplay);
+        tb.innerHTML = ppSvg(paused);
+      }
+    };
+    onOnce(root, '[data-gmb-mq-toggle]', (btn) => on(btn, 'click', () => {
+      const wrap = btn.closest('.gmb-mq-wrap');
+      if (wrap) setMqPaused(wrap, !wrap.classList.contains('gmb-mq-paused'));
+    }));
+    onOnce(root, '[data-gmb-mq-step]', (btn) => on(btn, 'click', () => {
+      const wrap = btn.closest('.gmb-mq-wrap');
+      const mq = wrap && qs(wrap, '.gmb-mq');
+      if (mq) {
+        setMqPaused(wrap, true);
+        mq.scrollBy({ left: Number(ga(btn, 'data-gmb-mq-step')) * 336, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+    }));
 
-    qsa(root, 'a.gmb-cta-btn,a.gmb-badge').forEach((lnk) => {
-      if (ga(lnk, 'data-gmb-bound') === '1') return;
-      sa(lnk, 'data-gmb-bound', '1');
-      on(lnk, 'click', () => { if (cardOpts && cardOpts.ev) emitEv('write_review_click', cardOpts.ev); });
-    });
+    onOnce(root, 'a.gmb-cta-btn,a.gmb-badge', (lnk) => on(lnk, 'click', () => {
+      if (cardOpts && cardOpts.ev) emitEv('write_review_click', cardOpts.ev);
+    }));
 
-    qsa(root, '[data-gmb-open-drawer]').forEach((trigger) => {
-      if (ga(trigger, 'data-gmb-bound') === '1') return;
-      sa(trigger, 'data-gmb-bound', '1');
-      on(trigger, 'click', () => {
+    onOnce(root, '[data-gmb-open-drawer]', (trigger) => {
+      const open = () => {
         if (cardOpts && cardOpts.ev) emitEv('drawer_open', cardOpts.ev);
         openReviewsDrawer(root, data, cardOpts, trigger);
-      });
+      };
+      on(trigger, 'click', open);
       if (trigger.tagName !== 'BUTTON' && trigger.tagName !== 'A') {
-        on(trigger, 'keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            if (cardOpts && cardOpts.ev) emitEv('drawer_open', cardOpts.ev);
-            openReviewsDrawer(root, data, cardOpts, trigger);
-          }
-        });
+        on(trigger, 'keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
       }
     });
 
@@ -896,11 +941,11 @@
 
   function openReviewsDrawer(root, data, cardOpts, triggerEl) {
     injectHeadStyles();
-    let backdrop = D.getElementById('gmb-dr');
+    let backdrop = gE('gmb-dr');
     if (backdrop) backdrop.remove();
 
     const prevFocus = triggerEl || D.activeElement;
-    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const reviews = isArr(data.reviews) ? data.reviews : [];
     const { bizName, avgNum, totalNum, writeUrl } = locMeta(data.location, reviews.length, 'Google Reviews');
     const t = cardOpts.t, locale = cardOpts.l || 'en';
 
@@ -912,17 +957,18 @@
 
     const renderList = (list) => (list.length
       ? cardsHtml(list, cardOpts)
-      : '<div class="gmb-mu gmb-tc" style="font-size:13px;padding:28px 0">' + escapeHtml(t.noMatches) + '</div>');
+      : '<div class="gmb-mu gmb-tc gmb-dr-e">' + escapeHtml(t.noMatches) + '</div>');
 
     backdrop.innerHTML =
-      '<div class="gmb-drawer" role="dialog" aria-modal="true" aria-label="' + escapeHtml(bizName + ' ' + t.googleReviews) + '">' +
+      '<div class="gmb-drawer" role="dialog" aria-modal="true"' + aLbl(bizName + ' ' + t.googleReviews) + '>' +
         '<div class="gmb-flex gmb-sb" style="gap:12px">' +
-          hdrBlock(cardOpts.g, bizName, cardOpts.v, avgNum.toFixed(1), renderStarsSvg(avgNum), '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span>', 10) +
-          btnHtml('gmb-nav-btn', 'data-gmb-close-drawer aria-label="' + escapeHtml(t.closeDrawer) + '"', '&times;') +
+          hdrBlock(cardOpts.g, bizName, cardOpts.v, avgNum.toFixed(1), renderStarsSvg(avgNum, t), '<span>(' + escapeHtml(totalNum.toLocaleString(locale) + ' ' + t.reviewsWord) + ')</span>', 10) +
+          btnHtml('gmb-nav-btn', 'data-gmb-close-drawer' + aLbl(t.closeDrawer), '&times;') +
         '</div>' +
-        '<div class="gmb-flex gmb-sb" style="gap:8px;flex-wrap:wrap">' +
-          '<div class="gmb-drawer-filters" role="group" aria-label="' + escapeHtml(t.googleReviews) + '">' +
-            [0, 5, 4].map((s) => btnHtml('gmb-filter-pill', 'data-drawer-star="' + s + '" aria-pressed="' + (s === 0) + '"', s ? s + ' \u2605' : escapeHtml(t.all) + ' (' + reviews.length + ')')).join('') +
+        mkAiSummary(cardOpts.ai, t) +
+        '<div class="gmb-flex gmb-sb gmb-g8w">' +
+          '<div class="gmb-drawer-filters" role="group"' + aLbl(t.googleReviews) + '>' +
+            [0, 5, 4, 3, 2, 1].map((s) => btnHtml('gmb-filter-pill', 'data-drawer-star="' + s + '" aria-pressed="' + (s === 0) + '"', s ? s + ' \u2605' : escapeHtml(t.all) + ' (' + reviews.length + ')')).join('') +
           '</div>' +
           (cardOpts.w && writeUrl ? writeLink(writeUrl, t.writeReview) : '') +
         '</div>' +
@@ -934,15 +980,15 @@
     for (const child of D.body.children) {
       if (child !== backdrop && !child.inert) { child.inert = true; inerted.push(child); }
     }
-    D.body.appendChild(backdrop);
+    ac(D.body, backdrop);
 
     const drawerEl = qs(backdrop, '.gmb-drawer');
     const closeDrawer = () => {
       backdrop.classList.remove('gmb-open');
       D.removeEventListener('keydown', onKeyDown, true);
       for (const el of inerted) el.inert = false;
-      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) prevFocus.focus();
+      backdrop.remove();
+      if (prevFocus && isFn(prevFocus.focus) && prevFocus.isConnected) prevFocus.focus();
     };
 
     function onKeyDown(e) {
@@ -973,7 +1019,7 @@
           wireCards(listEl, list);
         }
         if (drawerStatusEl) {
-          drawerStatusEl.textContent = 'Showing ' + list.length + (star ? ' ' + star + '-star review' + (list.length === 1 ? '' : 's') : ' of ' + reviews.length + ' reviews');
+          drawerStatusEl.textContent = list.length + ' / ' + reviews.length + (star ? ' (' + star + '\u2605)' : '');
         }
       });
     });
@@ -992,17 +1038,14 @@
       const s = ce('style');
       sa(s, attr, '1');
       s.textContent = css;
-      target.appendChild(s);
+      ac(target, s);
     };
     if (shadow) {
       shadow.innerHTML = '';
-      if (CSS_SHEET && 'adoptedStyleSheets' in shadow) {
-        shadow.adoptedStyleSheets = [CSS_SHEET];
-      } else {
-        appendFallbackLinkOrStyle(shadow, 'data-gmb-base', cssUrl);
-      }
+      if (CSS_SHEET && ASS in shadow) shadow[ASS] = [CSS_SHEET];
+      else appendFallbackLinkOrStyle(shadow, 'data-gmb-base', cssUrl);
       if (customCss) appendStyle(shadow, 'data-gmb-custom-css', customCss);
-      shadow.appendChild(root);
+      ac(shadow, root);
       return;
     }
     injectHeadStyles();
@@ -1014,7 +1057,7 @@
       }
       appendStyle(container, 'data-gmb-custom-css', scopeCustomCss(customCss, scopeAttr));
     }
-    container.appendChild(root);
+    ac(container, root);
   }
 
   function renderThemeEditorPlaceholder(container) {
@@ -1025,57 +1068,55 @@
         '<div class="gmb-setup-card"><div class="gmb-flex" style="gap:12px">' +
         '<div class="gmb-header-badge">' + GOOGLE_G_SVG + '</div>' +
         '<div><p class="gmb-biz-title">GMBSync Google Reviews</p>' +
-        '<div class="gmb-summary-row">Open the GMBSync app in Shopify Admin and connect your Google Business Profile to display live reviews here.</div>' +
+        '<div class="gmb-summary-row">Open GMBSync in Shopify Admin to connect your Google Business Profile.</div>' +
         '</div></div></div>';
       mountIntoContainer(container, root, '');
     });
   }
 
-  function filterAndSortReviews(rawList, container, w, isWatermarked) {
-    let list = Array.isArray(rawList) ? rawList.slice() : [];
+  function filterAndSortReviews(rawList, container, w, isWm) {
+    let list = isArr(rawList) ? rawList.slice() : [];
     const minAttr = gd(container, 'min-stars');
-    if (!isWatermarked && minAttr !== null && minAttr !== '') {
-      const minVal = Number(minAttr);
-      if (Number.isFinite(minVal) && minVal >= 1 && minVal <= 5) list = list.filter((r) => Number(r.star_rating || 5) >= minVal);
+    if (!isWm && minAttr != null && minAttr !== '') {
+      const m = Number(minAttr);
+      if (isFin(m) && m >= 1 && m <= 5) list = list.filter((r) => Number(r.star_rating || 5) >= m);
     }
-    if (parseBoolAttr(gd(container, 'hide-textless'), w.hide_textless === true || w.hide_textless === 1)) {
-      list = list.filter((r) => String(r.comment || '').trim().length > 0);
+    if (parseBoolAttr(gd(container, 'hide-textless'), isTrue(w.hide_textless))) {
+      list = list.filter((r) => tr(r.comment).length > 0);
     }
-    const filterTerms = (raw, inc) => {
-      const terms = String(raw || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const ft = (raw, inc) => {
+      const terms = String(raw || '').split(',').map((s) => lc(tr(s))).filter(Boolean);
       if (terms.length) list = list.filter((r) => {
-        const hay = (String(r.comment || '') + (inc ? ' ' + String(r.reviewer_name || '') : '')).toLowerCase();
-        return inc === terms.some((t) => hay.indexOf(t) !== -1);
+        const hay = lc(String(r.comment || '') + (inc ? ' ' + String(r.reviewer_name || '') : ''));
+        return inc === terms.some((t) => hay.includes(t));
       });
     };
-    filterTerms(gd(container, 'include-keywords') || gd(container, 'keyword') || w.include_keywords, true);
-    filterTerms(gd(container, 'exclude-keywords') || w.exclude_keywords, false);
-    const sortMode = (gd(container, 'sort') || w.sort_by || '').trim().toLowerCase();
-    if (sortMode === 'newest' || sortMode === 'highest' || sortMode === 'pinned_newest') {
-      list = list.map((r, idx) => ({ r: r, idx: idx, ts: parseTs(revDate(r), true) || 0 }))
+    ft(gd(container, 'include-keywords') || gd(container, 'keyword') || w.include_keywords, true);
+    ft(gd(container, 'exclude-keywords') || w.exclude_keywords, false);
+    const sm = lc(tr(gd(container, 'sort') || w.sort_by));
+    if (sm === 'random') {
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+    } else if (/^(newest|highest|pinned_newest)$/.test(sm)) {
+      list = list.map((r, idx) => ({ r, idx, ts: parseTs(revDate(r), true) || 0 }))
         .sort((a, b) => {
-          if (sortMode === 'pinned_newest') {
-            const p = (Number(b.r.is_pinned) === 1 ? 1 : 0) - (Number(a.r.is_pinned) === 1 ? 1 : 0);
-            if (p) return p;
-          }
-          if (sortMode === 'highest') {
-            const s = (Number(b.r.star_rating) || 0) - (Number(a.r.star_rating) || 0);
-            if (s) return s;
-          }
-          return b.ts !== a.ts ? b.ts - a.ts : a.idx - b.idx;
+          const p = sm === 'pinned_newest' ? (Number(b.r.is_pinned) === 1 ? 1 : 0) - (Number(a.r.is_pinned) === 1 ? 1 : 0) : 0;
+          const s = !p && sm === 'highest' ? (Number(b.r.star_rating) || 0) - (Number(a.r.star_rating) || 0) : 0;
+          return p || s || (b.ts !== a.ts ? b.ts - a.ts : a.idx - b.idx);
         })
         .map((x) => x.r);
     }
     const maxAttr = gd(container, 'max-reviews');
-    const maxVal = Number(maxAttr !== null && maxAttr !== '' ? maxAttr : w.max_reviews);
-    if (Number.isFinite(maxVal) && maxVal > 0) list = list.slice(0, Math.min(50, Math.floor(maxVal)));
-    return list;
+    const maxVal = Number(maxAttr != null && maxAttr !== '' ? maxAttr : w.max_reviews);
+    return isFin(maxVal) && maxVal > 0 ? list.slice(0, Math.min(50, Math.floor(maxVal))) : list;
   }
 
   function renderWidget(container, key, data) {
     if (!container) return;
     const prevCleanup = CLEANUPS.get(container);
-    if (prevCleanup && typeof prevCleanup.destroy === 'function') prevCleanup.destroy();
+    if (prevCleanup && isFn(prevCleanup.destroy)) prevCleanup.destroy();
 
     if (!CSS_SHEET && !CSS_TEXT && !CSS_FAILED) {
       ensureCss(resolveCssUrl(container)).then(() => renderWidget(container, key, data));
@@ -1084,44 +1125,48 @@
     const w = data.widget || {};
     const loc = data.location || {};
     const isWatermarked = Boolean(w.is_watermarked === true || data.watermark === true);
-    const rawReviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const rawReviews = isArr(data.reviews) ? data.reviews : [];
     const reviews = filterAndSortReviews(rawReviews, container, w, isWatermarked);
     const filteredData = { ...data, reviews };
 
-    const attrStr = (k, apiVal, def) => (gd(container, k) || apiVal || def || '').toLowerCase();
+    const attrStr = (k, apiVal, def) => lc(gd(container, k) || apiVal || def);
     const flag = (k, apiVal) => parseBoolAttr(gd(container, k), apiVal !== false);
     const layout = attrStr('layout', w.layout_type || w.type, 'carousel');
     const theme = attrStr('theme', w.theme);
     const accent = isWatermarked ? w.accent_color : (gd(container, 'accent') || w.accent_color);
-    const position = (gd(container, 'position') || w.floating_position || '').trim().toLowerCase();
+    const position = lc(tr(gd(container, 'position') || w.floating_position));
     const cornerStyle = attrStr('radius', w.corner_style);
     const headerStyle = attrStr('header', w.header_style);
     const isEditorial = attrStr('card-style', w.card_style) === 'editorial';
     const isExactDate = attrStr('date-format', w.date_format) === 'exact';
-    const { locale, t } = resolveLocale(container, w);
+    const { locale, t } = resolveLocale(container, w, isWatermarked);
 
     const autoplay = flag('autoplay', w.autoplay);
     const autoplaySpeed = Number(gd(container, 'autoplay-speed') || w.autoplay_speed || 4500);
     const showControls = flag('controls', w.show_controls);
 
     const { bizName, avgNum: avgVal, totalNum: totalCount, writeUrl } = locMeta(loc, reviews.length, t.verifiedOnGoogle);
-    const hdrTitle = String(w.custom_title || '').trim() || bizName;
-    const hdrCaption = String(w.custom_caption || '').trim();
+    const hdrTitle = tr(w.custom_title) || bizName;
+    const hdrCaption = tr(w.custom_caption);
     const rawTL = w.review_text_length;
-    const textLimit = (rawTL !== null && rawTL !== undefined && rawTL !== '' && Number(rawTL) === 0)
-      ? 0
-      : (Number(rawTL) > 0 ? Math.floor(Number(rawTL)) : 175);
+    const textLimit = rawTL != null && rawTL !== '' && Number(rawTL) === 0 ? 0 : (Number(rawTL) > 0 ? Math.floor(Number(rawTL)) : 175);
     const rawSummary = data.ai_summary || w.ai_summary;
-    const summaryText = isTrue(w.show_ai_summary) && typeof rawSummary === 'string' ? rawSummary.trim() : '';
+    const summaryText = isTrue(w.show_ai_summary) && typeof rawSummary === 'string' ? tr(rawSummary) : '';
     const avg = avgVal.toFixed(1);
-    const starsHtml = renderStarsSvg(avgVal);
+    const starsHtml = renderStarsSvg(avgVal, t);
 
     const sf = (k, apiVal) => flag('show-' + k, apiVal);
     const showGoogleIcon = sf('google-icon', w.show_google_icon);
     const swc = w.show_write_review_cta;
     const showWriteReviewCta = parseBoolAttr(gd(container, 'show-write-review'), swc !== false && swc !== 0 && swc !== '0');
     const customCss = sanitizeCustomCss(w.custom_css || data.custom_css || '');
-    const evMeta = { id: w.id || key || '', ly: layout };
+    const evMeta = {
+      id: w.id || key || '',
+      ly: layout,
+      bn: bizName,
+      rt: Number(avg),
+      wl: Boolean(w.white_label === true || data.white_label === true || !isWatermarked)
+    };
     const cardOpts = {
       p: sf('reviewer-photo', w.show_reviewer_photo),
       d: sf('date', w.show_date),
@@ -1133,6 +1178,7 @@
       nf: String(w.reviewer_name_format || 'full').trim().toLowerCase(),
       tl: textLimit,
       at: isTrue(w.auto_translate_reviews),
+      ai: summaryText,
       t,
       l: locale,
       ev: evMeta
@@ -1143,32 +1189,33 @@
 
     injectJsonLd(container, key, loc, rawReviews, w.enable_rich_snippet !== false);
 
-    const fontFam = isWatermarked ? 'inherit' : attrStr('font', w.font_family, 'inherit');
-    const titleSz = isWatermarked ? 'md' : attrStr('title-size', w.title_size, 'md');
-    const bodySz = isWatermarked ? 'md' : attrStr('body-size', w.body_size, 'md');
+    const pick = (v, re, p) => (re.test(v) ? ' gmb-' + p + v : '');
+    const wmAttr = (k, v, d) => (isWatermarked ? d : attrStr(k, v, d));
+    const fontFam = wmAttr('font', w.font_family, 'inherit');
+    const titleSz = wmAttr('title-size', w.title_size, 'md');
+    const bodySz = wmAttr('body-size', w.body_size, 'md');
     const hideMobile = parseBoolAttr(gd(container, 'hide-mobile'), isTrue(w.hide_mobile));
     const badgeClick = attrStr('badge-click', w.badge_click, 'drawer');
     const root = ce('div');
-    let rootClasses = 'gmb-root' + (theme === 'dark' ? ' gmb-dark' : theme === 'auto' ? ' gmb-auto' : '') +
+    let rootClasses = 'gmb-root' + pick(theme, /^(dark|auto)$/, '') +
       (isEditorial ? ' gmb-editorial' : '') +
       (headerStyle === 'hidden' ? ' gmb-header-hidden' : '') +
-      (cornerStyle === 'soft' ? ' gmb-radius-soft' : cornerStyle === 'sharp' ? ' gmb-radius-sharp' : '') +
-      (fontFam === 'system' || fontFam === 'serif' || fontFam === 'mono' ? ' gmb-f-' + fontFam : '') +
-      (titleSz === 'sm' || titleSz === 'lg' ? ' gmb-ts-' + titleSz : '') +
-      (bodySz === 'sm' || bodySz === 'lg' ? ' gmb-bs-' + bodySz : '') +
-      (hideMobile ? ' gmb-hide-m' : '');
-    if (layout === 'badge' && (position === 'bottom-left' || position === 'bottom-right')) {
-      rootClasses += position === 'bottom-left' ? ' gmb-floating-left' : ' gmb-floating-right';
-    }
-    const isDarkNow = theme === 'dark' || (theme === 'auto' && W.matchMedia && W.matchMedia('(prefers-color-scheme:dark)').matches);
-    const accentTokens = computeAccentTokens(accent, isDarkNow ? 'dark' : 'light');
-    let styleVars = '--gmb-accent:' + accentTokens[0] + ';--gmb-accent-fg:' + accentTokens[1] + ';--gmb-accent-ink:' + accentTokens[2];
+      pick(cornerStyle, /^(soft|sharp)$/, 'radius-') +
+      pick(fontFam, /^(system|serif|mono)$/, 'f-') +
+      pick(titleSz, /^(sm|lg)$/, 'ts-') +
+      pick(bodySz, /^(sm|lg)$/, 'bs-') +
+      (hideMobile ? ' gmb-hide-m' : '') +
+      (layout === 'badge' ? pick(position, /^bottom-(left|right)$/, 'floating-') : '');
+    const at = computeAccentTokens(accent);
+    let styleVars = '--gmb-accent:' + at[0] + ';--gmb-accent-fg:' + at[1] + ';--gmb-accent-ink-l:' + at[2] + ';--gmb-accent-ink-d:' + at[3];
     if (!isWatermarked) {
-      const cBg = String(gd(container, 'card-bg') || w.card_bg_color || '').trim();
-      const cTx = String(gd(container, 'text-color') || w.text_color || '').trim();
+      if (theme !== 'auto') {
+        const cBg = String(gd(container, 'card-bg') || w.card_bg_color || '').trim();
+        const cTx = String(gd(container, 'text-color') || w.text_color || '').trim();
+        if (HEX_RE.test(cBg)) styleVars += ';--gmb-bg:' + cBg;
+        if (HEX_RE.test(cTx)) styleVars += ';--gmb-text:' + cTx;
+      }
       const cSt = String(gd(container, 'star-color') || w.star_color || '').trim();
-      if (HEX_RE.test(cBg)) styleVars += ';--gmb-bg:' + cBg;
-      if (HEX_RE.test(cTx)) styleVars += ';--gmb-text:' + cTx;
       if (HEX_RE.test(cSt)) styleVars += ';--gmb-star:' + cSt;
     }
     root.className = rootClasses;
@@ -1184,9 +1231,9 @@
       const bInner = (showGoogleIcon ? GOOGLE_G_SVG : '') +
         '<div>' +
           '<div class="gmb-flex" style="gap:6px"><span class="gmb-rating-num">' + avg + '</span>' + starsHtml + '</div>' +
-          '<div class="gmb-mu" style="font-size:11.5px;font-weight:500">' + escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) + '</div>' +
+          '<div class="gmb-mu gmb-b-sub">' + escapeHtml(totalCount > 0 ? t.basedOn.replace('{n}', countStr) : t.verifiedOnGoogle) + '</div>' +
         '</div>' +
-        '<span class="gmb-sr-only"> \u2014 View all Google reviews</span>';
+        '<span class="gmb-sr-only"> \u2014 ' + escapeHtml(t.viewAllReviews) + '</span>';
       root.innerHTML = (badgeClick === 'google' && writeUrl
         ? '<a class="gmb-badge" href="' + writeUrl + '" target="_blank" rel="noopener noreferrer">' + bInner + '</a>'
         : btnHtml('gmb-badge', 'data-gmb-open-drawer', bInner)) + watermarkHtml;
@@ -1196,7 +1243,7 @@
           '<div class="gmb-strip-left">' +
             srcBadge(showGoogleIcon) +
             '<span class="gmb-rating-num">' + avg + ' / 5</span>' + starsHtml +
-            '<span class="gmb-mu" style="font-size:12.5px">' + escapeHtml(gReviewsLabel) + '</span>' +
+            '<span class="gmb-mu gmb-fs125">' + escapeHtml(gReviewsLabel) + '</span>' +
             (cardOpts.v ? '<span class="gmb-verified">&#10003; ' + escapeHtml(t.verified) + '</span>' : '') +
           '</div>' +
           btnHtml('gmb-more-btn', 'data-gmb-open-drawer style="margin:0"', escapeHtml(t.readReviews) + ' &rarr;') +
@@ -1217,45 +1264,44 @@
           hdrBlock(showGoogleIcon, hdrTitle, cardOpts.v, avg, starsHtml, countLabel, 13, isCompact, hdrCaption) +
           (writeBtn ? '<div class="gmb-header-actions">' + writeBtn + '</div>' : '') +
         '</div>';
-      const summaryHtml = summaryText
-        ? '<section class="gmb-ai-summary" aria-label="' + escapeHtml(t.aiSummary) + '">' +
-            '<div class="gmb-ai-title">' + SPARKLE_SVG + '<span>' + escapeHtml(t.aiSummary) + '</span></div>' +
-            '<p class="gmb-ai-text">' + escapeHtml(summaryText) + '</p>' +
-          '</section>'
-        : '';
+      const summaryHtml = mkAiSummary(summaryText, t);
 
       let bodyHtml = '';
       if (!reviews.length) {
-        bodyHtml = rawReviews.length ? '<p class="gmb-comment gmb-tc gmb-mu" style="padding:18px 0">' + escapeHtml(t.noMatches) + '</p>' : '';
+        bodyHtml = rawReviews.length ? '<p class="gmb-comment gmb-tc gmb-mu gmb-p18">' + escapeHtml(t.noMatches) + '</p>' : '';
       } else if (isTicker) {
         const mqHtml = cardsHtml(reviews, cardOpts);
-        bodyHtml = '<section class="gmb-mq-wrap" aria-label="' + escapeHtml(bizName) + '">' +
-          btnHtml('gmb-autoplay-btn gmb-mq-btn', 'data-gmb-mq-toggle aria-pressed="false" aria-label="' + escapeHtml(t.pauseAutoplay) + '"', '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>') +
-          '<div class="gmb-mq" style="--gmb-mq-dur:' + Math.max(20, reviews.length * 6) + 's">' +
+        bodyHtml = '<section class="gmb-mq-wrap"' + aLbl(bizName) + '>' +
+          '<div class="gmb-mq-ctrl">' +
+            btnHtml('gmb-autoplay-btn gmb-mq-step', 'data-gmb-mq-step="-1"' + aLbl(t.prev), CHEVRON_LEFT_SVG) +
+            btnHtml('gmb-autoplay-btn gmb-mq-step', 'data-gmb-mq-step="1"' + aLbl(t.next), CHEVRON_RIGHT_SVG) +
+            btnHtml('gmb-autoplay-btn gmb-mq-btn', 'data-gmb-mq-toggle aria-pressed="false"' + aLbl(t.pauseAutoplay), ppSvg(0)) +
+          '</div>' +
+          '<div class="gmb-mq" tabindex="0" role="region"' + aLbl(t.slidesLabel) + ' style="--gmb-mq-dur:' + Math.max(20, reviews.length * 6) + 's">' +
             '<div class="gmb-mq-track">' + mqHtml + '</div>' +
             '<div class="gmb-mq-track" aria-hidden="true" inert>' + mqHtml + '</div>' +
           '</div></section>';
       } else if (isCarousel) {
         const includeEndCard = reviews.length >= 3 && (totalCount > reviews.length || reviews.length >= 6);
         const totalSlides = reviews.length + (includeEndCard ? 1 : 0);
-        const wrapSlide = (lbl, marker, inner) => '<div class="gmb-slide" role="group" aria-roledescription="slide" aria-label="' + lbl + '" data-marker-name="' + escapeHtml(marker) + '">' + inner + '</div>';
+        const wrapSlide = (lbl, marker, inner) => '<div class="gmb-slide" role="group" aria-roledescription="slide"' + aLbl(lbl) + ' data-marker-name="' + escapeHtml(marker) + '">' + inner + '</div>';
         const slidesHtml = reviews.map((r, i) => wrapSlide((i + 1) + ' / ' + totalSlides, fmtName(r.reviewer_name, cardOpts.nf) || ('#' + (i + 1)), buildCardHtml(r, cardOpts, i))).join('');
         const endSlideHtml = includeEndCard ? wrapSlide(totalSlides + ' / ' + totalSlides, t.viewAllReviews,
           btnHtml('gmb-end-card', 'data-gmb-open-drawer',
             '<span class="gmb-end-icon">' + ARROW_RIGHT_SVG + '</span>' +
-            '<span style="font-size:14px;font-weight:700;color:var(--gmb-text)">' + escapeHtml(t.viewAllReviews) + '</span>' +
-            '<span class="gmb-mu" style="font-size:12px">' + escapeHtml(t.readAllVerified.replace('{n}', countStr)) + '</span>'
+            '<span class="gmb-ec-t">' + escapeHtml(t.viewAllReviews) + '</span>' +
+            '<span class="gmb-mu gmb-fs12">' + escapeHtml(t.readAllVerified.replace('{n}', countStr)) + '</span>'
           )
         ) : '';
         const controlsHtml = (showControls && totalSlides > 1)
-          ? '<div class="gmb-carousel-controls">' + btnHtml('gmb-nav-btn', 'data-gmb-prev aria-label="Previous"', CHEVRON_LEFT_SVG) + btnHtml('gmb-nav-btn', 'data-gmb-next aria-label="Next"', CHEVRON_RIGHT_SVG) + '</div>'
+          ? '<div class="gmb-carousel-controls">' + btnHtml('gmb-nav-btn', 'data-gmb-prev' + aLbl(t.prev), CHEVRON_LEFT_SVG) + btnHtml('gmb-nav-btn', 'data-gmb-next' + aLbl(t.next), CHEVRON_RIGHT_SVG) + '</div>'
           : '';
         bodyHtml =
-          '<section class="gmb-carousel-stage" aria-roledescription="carousel" aria-label="' + escapeHtml(bizName) + '">' +
+          '<section class="gmb-carousel-stage" aria-roledescription="carousel"' + aLbl(bizName) + '>' +
             controlsHtml +
-            '<div class="gmb-carousel" tabindex="0" role="group" aria-label="' + escapeHtml(t.slidesLabel || bizName) + '">' + slidesHtml + endSlideHtml + '</div>' +
+            '<div class="gmb-carousel" tabindex="0" role="group"' + aLbl(t.slidesLabel) + '>' + slidesHtml + endSlideHtml + '</div>' +
             statusLive('gmb-carousel-status') +
-            '<nav class="gmb-markers" aria-label="' + escapeHtml(t.slidesLabel) + '"></nav>' +
+            '<nav class="gmb-markers"' + aLbl(t.slidesLabel) + '></nav>' +
           '</section>';
       } else {
         const desktopInitial = nn(optInt(gd(container, 'initial-reviews')), optInt(w && w.grid_initial_count), 6);
@@ -1275,6 +1321,7 @@
     }
 
     mountIntoContainer(container, root, customCss);
+    clearMinH(container);
     const engine = wireInteractions(root, container, filteredData, cardOpts, carouselOpts, gridOpts);
     emitEv('widget_view', evMeta);
     if (engine) CLEANUPS.set(container, engine);
@@ -1298,6 +1345,9 @@
     return promise;
   }
 
+  const hasCF = (el) => ['hide-textless', 'include-keywords', 'keyword', 'exclude-keywords', 'sort'].some((k) => gd(el, k));
+  const isDM = () => W.Shopify && W.Shopify.designMode;
+
   function containerBaseInfo(container) {
     const widgetId = (gd(container, 'widget-id') || gd(container, 'location-id') || '').trim();
     const shopDomain = (gd(container, 'shop') || gd(container, 'shop-domain') || (W.Shopify && W.Shopify.shop) || '').trim();
@@ -1306,8 +1356,8 @@
     const pageLang = docLang();
     const langK = attrLang ? 'lang' : (pageLang ? 'page_lang' : '');
     const langV = (attrLang || pageLang || '').slice(0, 12);
-    const baseKey = (widgetId ? encodeURIComponent(widgetId) : 'shop/' + encodeURIComponent(shopDomain)) + (langK ? '?' + langK + '=' + encodeURIComponent(langV) : '');
-    return { widgetId, shopDomain, baseKey, langK, langV };
+    const p = widgetId ? enc(widgetId) : 'shop/' + enc(shopDomain);
+    return { key: widgetId || shopDomain, path: p, baseKey: p + (langK ? '?' + langK + '=' + enc(langV) : ''), langK, langV };
   }
 
   function loadContainer(container) {
@@ -1316,41 +1366,42 @@
     if (!info) return;
 
     sa(container, 'data-gmb-loaded', '1');
+    const hintLayout = (gd(container, 'layout') || '').toLowerCase();
     if (!container.style.minHeight) {
-      const hintLayout = (gd(container, 'layout') || '').toLowerCase();
-      container.style.minHeight = hintLayout === 'strip' ? '54px' : (hintLayout === 'badge' ? 'auto' : '240px');
+      if (hintLayout === 'strip') container.style.minHeight = '54px';
+      else if (/^(carousel|grid|masonry|list|ticker)$/.test(hintLayout)) container.style.minHeight = '240px';
     }
 
     const cfg = CANON_CFG.get(info.baseKey);
     const q = [];
-    const addQ = (k, v) => v && q.push(k + '=' + encodeURIComponent(v));
+    const addQ = (k, v) => v && q.push(k + '=' + enc(v));
     if (cfg) {
-      if (cfg.min !== null) addQ('min_stars', String(cfg.min));
-      if (cfg.max !== null) addQ('max_reviews', String(cfg.max));
+      if (cfg.i !== null) addQ('min_stars', String(cfg.i));
+      if (cfg.x !== null) addQ('max_reviews', String(cfg.x));
     } else {
-      const hasClientFilters = ['hide-textless', 'include-keywords', 'keyword', 'exclude-keywords', 'sort'].some((k) => gd(container, k));
       addQ('min_stars', gd(container, 'min-stars'));
-      addQ('max_reviews', hasClientFilters ? '50' : gd(container, 'max-reviews'));
+      addQ('max_reviews', hasCF(container) ? '50' : gd(container, 'max-reviews'));
     }
     if (info.langK) addQ(info.langK, info.langV);
 
-    const endpoint = API_BASE + (info.widgetId ? encodeURIComponent(info.widgetId) : 'shop/' + encodeURIComponent(info.shopDomain)) + (q.length ? '?' + q.join('&') : '');
-
+    const endpoint = API_BASE + info.path + (q.length ? '?' + q.join('&') : '');
+    const fail = (st) => { clearMinH(container); emitEv('error', { id: info.key, ly: hintLayout }, st); };
     Promise.all([fetchJsonDedup(endpoint), ensureCss(resolveCssUrl(container))])
-      .then(([data]) => {
-        if (!data) return;
-        if (data.configured === false) W.Shopify && W.Shopify.designMode ? renderThemeEditorPlaceholder(container) : (container.innerHTML = '');
-        else if (data.location) renderWidget(container, info.widgetId || info.shopDomain, data);
+      .then(([d]) => {
+        if (d && d.configured === false) {
+          clearMinH(container);
+          isDM() ? renderThemeEditorPlaceholder(container) : (container.innerHTML = '');
+        } else if (d && d.location) renderWidget(container, info.key, d);
+        else fail(d ? 404 : 0);
       })
-      .catch(() => container.removeAttribute('data-gmb-loaded'));
+      .catch((e) => { container.removeAttribute('data-gmb-loaded'); fail(typeof e === 'number' ? e : 0); });
   }
 
   function isNearViewport(el) {
-    const layout = (gd(el, 'layout') || '').toLowerCase();
-    if (layout === 'badge' || layout === 'strip' || (W.Shopify && W.Shopify.designMode)) return true;
-    const vh = W.innerHeight || D.documentElement.clientHeight || 900;
+    const l = (gd(el, 'layout') || '').toLowerCase();
+    if (l === 'badge' || l === 'strip' || isDM()) return true;
     const r = el.getBoundingClientRect();
-    return r.top <= vh + 450 && r.bottom >= -450;
+    return r.top <= (W.innerHeight || D.documentElement.clientHeight || 900) + 450 && r.bottom >= -450;
   }
 
   function initWidgets(scopeRoot) {
@@ -1358,42 +1409,31 @@
     const nodes = [...qsa(root, '#gmbsync-widget, [data-widget-id], .gmbsync-widget')];
     if (!nodes.length) return;
 
-    // Pre-compute canonical query per (business + lang) so multi-block pages fire 1 shared API request.
     const counts = new Map();
     nodes.forEach((el) => {
       const info = containerBaseInfo(el);
       if (!info) return;
       counts.set(info.baseKey, (counts.get(info.baseKey) || 0) + 1);
-      const hasFilters = ['hide-textless', 'include-keywords', 'keyword', 'exclude-keywords', 'sort'].some((k) => gd(el, k));
       const minRaw = gd(el, 'min-stars');
-      const maxRaw = hasFilters ? '50' : gd(el, 'max-reviews');
-      const cur = CANON_CFG.get(info.baseKey) || { min: null, max: null, anyNoMin: false, multi: false, seenMin: new Set() };
-      if (minRaw !== null && minRaw !== '') {
-        const mv = Number(minRaw);
-        if (Number.isFinite(mv)) {
-          cur.seenMin.add(mv);
-          cur.min = cur.min === null ? mv : Math.min(cur.min, mv);
-        }
-      } else {
-        cur.anyNoMin = true;
-      }
-      if (maxRaw !== null && maxRaw !== '') {
-        const xv = Number(maxRaw);
-        if (Number.isFinite(xv)) cur.max = cur.max === null ? xv : Math.max(cur.max, xv);
-      }
-      CANON_CFG.set(info.baseKey, cur);
+      const maxRaw = hasCF(el) ? '50' : gd(el, 'max-reviews');
+      const c = CANON_CFG.get(info.baseKey) || { i: null, x: null, n: 0, s: new Set() };
+      const mv = minRaw != null && minRaw !== '' ? Number(minRaw) : NaN;
+      if (Number.isFinite(mv)) { c.s.add(mv); c.i = c.i === null ? mv : Math.min(c.i, mv); }
+      else c.n = 1;
+      const xv = maxRaw != null && maxRaw !== '' ? Number(maxRaw) : NaN;
+      if (Number.isFinite(xv)) c.x = c.x === null ? xv : Math.max(c.x, xv);
+      CANON_CFG.set(info.baseKey, c);
     });
-    CANON_CFG.forEach((cfg, k) => {
+    CANON_CFG.forEach((c, k) => {
       if ((counts.get(k) || 0) > 1) {
-        // When blocks mix explicit overrides and defaults, fetch broadly once and let filterAndSortReviews narrow per block.
-        if (cfg.seenMin.size > 1 || (cfg.anyNoMin && cfg.seenMin.size > 0)) cfg.min = 1;
-        if (cfg.max !== null) cfg.max = Math.max(cfg.max, 50);
+        if (c.s.size > 1 || (c.n && c.s.size)) c.i = 1;
+        if (c.x !== null) c.x = Math.max(c.x, 50);
       }
     });
 
     nodes.forEach((el) => {
       if (ga(el, 'data-gmb-loaded') === '1') return;
-      if (typeof IntersectionObserver !== 'function' || isNearViewport(el)) {
+      if (!isFn(W.IntersectionObserver) || isNearViewport(el)) {
         loadContainer(el);
       } else {
         if (!LAZY_IO) {
